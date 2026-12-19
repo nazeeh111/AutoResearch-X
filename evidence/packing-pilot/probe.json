@@ -1,0 +1,47 @@
+{
+  "checks": [
+    {
+      "checkpoint": null,
+      "from": 0,
+      "score": 0.6,
+      "split": "dev",
+      "to": 5,
+      "wall_s": 0.5521117919997778
+    },
+    {
+      "checkpoint": null,
+      "from": 0,
+      "score": 0.6,
+      "split": "dev",
+      "to": 5,
+      "wall_s": 0.6455368749884656
+    },
+    {
+      "checkpoint": null,
+      "from": 5,
+      "score": 0.7,
+      "split": "dev",
+      "to": 10,
+      "wall_s": 0.9791810830065515
+    },
+    {
+      "checkpoint": null,
+      "from": 0,
+      "score": 0.7,
+      "split": "dev",
+      "to": 10,
+      "wall_s": 0.712909124995349
+    }
+  ],
+  "commit": "0cfbd9a2cff92a4b1152fc7417ca2d871c855272",
+  "input_sha256": "ae86d15aac90d96189162e02455f819de1db7505af0a2e42263dc2bf1b2d6527",
+  "runtime": {
+    "evaluator": "92f00cf7eb56d438c115f28f91b001d38e6ce972b796e5f9837661667272501d",
+    "fresh_worker": true
+  },
+  "seed": 17,
+  "units": 25,
+  "usd": 0.0,
+  "wall_s": 2.9060754170059226,
+  "worker_limit_s": 120.0
+}

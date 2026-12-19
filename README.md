@@ -22,6 +22,8 @@ python3 -m arx recompute runs/routes r000-arx --out runs/independent
 
 Each [plan](examples/nanochat/plan.json) specifies the objective, trusted evaluator, eligible edits, hardware, search and confirmation allocations, time limit and prices. Point `--repo` at a local Git checkout. The controller reads one tracked JSON file or the selected literals in a Python file by Git object ID. It never checks out a proposed branch into your working tree.
 
+[Bring your own project](docs/your-project.md) · [Search over algorithms](docs/packing.md) · [Compare at equal spend](docs/costs.md)
+
 ## Train a small byte decoder
 
 Use an isolated Python 3.12 environment. The text preparation step retrieves [Tiny Shakespeare](https://github.com/karpathy/char-rnn) at a fixed commit and checks the bytes before partitioning. The model uses rotary positions, RMS normalization, causal attention and AdamW.

@@ -1,0 +1,25 @@
+{
+  "active_s": 1.087638457014691,
+  "commit": "0cfbd9a2cff92a4b1152fc7417ca2d871c855272",
+  "jobs": 24,
+  "screen": {
+    "corrected_accuracy": 0.9523809523809523,
+    "distinct_recipes": 12,
+    "future_ties": 3,
+    "observations": 12,
+    "order_reversals": 3,
+    "pairs": 63,
+    "prior_accuracy": 0.5079365079365079,
+    "prior_head": "2104e2c5a76adebf6406136bb3de7d0f2b2f3c8b0d8d67c34e58efb1524c94a4",
+    "scope": "Development horizons only. Heuristic screen, not a guarantee.",
+    "short_accuracy": 0.8968253968253969,
+    "suggested_policy": "schedule",
+    "used": 12,
+    "worst_drop_one_lifts": [
+      -0.05769230769230771,
+      0.019230769230769162
+    ]
+  },
+  "study": "ea130564c559dd8c837bc05951308aa8767ea149f111674f8ce970143f574494",
+  "usd": 0.0
+}

@@ -123,3 +123,18 @@ td .monospace{font-weight:500}
 .pickers .codebtn{margin-top:20px;height:36px;background:var(--card);border-color:#cad2d3}
 .pickers .codebtn[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:transparent}
 @media(max-width:720px){.pickers .codebtn{margin-top:0;width:100%;order:3}}
+.priceControls{display:grid;grid-template-columns:minmax(180px,1fr) minmax(112px,154px) minmax(126px,154px) auto;align-items:end;gap:16px;margin:22px 0 16px}
+.priceControls label{display:grid;gap:6px;font-size:12px;font-weight:500;color:var(--soft)}
+.priceControls input,.priceControls button{height:36px;min-width:0;accent-color:var(--accent)}
+.priceControls input{margin:0;width:100%;font:14px var(--mono);color:var(--ink)}
+.priceControls input[type=number]{padding:4px 10px;border:1px solid #cad2d3;border-radius:7px}
+.priceControls input:focus-visible,.decisionDot:focus-visible{outline:3px solid #009b88;outline-offset:3px;z-index:2}
+.priceControls input:invalid{border-color:var(--rust)}
+.priceControls input[type=range]{cursor:pointer}
+.timeTrack{position:relative;height:14px;min-width:166px;background:var(--wash);border-radius:3px;margin:0 7px}
+.timeTrack span{display:block;height:100%;background:var(--tint);border-right:1px solid var(--teal)}
+.decisionDot{position:absolute;top:1px;transform:translateX(-50%);width:12px;height:12px;border:1.5px solid var(--card);border-radius:100%;background:#657478}
+.decisionDot.late{opacity:.32}
+.decisionDot.hit{background:var(--teal)}
+.decisionDot:is(:hover,:focus-visible){opacity:1;outline:2px solid var(--ink);z-index:3}
+@media(max-width:720px){.priceControls{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.priceControls label:first-child{grid-column:1/-1}.priceControls button{grid-column:1/-1}}

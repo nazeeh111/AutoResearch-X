@@ -101,6 +101,12 @@ def parser():
     cold.add_argument("campaign")
     cold.add_argument("--out", required=True)
     runtime_flags(cold, search=False)
+    proof = commands.add_parser(
+        "verify-recheck", help="verify a recorded cold run against its original"
+    )
+    proof.add_argument("study", type=Path)
+    proof.add_argument("campaign")
+    proof.add_argument("proof", type=Path)
     worker = commands.add_parser("worker", help="supervised stdio worker")
     worker.add_argument("--data", default="work/data")
     worker.add_argument("--phase", choices=("search", "confirm"), required=True)
@@ -112,6 +118,13 @@ def parser():
     html.add_argument("--out", required=True, type=Path)
     analysis = commands.add_parser("analyze", help="compute campaign and matched-pair statistics")
     analysis.add_argument("study", type=Path)
+    price = commands.add_parser(
+        "price", help="simulate the same fixed reservation for every campaign"
+    )
+    price.add_argument("study", type=Path)
+    price.add_argument("--seconds", type=float, help="common deadline up to the recorded ceiling")
+    price.add_argument("--hourly-usd", type=float)
+    price.add_argument("--proposal-usd", type=float)
     watcher = commands.add_parser("watch", help="live local files without a listening socket")
     watcher.add_argument("study", type=Path)
     watcher.add_argument("--out", type=Path, required=True)
@@ -259,6 +272,15 @@ def execute(args):
         from .dashboard import export
 
         return export(args.study, args.out)
+    if args.command == "price":
+        from .pricing import price
+
+        return price(
+            args.study,
+            seconds=args.seconds,
+            hourly_usd=args.hourly_usd,
+            proposal_usd=args.proposal_usd,
+        )
     if args.command == "analyze":
         from .metrics import analyze
 
@@ -273,6 +295,10 @@ def execute(args):
         return {
             k: {"verdict": v["verdict"], "head": v["head"]} for k, v in replay(args.study).items()
         }
+    if args.command == "verify-recheck":
+        from .verify import verify_recheck
+
+        return verify_recheck(args.study, args.campaign, args.proof)
     if args.command == "recompute":
         from .verify import recompute
 

@@ -1,0 +1,29 @@
+# Compare at the same spend
+
+Separate two questions. How long did these jobs actually take? What could a user have deployed by a common deadline if each campaign had the same reservation?
+
+## Observed cost
+
+`python3 -m arx analyze evidence/dispatch` reads the ledger and the measured worker timings. Every campaign includes both reproductions of the incumbent, proposals, short tests, any continuations, failed jobs, longer baseline and candidate pairs, scoring, checkpoint transfers and worker overhead. Proposal inference and the time to choose, retrieve and schedule are recorded separately. Ranking tokens include padded calls made for parity. Process memory is a high-water mark when available. It can include earlier jobs served by the same worker. The model file and the controller's resident memory are separate.
+
+For method comparisons each method bears the full pilot cost amortized across its repeats. For joint totals the observed study time includes calibration once. Reused pilot work is listed separately in `prior_sunk_s`. Shared real time on a busy host, user-specified price estimates and actual external payments are different quantities. See the [measurement exclusions](protocol.md#measurement-and-inference). The stored local rates are zero, so dividing a gain by a real dollar payment is undefined.
+
+## Simulate a fixed reservation
+
+```sh
+python3 -m arx price evidence/dispatch --seconds 120 --hourly-usd 2 --proposal-usd 0.005
+```
+
+These example prices are hypothetical. No model is called. All dispatch campaigns are assigned 120 seconds and nine proposals. Each reservation costs about $0.1117 under these prices, even if some time or calls go unused. In the dashboard's **Comparison** view, move the deadline or change the prices to explore the same calculation. The points open individual decisions. The exercise cannot change a stored choice.
+
+Only a completed decision at or before the deadline can count as a target hit. The mean time among hits omits misses and must be read with its denominator. Capped waiting time charges the full deadline for any miss. A rejected proposal contributes zero improvement. If a campaign misses the deadline, it earns zero improvement, even if a later result looks good. No new trials are inferred from leftover time. A baseline that meets the target in both settings can still give a target hit after rejection.
+
+The comparison uses a fixed-price slot. The accounting identity is
+
+```text
+reserved cost = seconds × hourly price / 3600 + proposal slots × flat price
+deployed gain = 0 on rejection, missing evidence or late arrival
+mean gain per reserved dollar = sum of deployed gains / sum of fixed reservations
+```
+
+Use `--seconds` at or below the original ceiling. The simulation truncates delivery, holding the measured work path fixed. It does not reoptimize a scheduler for a new budget or impute faster hardware. Paired intervals resample campaign blocks. In the effect table a positive gain or hit-rate difference favors the first method. A negative wait difference favors the first method.

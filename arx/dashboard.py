@@ -34,6 +34,7 @@ def summary(root, *, verified=False):
         tuning = read(root / "calibration.json")["seconds"]
         prior["wall_s"] += tuning
         prior["memory_s"] += tuning
+        prior["usd"] += tuning * header["plan"]["budget"]["hourly_usd"] / 3600
     campaigns = []
     for name, repeat, policy in campaign_names(header):
         trace = Ledger(root, name, origin)

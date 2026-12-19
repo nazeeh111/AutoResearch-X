@@ -1,5 +1,5 @@
 # Preserve unified patch context, including the space denoting an empty context line.
-*.patch -text whitespace=-blank-at-eol
+*.patch -text whitespace=-blank-at-eol,-blank-at-eof
 *.safetensors binary
 *.mp4 binary
 *.pdf binary

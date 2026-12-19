@@ -6,6 +6,7 @@ Each directory holds the exact plan, immutable input blob, history, calibration,
 | --- | --- | --- |
 | [Dispatch](dispatch/) | [Campaigns](analysis/dispatch.csv) | Generated job streams, custom agent and trusted external evaluator |
 | [Repair Loop](repair/) | [Campaigns](analysis/repair.csv) | Real lookup implementation, generated departure boards |
+| [Packing](packing/) | [Campaigns](analysis/packing.csv) | Expression trees over online bin priority, [pilot](packing-pilot/) and [deployment check](analysis/packing-deployment.json) |
 | [Routing](routing/) | [Campaigns](analysis/routing.csv) | Generated points and checked closed tours |
 | [Crossing curves](simulator/) | [Campaigns](analysis/simulator.csv) | Analytic simulation only |
 | [One-decision interventions](interventions/) | [Outcomes](interventions/outcomes.json) | 768 positions in 64 simulated blocks with prior labels intact, hidden or permuted |

@@ -37,3 +37,20 @@ test("escapes record text, keeps pending settings locked",()=>{
   c.rows=[];
   assert.match(project(live,{run:c.name}).plot,/Waiting/);
 });
+
+test("reservation simulation uses every block and never modifies observed prices",()=>{
+  const recorded = JSON.stringify(sample);
+  const standard=project(sample);
+  assert.match(standard.methods,/Reservation simulation/);
+  assert.match(standard.methods,/3 \/ 3/);
+  assert.match(standard.methods,/Gain \/ \$/);
+  const early=project(sample,{hourly:2,proposal:0.005,deadlineRatio:0.0001});
+  assert.match(early.methods,/0 \/ 3/);
+  assert.match(early.methods,/\$0\.0450/);
+  assert.match(early.methods,/decisionDot +late/);
+  assert.equal(JSON.stringify(sample),recorded);
+  assert.doesNotMatch(early.methods,/NaN|Infinity|undefined/);
+  const ongoing=structuredClone(sample);
+  ongoing.campaigns[0].decision=null;
+  assert.doesNotMatch(project(ongoing).methods,/Reservation simulation/);
+});

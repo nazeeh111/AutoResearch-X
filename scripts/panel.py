@@ -16,11 +16,13 @@ from prepare import ROOT, WORK, archive, fetch, text
 
 V1 = "767fe60d1e0c8d61f4ae3dd8ea2000b0b8d1750c"
 V2 = "c631955a85c5a366529c1d77f744c8074bf94fd4"
+PACKING = "0cfbd9a2cff92a4b1152fc7417ca2d871c855272"
 GGUF = "7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa"
 LLAMA = "aa16847d7c49c1094d076dc8e1cdd2413b485a98"
 PANELS = {
     "bytes": (V1, "nanochat", 41321, 6, ["all"]),
     "rtl": (V2, "rtl", 7331, 2, ["arx", "greedy", "tpe", "openevolve"]),
+    "packing": (PACKING, "packing", 80207, 6, ["all"]),
     "routing": (V2, "routing", 6211, 3, ["all"]),
     "compression": (V2, "compression", 33821, 3, ["all"]),
     "repair": (V2, "repair", 6227, 2, ["all"]),
@@ -162,7 +164,7 @@ def reproduce(args):
         extra.extend(["--population", WORK / "population"])
     if args.name == "bytes":
         extra.extend(model())
-    if args.name in ("dispatch", "repair"):
+    if args.name in ("dispatch", "repair", "packing"):
         extra.extend(["--evaluator", f"examples/{example}/evaluate.py"])
     if args.name == "dispatch":
         extra.extend(["--agent", "examples/dispatch/agent.py"])
@@ -176,6 +178,24 @@ def reproduce(args):
     if args.prepare_only:
         print("Verified dependencies and pinned sources for", args.name)
         return
+    if args.name == "packing":
+        pilot = destination.with_name(destination.name + "-pilot")
+        call(
+            py,
+            "-B",
+            "-m",
+            "arx",
+            "calibrate",
+            "examples/packing/plan.json",
+            "--seed",
+            80201,
+            "--out",
+            pilot,
+            "--evaluator",
+            "examples/packing/evaluate.py",
+            cwd=root,
+        )
+        extra.extend(["--prior", pilot])
     if args.freeze_only:
         extra.append("--freeze-only")
     call(

@@ -21,6 +21,8 @@
   let data, plan, current, trials, pairs, focus, report, prior, mode, unit;
   let chartMode = "auto", pending = false;
   let follow = !key;
+  let deadlineRatio=1, hourly=null, callPrice=null;
+  const dollars = n=>n===0?"$0":n<.0001?"< $0.0001":"$"+n.toFixed(n<1?4:2);
   const gain = (a,b) => (plan.objective.direction==="min"?1:-1)*(a-b);
   function selectRun() {
     plan = data.plan;
@@ -85,8 +87,8 @@
       ["Proposal inference",c.inference_s,"#92a8aa"],["Selection & recall",c.memory_s,"#c89167"],
       ["Worker overhead",c.overhead_s,"#b6bec0"],["Shared calibration",prior,"#d9ddde"]];
     const sum = c.wall_s+prior;
-    const money = (c.usd+data.prior.usd/data.repeats).toFixed(4);
-    return `<section class="panel cost"><div class="row"><h2>Time &amp; cost</h2><span class="hint">${Number(money)?"$"+money:"Local · $0 billed"}</span></div>
+    const money = c.usd+data.prior.usd/data.repeats;
+    return `<section class="panel cost"><div class="row"><h2>Time &amp; cost</h2><span class="hint">${money?escapeHTML(dollars(money)):"No external charge recorded"}</span></div>
       <div class="stack" aria-hidden="true">${buckets.filter(([,v])=>v>0).map(([k,v,color])=>`<span title="${k}" style="background:${color};flex:${v/sum}"></span>`).join("")}</div>
       ${buckets.map(([k,v,color])=>`<div class="money"><span class="label"><i style="background:${color}"></i>${k}</span><strong>${seconds(v)}</strong></div>`).join("")}
       <small>${count(c.calls)} proposals · ${count(c.model_tokens)} model tokens<br>${c.peak_worker_bytes?fmt(c.peak_worker_bytes/(1024*1024),1)+" MiB peak worker RSS":"No worker memory reading"}</small></section>`;
@@ -231,6 +233,63 @@
       <span>Verify</span><code>python3 -m arx replay STUDY --trace ${current.name}</code></div></details>
       </section>`;
   }
+  function booking(){
+    const b=plan.budget;
+    return {
+      limit:deadlineRatio*b.seconds,
+      price:deadlineRatio*b.seconds*(hourly??b.hourly_usd)/3600+b.search*(callPrice??b.proposal_usd)
+    };
+  }
+  function timeGrid() {
+    const {limit,price}=booking();
+    const grouping=new Map();
+    for(const c of data.campaigns){
+      if(!grouping.has(c.policy)) grouping.set(c.policy,[]);
+      grouping.get(c.policy).push(c);
+    }
+    const latest=Math.max(.001,...data.campaigns.map(c=>c.cost.wall_s+prior));
+    const pos=n=>Math.max(0,Math.min(100,n/latest*100));
+    const rows=Array.from(grouping.entries()).map(([policy,cells])=>{
+      const usable=cells.filter(c=>c.decision?.settings && c.cost.wall_s+prior<=limit);
+      const hits=usable.filter(c=>c.decision.target_met);
+      const selected=usable.filter(c=>c.decision.verdict==="promote").map(c=>
+        (c.decision.settings.final.mean_gain+c.decision.settings.transfer.mean_gain)/2);
+      const advantage=selected.reduce((sum,n)=>sum+n,0)/cells.length;
+      const delay=mean(hits.map(c=>c.cost.wall_s+prior));
+      const dots=cells.filter(c=>c.decision?.settings).map(c=>{
+        const t=c.cost.wall_s+prior,hit=c.decision.target_met;
+        const label=`Block ${c.block+1} · ${names[policy]} · ${seconds(t)} · target ${hit?"met":"missed"}${t>limit?" · late":""}`;
+        return `<button type="button" class="decisionDot ${hit?"hit":""} ${t>limit?"late":""}"
+          style="left:${pos(t)}%" data-run="${escapeHTML(c.name)}" title="${escapeHTML(label)}"
+          aria-label="${escapeHTML(label)}"></button>`;
+      }).join("");
+      return {policy,advantage,html:`<tr><td>${names[policy]}</td>
+        <td><div class="timeTrack"><span style="width:${pos(limit)}%"></span>${dots}</div></td>
+        <td>${usable.length} / ${cells.length}</td><td>${hits.length} / ${cells.length}</td>
+        <td>${seconds(delay)}</td><td>${signed(advantage)}</td>
+        <td>${price?signed(advantage/price):"—"}</td></tr>`};
+    });
+    rows.sort((a,b)=>b.advantage-a.advantage || a.policy.localeCompare(b.policy));
+    return `<p class="minor" aria-live="polite">Each campaign reserves <b>${fmt(limit,2)} s</b> and
+      ${plan.budget.search} proposals for <b>${escapeHTML(dollars(price))}</b>. Unused time and slots are included.</p>
+      <div class="table-wrap"><table><thead><tr><th>Method</th><th class="left">Decision time · 0 to ${seconds(latest)}</th>
+      <th>Verified</th><th>Target hits</th><th>Mean if hit</th><th>Mean gain</th><th>Gain / $</th></tr></thead>
+      <tbody>${rows.map(r=>r.html).join("")}</tbody></table></div>
+      <div class="below"><p>Each point opens one recorded decision. Green marks a target hit. Faded decisions arrived after the deadline.</p>
+      <p class="minor">Gains are averaged across all blocks. Late, failed and rejected edits contribute zero. No new runs are inferred.</p></div>`;
+  }
+  function reservations() {
+    if (!data.campaigns.every(c=>c.decision)) return "";
+    const b=plan.budget;
+    return `<section class="panel more"><div class="row"><h2>Equal budget · all blocks</h2><span class="hint">Reservation simulation</span></div>
+      <div class="priceControls">
+        <label>Decision deadline<input id="capRange" type="range" min="1" max="1000" value="${Math.round(Math.sqrt(deadlineRatio)*1000)}"
+          aria-valuetext="${fmt(deadlineRatio*b.seconds,2)} seconds"></label>
+        <label>USD per hour<input type="number" id="hourPrice" min="0" max="10000000" value="${hourly??b.hourly_usd}" step="any"></label>
+        <label>USD per proposal<input type="number" id="callPrice" min="0" max="10000000" value="${callPrice??b.proposal_usd}" step="any"></label>
+        <button type="button" class="codebtn" data-reset-prices="true">Reset</button>
+      </div><div id="bookings">${timeGrid()}</div></section>`;
+  }
   function methods(){
     const rows=data.campaigns.filter(c=>c.block===current.block);
     const get=c=>c.decision?.selected_mean;
@@ -250,7 +309,7 @@
         }).join("")}</tbody></table></div>
       <div class="below"><p>Scores are averaged across both settings after the gate. A rejected edit contributes the baseline score.</p>
       <p class="minor">Each method is charged ${seconds(prior)} for its share of prior experiments. Observed wall times can differ.</p></div></section>
-      <section class="panel more"><h2>What changed between methods?</h2><div class="table-wrap"><table>
+      ${reservations()}\n      <section class="panel more"><h2>What changed between methods?</h2><div class="table-wrap"><table>
       <thead><tr><th>Method</th><th>Prior trajectories</th><th>Adaptive allocation</th><th>Model tokens</th><th>Training tokens</th><th>Final pairs</th></tr></thead><tbody>
       ${rows.map(c=>`<tr><td>${names[c.policy]}</td><td>${["arx","memory"].includes(c.policy)?"Recall":c.policy==="tpe"?"Tune prior":"Hidden"}</td><td>${["arx","schedule"].includes(c.policy)?"Yes":"No"}</td>
           <td>${count(c.cost.model_tokens)}</td><td>${count(c.cost.train_tokens)}</td><td>${pairList(c,"final").length+pairList(c,"transfer").length}</td></tr>`).join("")}
@@ -269,6 +328,9 @@
     // Pure projections for offline markup and record-contract tests. No browser or server.
     module.exports=function project(snapshot,options={}){
       data=snapshot;
+      deadlineRatio=options.deadlineRatio??1;
+      hourly=options.hourly??null;
+      callPrice=options.proposal??null;
       key=options.run;
       selected=options.trial;
       view=options.view||"decision";
@@ -312,7 +374,22 @@
     const e=byId("evidence");
     if(e && (e.getBoundingClientRect().top>innerHeight-160 || e.getBoundingClientRect().top<0)) e.scrollIntoView({block:"start"});
   }
+  document.addEventListener("input",e=>{
+    if(!["capRange","hourPrice","callPrice"].includes(e.target.id)) return;
+    const x=e.target.valueAsNumber;
+    if(!Number.isFinite(x)||!e.target.validity.valid) return;
+    if(e.target.id==="capRange"){
+      deadlineRatio=(x/1000)**2;
+      e.target.setAttribute("aria-valuetext",fmt(booking().limit,2)+" seconds");
+    }
+    if(e.target.id==="hourPrice") hourly=x;
+    if(e.target.id==="callPrice") callPrice=x;
+    byId("bookings").innerHTML=timeGrid();
+  });
   document.addEventListener("click",e=>{
+    if(e.target.closest("[data-reset-prices]")){
+      deadlineRatio=1;hourly=null;callPrice=null;render();return;
+    }
     const el=e.target.closest("[data-view],[data-run],[data-trial],[data-plot],[data-setting],[data-follow]");
     if(!el||!data) return;
     const d=el.dataset;

@@ -16,16 +16,21 @@ from arx.contract import NEURAL  # noqa: E402
 from arx.metrics import analyze  # noqa: E402
 from arx.study import campaign_names  # noqa: E402
 
-STUDIES = ("bytes", "rtl", "routing", "dispatch", "repair", "compression", "simulator")
+STUDIES = ("bytes", "rtl", "routing", "dispatch", "repair", "packing", "compression", "simulator")
 
 
-def work_counts(rows, neural):
+def work_counts(rows, evaluator):
+    neural = evaluator in NEURAL
     valid = [r for r in rows if "error" not in r]
     return {
         "interval_units": sum(r["end"] - r["start"] for r in valid),
         "score_reads": sum(len(r["curve"]) + int(neural) for r in valid),
         "scored_targets": sum(
-            (len(r["curve"]) + 1) * r["details"].get("targets", 0) for r in valid
+            # RTL diagnostic batches have 32 traces with eight bit targets each,
+            # even when the held-out score at the end reads 40 traces.
+            len(r["curve"]) * (256 if evaluator == "trace-rtl" else r["details"].get("targets", 0))
+            + r["details"].get("targets", 0)
+            for r in valid
         ),
         "examples_or_tokens": sum(r["details"].get("tokens", 0) for r in valid),
         "calls": sum(r["cost"]["calls"] for r in rows),
@@ -50,20 +55,19 @@ def cost_comparison(root, results):
     header = read(root / "study.json")
     plan = header["plan"]
     p, b = plan["protocol"], plan["budget"]
-    neural = plan["evaluator"] in NEURAL
     expected_units = p["quantum"] * (2 + b["search"] + 4 * p["long"] * p["seeds"])
     history = (
         read(root / "traces/history.json")["rows"]
         if (root / "traces/history.json").is_file()
         else []
     )
-    charges = work_counts(history, neural)
+    charges = work_counts(history, plan["evaluator"])
     by_campaign = {}
     signatures = defaultdict(set)
     observed = charges["active_s"] + results["tuning_s"]
     for name, block, policy in campaign_names(header):
         rows = read(root / "traces" / (name + ".json"))["rows"]
-        usage = work_counts(rows, neural)
+        usage = work_counts(rows, plan["evaluator"])
         by_campaign[name] = usage
         observed += usage["active_s"]
         if any("error" in r for r in rows):
@@ -76,6 +80,14 @@ def cost_comparison(root, results):
         if plan["evaluator"] == "nanochat":
             check(usage["examples_or_tokens"] == 256 * expected_units, "training token mismatch")
             check(usage["scored_targets"] == 2048 * usage["score_reads"], "scored byte mismatch")
+        if plan["evaluator"] == "trace-rtl":
+            check(
+                usage["examples_or_tokens"] == 16 * 34 * expected_units, "training token mismatch"
+            )
+            check(
+                usage["scored_targets"] == 256 * usage["score_reads"] + 64 * 4 * p["seeds"],
+                "scored bit mismatch",
+            )
         signatures[block].add(
             tuple(
                 usage[k]

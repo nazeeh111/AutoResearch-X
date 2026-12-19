@@ -19,6 +19,7 @@ The recorded shop decision can also be checked from scratch with no third-party 
 python3 -m arx recompute evidence/dispatch r000-arx --evaluator examples/dispatch/evaluate.py --out runs/shop-proof
 python3 -m arx patch evidence/dispatch r000-arx --repo . --out runs/shop.patch
 git apply --check runs/shop.patch
+python3 -m arx verify-recheck evidence/dispatch r000-arx runs/shop-proof
 ```
 
 The positive decision is deliberately separate from attaining the absolute target. Every paired improvement clears the minimum gain. The harder stream still exceeds the time-late target.
@@ -32,12 +33,13 @@ The positive decision is deliberately separate from attaining the absolute targe
 | `dispatch` | 3 | Local Python agent | Literal changes to a Python scheduling rule |
 | `repair` | 2 | Common seeded actor | Accuracy of Repair Loop's lookup engine on generated requests |
 | `routing` | 3 | Common seeded actor | Valid closed tours on generated points |
+| `packing` | 6 | Common seeded actor | Online packing rule with a separate pilot study |
 | `compression` | 3 | Common seeded actor | Lossless zlib size on fixed text |
 | `simulator` | 12 | Common seeded actor | Explicitly simulated learning curves |
 | `rtl` | 2 | Common seeded actor | Trained trace-to-lookup-table decoder |
 | `bytes` | 6 | Local Qwen3-0.6B Q4_K_M | Trained byte decoder |
 
-The dispatch panel uses a custom direct proposer and one adaptive policy. The RTL panel compares four policies. All other panels compare seven. The first byte panel uses commit `767fe60d1e0c8d61f4ae3dd8ea2000b0b8d1750c`. The other panels use `c631955a85c5a366529c1d77f744c8074bf94fd4`. Exact source records and the SHA-256 of the text are checked. Calibration, search and confirmation each use deterministic seeds. Timing, floating-point reductions, letter logits and unordered archive draws may vary by host. Use recorded replay for exact historic decisions.
+The dispatch panel uses a custom direct proposer and one adaptive policy. The RTL panel compares four policies. All other panels compare seven. The first byte panel uses commit `767fe60d1e0c8d61f4ae3dd8ea2000b0b8d1750c`. The additional packing panel uses `0cfbd9a2cff92a4b1152fc7417ca2d871c855272`. The other panels use `c631955a85c5a366529c1d77f744c8074bf94fd4`. Exact source records and the SHA-256 of the text are checked. Calibration, search and confirmation each use deterministic seeds. Timing, floating-point reductions, letter logits and unordered archive draws may vary by host. Use recorded replay for exact historic decisions.
 
 For the byte panel, the bootstrap needs curl, CMake and a C++17 compiler. It downloads a 523 MB [verified Qwen model blob](https://ollama.com/library/qwen3%3A0.6b-q4_K_M/blobs/7f4030143c1c) and builds the CPU ranker from pinned llama.cpp sources when absent. Existing reviewed binaries and weights can be specified by `ARX_RANKER` and `ARX_GGUF`. The byte panel is substantial. Inspect the limits first. The Python requirement pins describe the measured macOS environment. A Linux PyTorch installation may require additional platform packages.
 
@@ -48,6 +50,10 @@ python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6
 ```
 
 ## Additional checks
+
+- [Bring a Git project](your-project.md) walks through contract checks, calibration and a live run.
+- [Programming example](packing.md) tests the applied Python algorithm against a separate interpreter.
+- [Cost comparison](costs.md) simulates an equal reservation using observed completion times.
 
 - [Decision interventions](decision-study.md) change one move in a simulation and compare the remaining trajectories after it.
 - [Cross-corpus transfer](transfer.md) changes the model size, text and training horizon simultaneously.

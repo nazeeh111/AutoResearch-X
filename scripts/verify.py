@@ -16,6 +16,8 @@ sys.path.insert(0, str(ROOT))
 from arx.audit import replay  # noqa: E402
 from arx.common import check, digest, read  # noqa: E402
 from arx.diagnostics import advise  # noqa: E402
+from arx.verify import verify_recheck  # noqa: E402
+from arx.worker import QWEN  # noqa: E402
 
 EVIDENCE = ROOT / "evidence"
 
@@ -60,6 +62,34 @@ def verify_gate(name):
         (ROOT / plan["scope"]["file"]).read_bytes() == h["base"]["raw"].encode(),
         "different input at checkout",
     )
+    expected = {}
+    if name in ("dispatch", "repair", "packing"):
+        expected["evaluator"] = digest((ROOT / "examples" / example / "evaluate.py").read_bytes())
+    if name == "dispatch":
+        expected["agent"] = digest((ROOT / "examples/dispatch/agent.py").read_bytes())
+    if name == "bytes":
+        expected.update(weights=QWEN, ranker=h["runtime"]["ranker"])
+        check(len(expected["ranker"]) == 64, "unidentified ranker")
+    check(h["runtime"] == expected, "agent or evaluator drift")
+    if name == "packing":
+        pilot = EVIDENCE / "packing-pilot"
+        receipt = read(pilot / "receipt.json")
+        old = read(pilot / "study.json")
+        check(
+            old["base"] == h["base"]
+            and old["plan"] == plan
+            and old["runtime"] == expected
+            and old["seed"] == 80201,
+            "different pilot",
+        )
+        check(receipt["study"] == h["reuse"]["origin"] == digest(old), "pilot source")
+        check(advise(pilot) == receipt["screen"], "pilot screening")
+        check(receipt["screen"]["prior_head"] == h["reuse"]["head"], "pilot chain")
+        check(
+            read(pilot / "traces/history.json")["rows"]
+            == read(root / "traces/history.json")["rows"],
+            "different history on import",
+        )
     if policies != ["all"]:
         check(policies == h["policies"], "different policies")
     else:
@@ -110,6 +140,17 @@ def verify_gate(name):
         if approved:
             args = ["git", "apply", "--check", str(root / "patches" / (key + ".patch"))]
             subprocess.run(args, cwd=ROOT, check=True)
+    proofs = EVIDENCE / "rechecks" / name
+    for proof in sorted(proofs.glob("*/readback.json")):
+        check(
+            verify_recheck(root, proof.parent.name, proof.parent)["checked"] == 4 * n,
+            "cold verification",
+        )
+        print(f"{name}   {proof.parent.name}   {4 * n} independent jobs", flush=True)
+    if name == "packing":
+        from check_packing import check_deployment
+
+        check_deployment()
     print(f"{name}   {len(outcomes)} independent gate checks", flush=True)
 
 

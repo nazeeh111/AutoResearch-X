@@ -2,7 +2,18 @@
 
 from .audit import replay, trace
 from .onboard import calibrate, create_plan, probe
+from .pricing import price
 from .study import run
-from .verify import recompute
+from .verify import recompute, verify_recheck
 
-__all__ = ["calibrate", "create_plan", "probe", "run", "replay", "trace", "recompute"]
+__all__ = [
+    "calibrate",
+    "create_plan",
+    "probe",
+    "price",
+    "run",
+    "replay",
+    "trace",
+    "recompute",
+    "verify_recheck",
+]
