@@ -88,3 +88,26 @@ test("unobserved recovery charges are distinguished from compute time",()=>{
   assert.match(ui.ledger,/Ledger time/);
   assert.doesNotMatch(project(sample).costs,/Recovered/);
 });
+
+test("bookmarks select a stable freeze and the correct shifted trial across reordering",()=>{
+  const a=structuredClone(sample), b=structuredClone(sample);
+  b.freeze="b".repeat(64);
+  b.repeats=1;
+  const run="r000-arx", trial="transfer-00-candidate";
+  const first=project({studies:[a,b]},{study:1,run,trial,setting:"transfer"});
+  assert.match(first.controls,/Shop dispatch · 1 block/);
+  assert.match(first.controls,/Shop dispatch · 3 blocks/);
+  const link=new URLSearchParams(first.fragment);
+  assert.equal(link.get("panel"),b.freeze);
+  assert.equal(link.get("trial"),trial);
+  const reopened=project({studies:[b,a]},{fragment:first.fragment});
+  assert.equal(reopened.key,run);
+  assert.match(reopened.controls,/value="0" selected>1 · Shop dispatch · 1 block/);
+  assert.match(reopened.pairs,/Shifted setting/);
+  assert.match(reopened.details,/transfer-00-candidate/);
+  const unavailable=project({studies:[a]},{fragment:first.fragment});
+  assert.doesNotMatch(unavailable.details,/value="transfer-00-candidate" selected/);
+  assert.match(unavailable.controls,/Bookmark unavailable/);
+  assert.equal(new URLSearchParams(unavailable.fragment).get("trial"),null);
+  assert.doesNotMatch(unavailable.controls,/1 block/);
+});

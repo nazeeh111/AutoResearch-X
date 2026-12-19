@@ -59,7 +59,9 @@ def build(out):
     (info / "WHEEL").write_text(
         "Wheel-Version: 1.0\nGenerator: wheel pack\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
     )
-    epoch = subprocess.check_output(["git", "log", "-1", "--format=%ct"], cwd=ROOT).decode().strip()
+    # ZIP's earliest representable timestamp keeps the wheel stable across tag,
+    # shallow and full checkouts when only the evidence and report have changed.
+    epoch = "315532800"
     subprocess.run(
         [sys.executable, "-m", "wheel", "pack", "--dest-dir", out, unpacked],
         check=True,

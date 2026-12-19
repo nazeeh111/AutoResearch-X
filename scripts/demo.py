@@ -108,6 +108,8 @@ def base(n, max_n, title, sub, caption, stage):
     label(d, 68, 755, "Recorded CLI excerpts   /   elapsed time condensed", 18, MUTED, mono=True)
     if sub.startswith("Trace to RTL"):
         stamp = "Training  " + read(ROOT / "evidence/rtl/study.json")["base"]["commit"][:12]
+    elif sub.startswith("Memory"):
+        stamp = "Freeze  " + read(ROOT / "evidence/readout/choices.json")["freeze"][:12]
     elif sub.startswith("CPU byte"):
         stamp = "Training  " + read(ROOT / "evidence/bytes/study.json")["base"]["commit"][:12]
     else:
@@ -264,6 +266,53 @@ def hardware(d, stage):
             )
 
 
+def extensions(d, stage):
+    info = read(ROOT / "evidence/readout/choices.json")["controls"]["schedule"]
+    slots = [r for r in info["slots"] if r["observed"]["action"] == "extend"]
+    changed = 0
+    card(d, 68, 208, 795, 427)
+    for k, x in enumerate((105, 280, 478, 676)):
+        label(d, x, 238, ["Block", "s011", "s012", "s013"][k], 20, MUTED, mono=True)
+    for i in range(6):
+        y = 294 + i * 54
+        label(d, 111, y, f"{i + 1:02d}", 23, INK, mono=True)
+        steps = [r for r in slots if r["campaign"] == f"r{i:03d}-schedule"]
+        check([r["trial"] for r in steps] == ["s011", "s012", "s013"], "wrong extension allocation")
+        for j, r in enumerate(steps):
+            observed = r["observed"]["parent"]
+            alternate = r["alternate"]["parent"]
+            check(
+                r["alternate"]["action"] == "extend" and r["ranking"] == "forced",
+                "inferred extension",
+            )
+            changed += int(r["move_changed"])
+            active = r["move_changed"] and stage >= 1
+            x = 200 + j * 200
+            d.rounded_rectangle((x, y - 7, x + 186, y + 36), 8, fill=TEAL if active else "#F1F4F1")
+            msg = (observed + " → " + alternate) if active else observed
+            label(
+                d,
+                x + 93,
+                y + 1,
+                msg,
+                22,
+                "#FFFFFF" if active else MUTED,
+                mono=True,
+                anchor="ma",
+                width=161,
+            )
+    check(changed == 7 and len(slots) == 18, "different readout")
+    card(d, 885, 208, 487, 427, NIGHT)
+    label(d, 927, 248, "Parent trial", 24, POP, mono=True)
+    if stage >= 1:
+        label(d, 927, 315, f"{changed} of {len(slots)}", 66, "#FFFFFF", bold=True)
+        label(d, 927, 402, "extensions changed", 31, "#FFFFFF")
+    if stage >= 2:
+        d.line((927, 473, 1320, 473), fill="#426963", width=2)
+        label(d, 927, 502, "Each cell revisits one choice.", 25, POP, width=398)
+        label(d, 927, 545, "The earlier history stays fixed.", 25, POP, width=398)
+
+
 def shots(training):
     result = [
         (
@@ -314,6 +363,13 @@ def shots(training):
         )
     result.extend(
         [
+            (
+                "extensions",
+                10,
+                "Which model gets another 32 updates?",
+                "Memory   /   byte decoder",
+                "Each arrow shows how prior experiments changed the choice of which model to train longer.",
+            ),
             (
                 "hardware",
                 9,
@@ -418,6 +474,8 @@ def frame(i, all_shots, training, stage):
         compare(d, stage)
     if kind == "model":
         chart(d, stage, training)
+    if kind == "extensions":
+        extensions(d, stage)
     if kind == "hardware":
         hardware(d, stage)
     if kind == "negative":

@@ -30,7 +30,7 @@ The positive decision is deliberately separate from attaining the absolute targe
 python3 -m arx export evidence/dispatch evidence/repair --out runs/studies.html
 ```
 
-The single HTML file includes the verified observations. Change the **Study** selector, then open the comparison tab or select a method and block. Select a score to trace its hypothesis, exact diff, trial cost and seed. **Save patch** is available only on a verified promotion's nominated edit. It writes the original unified diff and never applies it. The summary and hash view works without model libraries. For an active study use `arx serve` or `arx watch` on one directory.
+The single HTML file includes the verified observations. After selecting a trial, bookmark the file URL to return to it. In a multi-study export the fragment identifies the study by its full freeze digest, so a different ordering of the same panels preserves the selection. Browsers that restrict local history changes may leave the address unchanged. Change the **Study** selector, then open the comparison tab or select a method and block. Select a score to trace its hypothesis, exact diff, trial cost and seed. **Save patch** is available only on a verified promotion's nominated edit. It writes the original unified diff and never applies it. The summary and hash view works without model libraries. For an active study use `arx serve` or `arx watch` on one directory.
 
 ### Inspect a running study without a browser
 
@@ -119,3 +119,21 @@ For an individual frozen panel, with the pinned Python environment active, run
 The preflight reads the search prefix and any in-progress confirmation receipts. It never evaluates a candidate. Use the last command again to resume an interrupted run. Changing the worker count or scheduler after confirmation begins is rejected. Use the suite command above when testing multiple studies against the same text.
 
 Concurrent confirmation supports unbilled, local CPU studies with built-in evaluators. The usual sequential command works on other configurations. Historical studies use the exact original trainer and controller. Portable exports are for inspection and independent retraining. Resume needs the private working directory.
+
+## Installing the command offline
+
+A built wheel includes the CLI, Python API and dashboard assets. Use the matching release files after verifying their SHA-256 digests. In a virtual environment, install the dependency-free core without a package index.
+
+```sh
+python3 -m pip install --no-index --no-deps autoresearch_x-0.1.0-py3-none-any.whl
+arx --help
+arx status evidence/dispatch r000-arx --job final-00-candidate
+```
+
+Use the source checkout for the recorded studies and the reproduction scripts. The wheel carries no private runs, corpus, model weights or account files. The optional training libraries have their own [pinned environment](../requirements-macos.txt).
+
+To rebuild the release wheel from a Git checkout, use Python 3.12.13 with [these packaging versions](../requirements-build.txt). The packer fixes the ZIP timestamp and checks every member against a file allowlist and the source bytes. A repeat build on the release host must be byte-identical. Compression library versions can vary across platforms.
+
+```sh
+python3 scripts/package.py dist/local
+```

@@ -15,15 +15,50 @@
   const link = (action, id, text) => `<button class="inline" data-${action}="${escapeHTML(id)}">${escapeHTML(text)}</button>`;
   const url = new URL(browserView ? location.href : "https://example.invalid/");
   const views = ["decision","methods","ledger"];
-  let view = views.includes(url.searchParams.get("view")) ? url.searchParams.get("view") : "decision";
-  let key = url.searchParams.get("run"), selected = url.searchParams.get("trial"), etag;
-  let setting = url.searchParams.get("setting")==="transfer" ? "transfer" : "final";
+  let view, key, selected, setting, etag;
+  function restore(params) {
+    view=views.includes(params.get("view")) ? params.get("view") : "decision";
+    key=params.get("run");
+    selected=params.get("trial");
+    setting=params.get("setting")==="transfer" ? "transfer" : "final";
+  }
+  restore(url.searchParams);
   let data, plan, current, trials, pairs, focus, report, prior, mode, unit;
-  let studies=[], studyIndex=0;
+  let studies=[], studyIndex=0, missingPanel=false;
   function loadSnapshot(record,n=0){
     studies=Array.isArray(record.studies)?record.studies:[];
     studyIndex=Number.isInteger(n)&&n>=0&&n<studies.length?n:0;
     data=studies[studyIndex]||record;
+  }
+  function duplicateLabel(s, i) {
+    const count=studies.filter(t=>t.plan.name===s.plan.name).length;
+    const blocks=count>1 ? " · "+s.repeats+(s.repeats===1?" block":" blocks") : "";
+    return [i, (i+1)+" · "+s.plan.name+blocks];
+  }
+  function openLink(snapshot, params) {
+    restore(params);
+    const pin=params.get("panel");
+    const list=snapshot.studies || [snapshot];
+    const n=pin ? list.findIndex(s=>s.freeze===pin) : Number(params.get("study"));
+    missingPanel=!!pin && n<0;
+    if(missingPanel) restore(new URLSearchParams());
+    loadSnapshot(snapshot,n);
+    chartMode=["search","transfer","final"].includes(params.get("plot")) && key ? params.get("plot") : "auto";
+    if(selected) {
+      const trial=data.campaigns.find(c=>c.name===key)?.rows.find(r=>r.id===selected);
+      if(!trial) selected=null;
+      else if(trial.phase==="confirm") {
+        setting=trial.split;
+        chartMode=setting;
+      }
+    }
+  }
+  function address() {
+    const params=new URLSearchParams({run:key, view, setting});
+    if(studies.length) params.set("panel",data.freeze);
+    if(selected) params.set("trial",selected);
+    if(chartMode!=="auto") params.set("plot",chartMode);
+    return params.toString();
   }
   let chartMode = "auto", pending = false;
   let follow = !key;
@@ -60,9 +95,10 @@
   }
   function controls(){
     const policies = Object.keys(names).filter(v=>data.campaigns.some(c=>c.policy===v));
+    const notice=missingPanel?'<p role="alert" class="bad">Bookmark unavailable in this export. Showing the first study.</p>':"";
     const meta = [plan.evaluator==="simulator"?"Simulation":plan.evaluator==="trace-rtl"?"Generated RTL":"",plan.hardware.device.toUpperCase(),data.model,plan.objective.direction==="min"?"Lower is better":"Higher is better"].filter(Boolean).join(" · ");
-    return `<div class="controls"><div><h1>${escapeHTML(plan.name)}</h1><div class="minor">${escapeHTML(meta)}</div></div>
-      <div class="pickers">${studies.length?picker("Study","study",studies.map((s,i)=>[i,`${i+1} · ${s.plan.name}`]),studyIndex):""}${!data.verified && (!saved || saved.dataset.watch)?`<button data-follow="active" class="codebtn" aria-pressed="${follow}">${follow?"Following active run":"Follow active run"}</button>`:""}${view==="methods"?"":picker("Method","method",policies.map(v=>[v,names[v]]),current.policy)}
+    return `${notice}<div class="controls"><div><h1>${escapeHTML(plan.name)}</h1><div class="minor">${escapeHTML(meta)}</div></div>
+      <div class="pickers">${studies.length?picker("Study","study",studies.map(duplicateLabel),studyIndex):""}${!data.verified && (!saved || saved.dataset.watch)?`<button data-follow="active" class="codebtn" aria-pressed="${follow}">${follow?"Following active run":"Follow active run"}</button>`:""}${view==="methods"?"":picker("Method","method",policies.map(v=>[v,names[v]]),current.policy)}
       ${picker("Block","block",Array.from({length:data.repeats},(_,i)=>[i,`${i+1} of ${data.repeats}`]),current.block)}</div></div>`;
   }
   const stat = (name,value,hint,cl="") => `<div class="stat"><span>${name}</span><strong class="${cl}">${value}</strong><small>${hint}</small></div>`;
@@ -342,6 +378,7 @@
   if(!browserView){
     // Pure projections for offline markup and record-contract tests. No browser or server.
     module.exports=function project(snapshot,options={}){
+      missingPanel=false;
       loadSnapshot(snapshot,options.study);
       deadlineRatio=options.deadlineRatio??1;
       hourly=options.hourly??null;
@@ -351,8 +388,9 @@
       view=options.view||"decision";
       setting=options.setting||"final";
       chartMode=options.plot||"auto";
+      if(options.fragment) openLink(snapshot,new URLSearchParams(options.fragment));
       selectRun();
-      return {key,mode,controls:controls(),band:band(),chart:chartPanel(),costs:costPanel(),
+      return {key,mode,fragment:address(),controls:controls(),band:band(),chart:chartPanel(),costs:costPanel(),
               plot:plotMarkup(options.width||640),details:details(),pairs:pairsTable(),
               methods:methods(),ledger:ledger()};
     };
@@ -374,15 +412,20 @@
     if(active) byId(active)?.focus({preventScroll:true});
     byId("footer").innerHTML=`<span>${data.verified?"Decision replay verified":"Latest committed records"} · ${data.campaigns.filter(c=>c.decision).length} of ${data.campaigns.length} decisions</span>
       <code>${escapeHTML(plan.scope.file)} @ ${data.commit.slice(0,10)}</code>`;
-    if(updateUrl && !saved) {
-      const params=new URLSearchParams({run:key,view,setting});
-      if(selected) params.set("trial",selected);
-      history.replaceState(null,"","?"+params);
+    if(updateUrl) {
+      // Exported pages can be opened on file://. Browsers can restrict
+      // history updates there, so never couple the plot to bookmarking.
+      try { history.replaceState(null,"",(saved?"#":"?")+address()); } catch {}
     }
     draw();
   }
   function inspect(id){
     selected=id;
+    const row=current.rows.find(r=>r.id===id);
+    if(row?.phase==="confirm") {
+      setting=row.split;
+      chartMode=setting;
+    } else if(row?.phase==="search") chartMode="search";
     follow=false;
     view="decision";
     render();
@@ -414,6 +457,8 @@
     if(d.run){ follow=false;key=d.run;view="decision";selected=null;chartMode="auto"; }
     if(d.plot){chartMode=d.plot;if(chartMode!=="search") setting=chartMode;}
     if(d.setting){setting=d.setting;chartMode=setting;}
+    if((d.plot||d.setting) && focus?.phase==="confirm" &&
+       (focus.split!==setting || chartMode==="search")) selected=null;
     render();
     if(d.run || d.view) window.scrollTo(0,0);
     if(d.plot || d.setting){
@@ -428,6 +473,7 @@
   });
   document.addEventListener("change",e=>{
     if(e.target.id==="study"){
+      missingPanel=false;
       studyIndex=Number(e.target.value);
       data=studies[studyIndex];
       key=null;selected=null;follow=false;setting="final";chartMode="auto";
@@ -466,8 +512,14 @@
   }
   window.addEventListener("resize",draw);
   if(saved){
-    loadSnapshot(JSON.parse(saved.textContent),Number(url.searchParams.get("study")));
-    if(!saved.dataset.watch) follow=false;render(false);status(data.verified?"Verified snapshot":"Snapshot","static");
+    const snapshot=JSON.parse(saved.textContent);
+    openLink(snapshot,url.hash.startsWith("#run=")?new URLSearchParams(url.hash.slice(1)):url.searchParams);
+    if(!saved.dataset.watch) window.addEventListener("hashchange",()=>{
+      openLink(snapshot,new URLSearchParams(location.hash.slice(1)));
+      deadlineRatio=1;hourly=null;callPrice=null;render(false);
+    });
+    follow=!!saved.dataset.watch && !key;
+    render(false);status(data.verified?"Verified snapshot":"Snapshot","static");
     if(saved.dataset.watch) {
       const fingerprint=payload=>[payload.verified,payload.freeze,payload.history.length,...payload.campaigns.map(c=>c.head)].join("|");
       window.addEventListener("arx-snapshot",event=>{

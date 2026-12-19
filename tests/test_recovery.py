@@ -87,3 +87,44 @@ def test_public_archive_has_no_pending_files(project):  # noqa: F811
     bundle(out, dst)
     assert not (dst / "private").exists() and not (dst / ".lock").exists()
     assert replay(dst) == expected
+
+
+def test_expired_attempt_with_a_returned_ranking_is_never_billed_twice(project, monkeypatch):  # noqa: F811
+    """Regression for a host error after inference but before the last job committed."""
+    import time
+
+    from arx.audit import cost_check
+
+    plan, _, out = project
+    calls = []
+
+    class Interrupted:
+        def infer(self, offer, seed):
+            calls.append(seed)
+            return {"tokens": 384, "logits": [0.0] * 8}
+
+        def execute(self, *args):
+            raise TimeoutError("time limit")
+
+        def close(self):
+            raise PermissionError("process interrupted")
+
+    def build(infer):
+        return {"split": "dev"}, {"agent": infer({}, 13)}, None
+
+    log = Ledger(out, "r000-tpe", "source")
+    with pytest.raises(PermissionError):
+        log.run("s013", build, Interrupted(), 12, plan, "search")
+    saved = log.recover("s013")
+    assert not log.rows and saved["stage"] == "running"
+    assert saved["calls"] == 1 and saved["info"]["agent"]["tokens"] == 384
+    now = time.time() + 3600
+    monkeypatch.setattr(time, "time", lambda: now)
+    reopened = Ledger(out, "r000-tpe", "source")
+    row = reopened.run("s013", build, Runtime("search", {}), 12, plan, "search")
+    cost_check(row, plan)
+    assert calls == [13] and row["cost"]["calls"] == 1 and row["cost"]["attempts"] == 2
+    assert row["agent"] == saved["info"]["agent"] and row["error_type"] == "TimeoutError"
+    assert row["cost"]["authorized_s"] == 12
+    assert row["cost"]["wall_s"] - row["cost"]["overrun_s"] == pytest.approx(12)
+    assert reopened.failed and reopened.recover("closed") is None

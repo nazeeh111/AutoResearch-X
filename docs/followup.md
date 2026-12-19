@@ -18,3 +18,9 @@ Freeze every byte nomination, including the additional block, before running any
 ```
 
 These commands concern only the extra block. For a new research claim, wait for every search sharing the holdout to finish before the second command.
+
+## Additional block, observed time limit
+
+The follow-up Parzen arm returned all 12 model rankings, using 4,608 tokens. Its final trial, `s013`, had 41.1665 seconds left. Inference used 38.0546 seconds. The controller then exited with an operating-system permissions error while that training job was outstanding. Its saved intent bound the returned ranking to the last committed job. There was no saved partial step or measurement for the outstanding job. The available interval expired before recovery.
+
+Recovery checked the lock, ledger head, job and ranking before closing the trial as a timeout. No ranking was requested again. The [receipt](../evidence/followup-timeout.json) binds the existing response and ledger. The ledger records the remaining allowance plus approximately 0.00009 seconds of deadline overrun and gives no credit for unobserved training. The baseline is retained without a final score. The two Parzen failures are distinct. The first had no returned model response, whereas the second did. Neither is replaced with a successful attempt.

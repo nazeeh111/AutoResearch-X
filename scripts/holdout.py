@@ -59,6 +59,37 @@ def documented_failure(root, original, plan):
     )
 
 
+def followup_timeout(folder):
+    case = read(E / "followup-timeout.json")
+    h = read(folder / "study.json")
+    name = case["campaign"]
+    log = Ledger(folder, name, digest(h))
+    r = log.rows[-1]
+    check(
+        case["study"] == digest(h)
+        and name == "r000-tpe"
+        and log.failed
+        and chain(log.origin, log.rows[:-1]) == case["previous"]
+        and log.head == case["closed"]
+        and r["id"] == case["trial"] == "s013"
+        and r["error_type"] == case["outcome"] == "TimeoutError",
+        "unverified time limit in followup",
+    )
+    c = r["cost"]
+    check(
+        c["calls"] == case["calls"] == 1
+        and c["attempts"] == 2
+        and r["agent"]["tokens"] == case["tokens"] == 384
+        and digest(r["agent"]) == case["ranker_output"]
+        and case["stage"] == "running"
+        and c["inference_s"] == case["inference_s"]
+        and sum(i["cost"]["calls"] for i in log.rows) == 12
+        and sum(i.get("agent", {}).get("tokens", 0) for i in log.rows) == 4608,
+        "lost or duplicated ranking",
+    )
+    return digest(case)
+
+
 def block_plan(header, freeze):
     return {
         "controller": header["source"],
@@ -79,7 +110,11 @@ def inspect(base, *, record=False, checked=False):
     primary = read(base / "bytes/study.json")
     match_header(primary, read(base / "followup/study.json"), plan)
     documented_failure(base / "bytes", primary, plan)
-    result = {"followup_registration": digest(plan), "panels": {}}
+    result = {
+        "followup_registration": digest(plan),
+        "followup_timeout": followup_timeout(base / "followup"),
+        "panels": {},
+    }
     for name in PANELS:
         root = base / name
         header = read(root / "study.json")

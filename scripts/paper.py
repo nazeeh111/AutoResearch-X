@@ -283,9 +283,46 @@ def sensitivity(preview):
     )
 
 
+def selection(preview):
+    paths = read(E / "readout/choices.json")["controls"]
+    rows = []
+    for k, policy in (("schedule", "Adaptive"), ("fixed", "Fixed")):
+        for action in ("explore", "branch", "extend", "replicate"):
+            r = paths[k]["by_control_action"][action]
+            if not r["positions"]:
+                continue
+            rows.append(
+                row(
+                    policy,
+                    action.capitalize(),
+                    r["positions"],
+                    r["identified_moves"],
+                    *r["changed_moves_bounds"],
+                    r["changed_stops"],
+                )
+            )
+    out = cmd("SwitchRows", rows)
+    records = {} if preview else analysis("readout")["arms"]
+    rows = []
+    for i, (k, values) in enumerate(sorted(paths["fixed"]["reranked_only"].items()), 1):
+        v = records.get(k)
+        cells = (
+            [
+                fmt(v["fixed"]["quality"]),
+                fmt(v["reranked"]["quality"]),
+                fmt(v["raw_gain_change"], 4, True),
+                fmt(v["retained_gain_change"], 4, True),
+            ]
+            if v and not v.get("incomplete")
+            else [DASH] * 4
+        )
+        rows.append(row(i, values["observed"], values["reranked"], *cells))
+    return out + cmd("RerankRows", rows)
+
+
 def numbers(preview):
     data = analysis("bytes") if not preview else {}
-    out = primary(data) + sensitivity(preview)
+    out = primary(data) + sensitivity(preview) + selection(preview)
     other = []
     for key, name in OTHER.items():
         d = (
@@ -369,6 +406,7 @@ def render(preview=None, verify=False):
             "AbstractResult",
             "PrimarySummary",
             "PolicyResult",
+            "SelectionResult",
             "SensitivityResult",
             "OrderingResult",
             "WorkParity",
