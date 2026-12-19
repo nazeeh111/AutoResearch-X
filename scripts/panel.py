@@ -153,6 +153,11 @@ def reproduce(args):
         UV_CACHE_DIR=str(WORK / "uv-cache"),
     )
     revision, example, seed, repeats, policies = PANELS[args.name]
+    if args.followup:
+        if args.name != "bytes":
+            raise SystemExit("the follow-up is a byte panel")
+        seed, repeats = 41322, 1
+        args.current_controller = True
     root = checkout(revision)
     py = environment(args.name, args.current_python)
     extra = []
@@ -174,7 +179,9 @@ def reproduce(args):
             if getattr(args, flag):
                 connectors += ["--" + flag, getattr(args, flag).resolve()]
         call(*connectors, cwd=root)
-    destination = (args.out or ROOT / "runs" / args.name).resolve()
+    destination = (
+        args.out or ROOT / "runs" / ("followup" if args.followup else args.name)
+    ).resolve()
     if args.prepare_only:
         print("Verified dependencies and pinned sources for", args.name)
         return
@@ -243,6 +250,9 @@ if __name__ == "__main__":
         "--current-controller",
         action="store_true",
         help="new launch with the current controller and original inputs",
+    )
+    parser.add_argument(
+        "--followup", action="store_true", help="separate byte comparison at seed 41322"
     )
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--freeze-only", action="store_true")
