@@ -51,6 +51,10 @@ python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6
 
 ## Additional checks
 
+- Use `./reproduce bridges` to exercise X Factor and Repair Loop on the dispatch promotion.
+- Use `python3 -m arx verify-recheck evidence/dispatch r000-arx evidence/rechecks/dispatch/r000-arx` for an offline verification of all 20 independently reproduced role scores.
+- [Early rankings](horizons.md) tests whether extension or replication better predicts a longer result for the same training cost.
+
 - [Bring a Git project](your-project.md) walks through contract checks, calibration and a live run.
 - [Programming example](packing.md) tests the applied Python algorithm against a separate interpreter.
 - [Cost comparison](costs.md) simulates an equal reservation using observed completion times.

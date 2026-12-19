@@ -53,6 +53,8 @@ Supply `--prior runs/earlier` on a new run. The earlier `study.json` and `traces
 
 ## X Factor and Repair Loop
 
+Use `./reproduce bridges` to exercise both pinned applications against the confirmed dispatch record. It fetches the two public revisions when absent, checks the certificate and its trace, reverses the claim as a negative control and imports the spans. The result must agree with the [portable receipt](../evidence/connections.json). To work offline, supply local repositories with `--factor PATH --repair PATH`. No service credentials are needed.
+
 [X Factor](https://github.com/nazeeh111/Z-Factor/tree/9c2f5c4f9abd347a0f647ebce7bf5388e8bce02e) is now called Z Factor. [Repair Loop](https://github.com/nazeeh111/Repair-Loop/tree/5041efc59f1b28e7fa8a379d1f5d6d25e4e9719c) exposes an offline lookup engine and a generic OTLP reader. Use these pinned tools with the offline demo.
 
 ```sh

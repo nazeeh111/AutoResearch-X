@@ -13,7 +13,7 @@ from results import STUDIES, generate
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from arx.audit import replay  # noqa: E402
+from arx.audit import replay, trace  # noqa: E402
 from arx.common import check, digest, read  # noqa: E402
 from arx.diagnostics import advise  # noqa: E402
 from arx.verify import verify_recheck  # noqa: E402
@@ -146,7 +146,36 @@ def verify_gate(name):
             verify_recheck(root, proof.parent.name, proof.parent)["checked"] == 4 * n,
             "cold verification",
         )
+        origin = read(proof.parent / "checkout.json")
+        check(
+            origin["readback"] == digest(read(proof))
+            and origin["study"] == name
+            and origin["campaign"] == proof.parent.name
+            and len(origin["controller_commit"]) == 40,
+            "recheck origin mismatch",
+        )
         print(f"{name}   {proof.parent.name}   {4 * n} independent jobs", flush=True)
+    if name == "dispatch":
+        case = "r000-arx"
+        origin = read(proofs / case / "checkout.json")
+        session = read(ROOT / "media/cli.json")
+        inspect, summary, recorded, example, cold = session["commands"]
+        check(
+            digest(trace(root, case)) == recorded["digest"]
+            and session["checkout"] == inspect["result"]["commit"] == origin["controller_commit"]
+            and cold["result"] == read(proofs / case / "readback.json"),
+            "CLI proof differs",
+        )
+        check(
+            example["decision"]["verdict"] == "retain"
+            and "Decision     PROMOTE" in summary["lines"],
+            "wrong demonstration",
+        )
+        connections = read(EVIDENCE / "connections.json")
+        check(
+            connections["campaign"] == case and connections["head"] == outcomes[case]["head"],
+            "unexpected adapter campaign",
+        )
     if name == "packing":
         from check_packing import check_deployment
 

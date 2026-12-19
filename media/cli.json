@@ -1,0 +1,160 @@
+{
+  "checkout": "f30c01c34135e80f4974006309d67be765c169c5",
+  "commands": [
+    {
+      "command": "python3 -m arx inspect examples/dispatch/plan.json",
+      "result": {
+        "campaigns": 1,
+        "commit": "f30c01c34135e80f4974006309d67be765c169c5",
+        "confirmation_jobs": 20,
+        "evaluator": "external",
+        "file": "examples/dispatch/priority.py",
+        "input_sha256": "43e26e943562f2f2c9a0989497569c7a632b1e88c34d04206f30b43461d53f4f",
+        "max_units": 572,
+        "max_usd": 0.0,
+        "max_worker_s": 360,
+        "mutable": [
+          "AGING",
+          "DEADLINE",
+          "RATE",
+          "SIZE"
+        ],
+        "proposal_calls": 9,
+        "reserve_seconds_each": 180
+      }
+    },
+    {
+      "command": "python3 -m arx explain evidence/dispatch r000-arx",
+      "lines": [
+        "Shop dispatch   /   r000-arx",
+        "",
+        "Decision     PROMOTE",
+        "Revision     c631955a85c5",
+        "Freeze       41c4883b5cd1",
+        "Nomination   s002",
+        "Active time  2.35s including 0.21s of prior work",
+        "Model        5 calls, 0 tokens",
+        "",
+        "weighted minutes late   /   4 short, 24 long   /   5 seeds per setting",
+        "",
+        "Setting      Baseline  Candidate   Mean gain    Weakest",
+        "Original     16.55506    8.63304    +7.92202   +6.02976",
+        "Shifted     101.33363   32.39732   +68.93631  +61.53125",
+        "",
+        "Every paired gain must exceed 0.01 in both settings.",
+        "Selected mean 20.51518. Target 20 missed.",
+        "",
+        "Trace   s002 -> freeze -> final-00-candidate  seed 1928849186",
+        "        start 0, end 24, score 7.857143"
+      ]
+    },
+    {
+      "command": "./reproduce evidence/dispatch --trace r000-arx",
+      "digest": "8215b5f4bed800930caafa79d7b4b32838992c1536e72b854a9afa957bed8832",
+      "hypothesis": "Favor urgent high-value work over queue age (AGING=0.1, DEADLINE=0.25, RATE=100.0, SIZE=1.0)",
+      "long_job": {
+        "checkpoint": null,
+        "end": 24,
+        "error": null,
+        "id": "final-00-candidate",
+        "score": 7.857142857142858,
+        "seed": 1928849186,
+        "start": 0
+      }
+    },
+    {
+      "command": "./reproduce",
+      "decision": {
+        "head": "43eff20e37abf8f1e605bfe8beb967ecffb12ec382245c0c2a3aee46e4cd314b",
+        "median_bound_coverage": 0.96875,
+        "selected_mean": 1.7327197471654179,
+        "settings": {
+          "final": {
+            "baseline": 1.6422290276089426,
+            "candidate": 1.7271463055278535,
+            "gains": [
+              -0.07172912404633203,
+              -0.10535972793227888,
+              -0.045494747205060415,
+              -0.08201418330171517,
+              -0.11998860710916848
+            ],
+            "lower_median": -0.11998860710916848,
+            "mean_gain": -0.08491727791891099
+          },
+          "transfer": {
+            "baseline": 1.8232104667218931,
+            "candidate": 2.1518590535956674,
+            "gains": [
+              -0.33151122840204783,
+              -0.3148121300133875,
+              -0.3242246948171945,
+              -0.34229251795750737,
+              -0.3304023631787343
+            ],
+            "lower_median": -0.34229251795750737,
+            "mean_gain": -0.3286485868737743
+          }
+        },
+        "target_met": false,
+        "verdict": "retain"
+      },
+      "lines": [
+        "Crossing curves   /   r000-arx",
+        "",
+        "Decision     RETAIN",
+        "Revision     f30c01c34135",
+        "Freeze       399ed23d103e",
+        "Nomination   s010",
+        "Active time  13.79s including 6.01s of prior work",
+        "Model        7 calls, 0 tokens",
+        "",
+        "synthetic loss   /   10 short, 80 long   /   5 seeds per setting",
+        "",
+        "Setting      Baseline  Candidate   Mean gain    Weakest",
+        "Original      1.64223    1.72715    -0.08492   -0.11999",
+        "Shifted       1.82321    2.15186    -0.32865   -0.34229",
+        "",
+        "Every paired gain must exceed 0.005 in both settings.",
+        "Selected mean 1.73272. Target 1.8 missed.",
+        "",
+        "Trace   s010 -> freeze -> final-00-candidate  seed 2561292133",
+        "        start 0, end 80, score 1.654738"
+      ],
+      "panel": "Analytic simulation"
+    },
+    {
+      "command": "python3 -m arx recompute evidence/dispatch r000-arx --out runs/dispatch-proof --evaluator examples/dispatch/evaluate.py",
+      "result": {
+        "campaign": "r000-arx",
+        "checked": 20,
+        "cost": {
+          "calls": 0.0,
+          "evaluation_s": 6.650348122959258,
+          "inference_s": 0.0,
+          "memory_s": 0.0002742070209933445,
+          "model_tokens": 0,
+          "overhead_s": 1.3844995029940037,
+          "peak_vram_bytes": 0,
+          "peak_worker_bytes": 0,
+          "train_tokens": 0,
+          "training_s": 0.0,
+          "usd": 0.0,
+          "wall_s": 8.035121832974255
+        },
+        "exact_checkpoints": 0,
+        "exact_scores": 20,
+        "freeze_sha256": "41c4883b5cd1e105c3b19ebf314afac418e752dea9f81024579610acff1b4959",
+        "input_commit": "c631955a85c5a366529c1d77f744c8074bf94fd4",
+        "max_curve_error": 0.0,
+        "max_error": 0.0,
+        "original_head": "f15d5200608aafb416c23e774fca5c361bdeb3512fab24d320b2846cd5a3c241",
+        "recomputed_head": "4d05eda84d2ccadb6ffecd5e9f61f1f5126ededf65e0014a2a21e24bd32324da",
+        "target_met": false,
+        "verdict": "promote",
+        "wall_s": 8.035121832974255
+      }
+    }
+  ],
+  "scope": "Captured CLI excerpts with the interpreter path shortened to python3. Elapsed time is condensed in the video."
+}
