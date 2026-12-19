@@ -12,7 +12,9 @@ from .ledger import Ledger
 # Exact public measurement implementation from the first release commit.
 V1_COMMIT = "767fe60d1e0c8d61f4ae3dd8ea2000b0b8d1750c"
 V1 = "d83ae2a55d5f2fb44f54960f3fba75977b01da8341b356ffeda0cd3ae1cf31e8"
-V1_TASKS = {
+V2 = "8b2fd44d91a1821d5048ee981154967b2392ad12e9c912ef530a6d8601963e73"
+V2_COMMIT = "c631955a85c5a366529c1d77f744c8074bf94fd4"
+LEGACY_TASKS = {
     "training.py": "8f5bcd5623b775d381c89baaec25dc789281a5c7fd467698c0d5cd19d53d9b49",
     "tasks.py": "6642dc7b892c6b380b5fe74d890436b182ed39d8cb26007f967c783f4d0fe730",
 }
@@ -27,17 +29,30 @@ def engine(header, *, cold=False):
     )
     check(type(header["repeats"]) is int and 1 <= header["repeats"] <= 1000, "incorrect repeats")
     check(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", header["base"]["commit"]), "input revision")
-    if header["schema"] == 1:
-        check(header["source"] == V1, "unrecognized legacy source")
+    version = header["schema"]
+    check(type(version) is int, "invalid protocol version")
+    if version in (1, 2):
+        source, commit = (V1, V1_COMMIT) if version == 1 else (V2, V2_COMMIT)
+        check(header["source"] == source, "unrecognized legacy source")
         if cold:
-            for name, key in V1_TASKS.items():
+            for name, key in LEGACY_TASKS.items():
                 check(
                     digest(Path(__file__).with_name(name).read_bytes()) == key,
                     "use the original training and task implementation",
                 )
-        return {"version": 1, "source": V1, "measurement_commit": V1_COMMIT, "reader": "compatible"}
-    check(header["schema"] == 2 and header["source"] == source_id(), "wrong controller source")
-    return {"version": 2, "source": header["source"], "reader": "identical"}
+        return {
+            "version": version,
+            "source": source,
+            "measurement_commit": commit,
+            "reader": "compatible",
+        }
+    check(version == 3 and header["source"] == source_id(), "wrong controller source")
+    if "openevolve" in header["policies"]:
+        check(
+            header["versions"].get("population_order") == "insertion-migration-1",
+            "population order mismatch",
+        )
+    return {"version": version, "source": header["source"], "reader": "identical"}
 
 
 def checkpoint_check(root, header, campaign, *, require_all=False):

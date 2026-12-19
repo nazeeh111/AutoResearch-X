@@ -178,6 +178,11 @@ def reproduce(args):
     if args.prepare_only:
         print("Verified dependencies and pinned sources for", args.name)
         return
+    controller = ROOT if args.current_controller else root
+    for flag in ("--agent", "--evaluator"):
+        if flag in extra:
+            pos = extra.index(flag) + 1
+            extra[pos] = root / extra[pos]
     if args.name == "packing":
         pilot = destination.with_name(destination.name + "-pilot")
         call(
@@ -186,14 +191,16 @@ def reproduce(args):
             "-m",
             "arx",
             "calibrate",
-            "examples/packing/plan.json",
+            root / "examples/packing/plan.json",
+            "--repo",
+            root,
             "--seed",
             80201,
             "--out",
             pilot,
             "--evaluator",
-            "examples/packing/evaluate.py",
-            cwd=root,
+            root / "examples/packing/evaluate.py",
+            cwd=controller,
         )
         extra.extend(["--prior", pilot])
     if args.freeze_only:
@@ -205,7 +212,11 @@ def reproduce(args):
         "-m",
         "arx",
         "run",
-        f"examples/{example}/plan.json",
+        root / f"examples/{example}/plan.json",
+        "--repo",
+        root,
+        "--revision",
+        revision,
         "--out",
         destination,
         "--seed",
@@ -215,7 +226,7 @@ def reproduce(args):
         "--policies",
         *policies,
         *extra,
-        cwd=root,
+        cwd=controller,
     )
     if not args.freeze_only:
         call(py, "-B", "-m", "arx", "replay", destination, cwd=ROOT)
@@ -227,6 +238,11 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path)
     parser.add_argument(
         "--current-python", action="store_true", help="use an existing pinned runtime"
+    )
+    parser.add_argument(
+        "--current-controller",
+        action="store_true",
+        help="new launch with the current controller and original inputs",
     )
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--freeze-only", action="store_true")

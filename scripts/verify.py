@@ -160,8 +160,16 @@ def verify_gate(name):
         origin = read(proofs / case / "checkout.json")
         session = read(ROOT / "media/cli.json")
         inspect, summary, recorded, example, cold = session["commands"]
+        # Only the reader description differs when opening a v2 record with v3.
+        current = trace(root, case)
+        recorded_engine = recorded["original_reader"]
         check(
-            digest(trace(root, case)) == recorded["digest"]
+            recorded_engine == {"version": 2, "reader": "identical", "source": h["source"]}
+            and current["engine"]["source"] == h["source"],
+            "mismatched reader",
+        )
+        check(
+            digest({**current, "engine": recorded_engine}) == recorded["digest"]
             and session["checkout"] == inspect["result"]["commit"] == origin["controller_commit"]
             and cold["result"] == read(proofs / case / "readback.json"),
             "CLI proof differs",
@@ -204,7 +212,9 @@ def main():
         verify_gate(name)
     if args.diagnostics:
         from interventions import experiment
+        from repeatability import verify as verify_archive
 
+        verify_archive()
         experiment(EVIDENCE / "interventions", blocks=64, seed=177044, verify=True)
     if not args.study:
         from transfer import run

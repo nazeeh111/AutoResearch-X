@@ -1,0 +1,13 @@
+--- a/examples/repair/recipe.json
++++ b/examples/repair/recipe.json
+@@ -1,6 +1,6 @@
+ {
+-  "argument": "key",
+-  "depth": 1,
+-  "pages": 1,
+-  "rank": "overlap"
++  "argument": "unquote(key)",
++  "depth": 8,
++  "pages": 2,
++  "rank": "exact"
+ }

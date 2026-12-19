@@ -53,8 +53,9 @@ def setup(plan, repository, revision, options, seed, policies, repeats):
         from .population import verify_population
 
         versions["population"] = verify_population(options.get("population"))
+        versions["population_order"] = "insertion-migration-1"
     return {
-        "schema": 2,
+        "schema": 3,
         "source": source_id(),
         "seed": seed,
         "policies": list(policies),

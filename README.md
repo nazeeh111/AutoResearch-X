@@ -86,6 +86,8 @@ In 768 **simulated** one-move interventions, memory changed 446 moves. It improv
 ./reproduce suite --plan-only
 ```
 
+A [fresh-search regression](docs/repeatability.md) exposed changing archive parents even with fixed seeds. The corrected adapter reproduced all 464 jobs across two full launches. Earlier measured results remain available under their original revisions.
+
 The greedy control applies the keep-or-discard rule from [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) to the shared task. [The unmodified upstream launcher](evidence/karpathy.json) could not start the locked CUDA environment on this Mac. The matched results cannot establish superiority over the full upstream systems.
 
 [MIT license](LICENSE) · [Attribution and pinned inputs](THIRD_PARTY.md) · [Test suite](tests/)

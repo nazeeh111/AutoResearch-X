@@ -60,6 +60,11 @@
         "score": 7.857142857142858,
         "seed": 1928849186,
         "start": 0
+      },
+      "original_reader": {
+        "reader": "identical",
+        "source": "8b2fd44d91a1821d5048ee981154967b2392ad12e9c912ef530a6d8601963e73",
+        "version": 2
       }
     },
     {

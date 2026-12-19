@@ -49,6 +49,8 @@ The single HTML file includes the verified observations. Change the **Study** se
 
 The dispatch panel uses a custom direct proposer and one adaptive policy. The RTL panel compares four policies. All other panels compare seven. The first byte panel uses commit `767fe60d1e0c8d61f4ae3dd8ea2000b0b8d1750c`. The additional packing panel uses `0cfbd9a2cff92a4b1152fc7417ca2d871c855272`. The other panels use `c631955a85c5a366529c1d77f744c8074bf94fd4`. Exact source records and the SHA-256 of the text are checked. Calibration, search and confirmation each use deterministic seeds. Timing, floating-point reductions, letter logits and unordered archive draws may vary by host. Use recorded replay for exact historic decisions.
 
+The historical population selector could produce different parents from the same prefix. [A fresh-start investigation](repeatability.md) includes the divergent run and two complete tests of the correction. The default fresh launcher uses the original controller. Supply `--current-controller` for a new study with the released controller and the pinned task inputs.
+
 For the byte panel, the bootstrap needs curl, CMake and a C++17 compiler. It downloads a 523 MB [verified Qwen model blob](https://ollama.com/library/qwen3%3A0.6b-q4_K_M/blobs/7f4030143c1c) and builds the CPU ranker from pinned llama.cpp sources when absent. Existing reviewed binaries and weights can be specified by `ARX_RANKER` and `ARX_GGUF`. The byte panel is substantial. Inspect the limits first. The Python requirement pins describe the measured macOS environment. A Linux PyTorch installation may require additional platform packages.
 
 ```sh

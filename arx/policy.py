@@ -97,16 +97,24 @@ def population(rows, plan, seed, lib):
     from openevolve.config import DatabaseConfig
     from openevolve.database import Program, ProgramDatabase
 
+    from .population import ordered_database
+
+    for name in ("openevolve.config", "openevolve.database", "openevolve.population"):
+        expected = Path(lib).resolve().joinpath(*name.split(".")).with_suffix(".py")
+        check(
+            Path(sys.modules[name].__file__).resolve() == expected, "unexpected population import"
+        )
     state = random.getstate()
     try:
-        db = ProgramDatabase(
+        db = ordered_database(
+            ProgramDatabase,
             DatabaseConfig(
                 num_islands=2,
                 random_seed=seed,
                 archive_size=12,
                 population_size=32,
                 migration_interval=3,
-            )
+            ),
         )
         by_id = {}
         for index, row in enumerate(rows):

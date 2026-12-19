@@ -12,6 +12,8 @@ Each directory holds the exact plan, immutable input blob, history, calibration,
 | [One-decision interventions](interventions/) | [Outcomes](interventions/outcomes.json) | 768 positions in 64 simulated blocks with prior labels intact, hidden or permuted |
 | [Unmodified upstream](karpathy.json) | Eligibility only | Locked CUDA wheel unavailable on the measurement host |
 
+The [repeatability diagnostic](reproduction/comparison.json) compares one changed fresh launch with two updated runs. The [investigation](../docs/repeatability.md) separates variability in proposal selection from independently repeating the frozen candidate. These later launches do not count toward the registered panel totals.
+
 For a complete positive example, see the [independent dispatch replay](rechecks/dispatch/r000-arx/readback.json) and [adapter receipt](connections.json). The recheck files contain fresh measurements. The adapter receipt shows the separate verdict check and trace import.
 
 The dashboard can read any campaign panel. For example, from the repository root run
