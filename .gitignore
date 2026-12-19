@@ -20,3 +20,4 @@
 *.out
 *.synctex.gz
 pytest-cache-files-*/
+.aris/

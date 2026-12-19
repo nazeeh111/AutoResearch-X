@@ -15,7 +15,11 @@ def runtime_flags(p, *, search=True):
     p.add_argument("--data", default="work/data", help="pinned split directory")
     p.add_argument("--ssh", help="trusted SSH host with arx installed")
     p.add_argument("--evaluator", help="operator-reviewed Python JSON-lines evaluator")
+    p.add_argument(
+        "--fresh-worker", action="store_true", help="start a new evaluator process for every job"
+    )
     if search:
+        p.add_argument("--prior", type=Path, help="matching earlier study with a development bank")
         p.add_argument("--agent", help="operator-reviewed local Python slate ranker")
         p.add_argument("--population", help="pinned OpenEvolve package directory")
         p.add_argument("--ranker", help="local llama.cpp rank executable")
@@ -52,6 +56,48 @@ def parser():
     worker = commands.add_parser("worker", help="supervised stdio worker")
     worker.add_argument("--data", default="work/data")
     worker.add_argument("--phase", choices=("search", "confirm"), required=True)
+    dashboard = commands.add_parser("serve", help="watch a study on loopback")
+    dashboard.add_argument("study", type=Path)
+    dashboard.add_argument("--port", type=int, default=8739)
+    html = commands.add_parser("export", help="export a standalone dashboard")
+    html.add_argument("study", type=Path)
+    html.add_argument("--out", required=True, type=Path)
+    analysis = commands.add_parser("analyze", help="compute campaign and matched-pair statistics")
+    analysis.add_argument("study", type=Path)
+    watcher = commands.add_parser("watch", help="live local files without a listening socket")
+    watcher.add_argument("study", type=Path)
+    watcher.add_argument("--out", type=Path, required=True)
+    bridge = commands.add_parser(
+        "bridge", help="make a local X/Z Factor certificate and Repair Loop spans"
+    )
+    bridge.add_argument("study", type=Path)
+    bridge.add_argument("campaign")
+    bridge.add_argument("--out", type=Path, required=True)
+    extract = commands.add_parser(
+        "patch", help="write one confirmed patch without changing the target"
+    )
+    extract.add_argument("study", type=Path)
+    extract.add_argument("campaign")
+    extract.add_argument("--repo", help="check target file at HEAD before exporting")
+    extract.add_argument("--out", type=Path, required=True)
+    bundle = commands.add_parser("bundle", help="assemble a local evidence package for review")
+    bundle.add_argument("study", type=Path)
+    bundle.add_argument("--out", type=Path, required=True)
+    bundle.add_argument("--include-weights", nargs="+", default=[], metavar="CAMPAIGN")
+    rescore = commands.add_parser("rescore", help="read and evaluate published SafeTensors")
+    rescore.add_argument("study", type=Path)
+    rescore.add_argument("campaign")
+    rescore.add_argument("--data", type=Path, default="work/data")
+    inspect = commands.add_parser(
+        "inspect", help="validate a plan and print maximum resource commitments"
+    )
+    inspect.add_argument("plan", type=Path)
+    inspect.add_argument("--repo", default=".")
+    inspect.add_argument("--policies", nargs="+", choices=(*POLICIES, "all"), default=["arx"])
+    inspect.add_argument("--repeats", type=int, default=1)
+    show = commands.add_parser("explain", help="read the paired decision at a glance")
+    show.add_argument("study", type=Path)
+    show.add_argument("campaign")
     return root
 
 
@@ -59,8 +105,89 @@ def execute(args):
     opts = {
         k: v
         for k, v in vars(args).items()
-        if k in ("data", "ssh", "agent", "evaluator", "population", "ranker", "weights") and v
+        if k
+        in (
+            "data",
+            "ssh",
+            "agent",
+            "evaluator",
+            "population",
+            "ranker",
+            "weights",
+            "prior",
+            "fresh_worker",
+        )
+        and v
     }
+    if args.command == "explain":
+        from .terminal import explain
+
+        print(explain(args.study, args.campaign))
+        return None
+    if args.command == "inspect":
+        from .common import check
+        from .contract import ceiling, snapshot
+
+        plan = read(args.plan)
+        snap = snapshot(plan, args.repo)
+        b, p = plan["budget"], plan["protocol"]
+        pol = POLICIES if args.policies == ["all"] else args.policies
+        check(
+            1 <= args.repeats <= 1000 and len(set(pol)) == len(pol) and set(pol) <= set(POLICIES),
+            "campaign selection",
+        )
+        n = len(pol) * args.repeats
+        check(n * ceiling(plan) <= b["max_usd"], "study would exceed maximum cost")
+        return {
+            "commit": snap["commit"],
+            "input_sha256": snap["sha256"],
+            "evaluator": plan["evaluator"],
+            "file": plan["scope"]["file"],
+            "mutable": sorted(plan["scope"]["fields"]),
+            "campaigns": n,
+            "proposal_calls": n * b["search"],
+            "confirmation_jobs": n * 4 * p["seeds"],
+            "max_units": p["quantum"]
+            * (2 * p["history"] + n * (2 + b["search"] + 4 * p["seeds"] * p["long"])),
+            "reserve_seconds_each": b["reserve_seconds"],
+            "max_worker_s": n * b["seconds"],
+            "max_usd": n * ceiling(plan),
+        }
+    if args.command == "patch":
+        from .artifacts import promotion
+
+        return promotion(args.study, args.campaign, args.out, args.repo)
+    if args.command == "bundle":
+        from .artifacts import bundle
+
+        return bundle(args.study, args.out, args.include_weights)
+    if args.command == "rescore":
+        from .artifacts import rescore
+
+        return rescore(args.study, args.campaign, args.data)
+    if args.command == "bridge":
+        from .bridges import exports
+
+        return exports(args.study, args.campaign, args.out)
+    if args.command == "watch":
+        from .dashboard import watch
+
+        try:
+            return watch(args.study, args.out)
+        except KeyboardInterrupt:
+            return None
+    if args.command == "serve":
+        from .dashboard import serve
+
+        return serve(args.study, args.port)
+    if args.command == "export":
+        from .dashboard import export
+
+        return export(args.study, args.out)
+    if args.command == "analyze":
+        from .metrics import analyze
+
+        return analyze(args.study)
     if args.command == "worker":
         from .worker import serve
 

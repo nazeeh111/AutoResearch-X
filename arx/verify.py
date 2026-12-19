@@ -7,6 +7,7 @@ from .audit import replay
 from .common import atomic, check, digest, read
 from .contract import decision
 from .ledger import Ledger
+from .provenance import engine
 from .study import campaign_names, exclusive, paired_jobs, paired_rows
 from .worker import Runtime, runtime_identity
 
@@ -17,6 +18,7 @@ def recompute(root, campaign, out, options=None):
     root, out = Path(root), Path(out)
     saved = replay(root, campaign)[campaign]
     header = read(root / "study.json")
+    engine(header, cold=True)
     check(
         runtime_identity(options).get("evaluator") == header["runtime"].get("evaluator"),
         "different evaluator",
@@ -50,6 +52,20 @@ def recompute(root, campaign, out, options=None):
                 )
         finally:
             rt.close()
+        check(len(proof.rows) == len(original.rows) - seal["count"], "cold evidence length")
+        for actual, expected in zip(proof.rows, original.rows[seal["count"] :]):
+            for k in (
+                "seed",
+                "recipe",
+                "start",
+                "end",
+                "split",
+                "role",
+                "seal",
+                "device",
+                "threads",
+            ):
+                check(actual[k] == expected[k], "cold job mismatch " + k)
         verdict = decision(plan, paired_rows(proof.rows))
         check(verdict["verdict"] == saved["verdict"], "independent verdict differs")
         report = {

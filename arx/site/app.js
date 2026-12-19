@@ -1,0 +1,371 @@
+"use strict";
+(() => {
+  const byId = id => document.getElementById(id);
+  const saved = byId("record");
+  const names = {arx:"AutoResearch-X", fixed:"Fixed allocation", memory:"Memory only", schedule:"Scheduler only", greedy:"Greedy control", tpe:"Tuned Parzen search", openevolve:"OpenEvolve archive"};
+  const escapeHTML = val => String(val ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (n,d=4) => Number.isFinite(n) ? n.toFixed(d) : "—";
+  const signed = n => Number.isFinite(n) ? (n > 0 ? "+" : "") + fmt(n) : "—";
+  const count = n => n.toLocaleString("en-US");
+  const mean = xs => xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null;
+  const seconds = n => !Number.isFinite(n) ? "—" : n>=3600 ? `${Math.floor(n/3600)}h ${Math.floor(n%3600/60)}m` : n>=60 ? `${Math.floor(n/60)}m ${Math.floor(n%60)}s` : n<1 ? `${Math.round(n*1000)} ms` : `${fmt(n,1)} s`;
+  const arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11m-5-5 5 5-5 5" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const cap = s => !s ? "—" : s[0].toUpperCase()+s.slice(1);
+  const link = (action, id, text) => `<button class="inline" data-${action}="${escapeHTML(id)}">${escapeHTML(text)}</button>`;
+  const url = new URL(location.href);
+  const views = ["decision","methods","ledger"];
+  let view = views.includes(url.searchParams.get("view")) ? url.searchParams.get("view") : "decision";
+  let key = url.searchParams.get("run"), selected = url.searchParams.get("trial"), etag;
+  let setting = url.searchParams.get("setting")==="transfer" ? "transfer" : "final";
+  let data, plan, current, trials, pairs, focus, report, prior, mode, unit;
+  let chartMode = "auto", pending = false;
+  const gain = (a,b) => (plan.objective.direction==="min"?1:-1)*(a-b);
+  function selectRun() {
+    plan = data.plan;
+    const available = data.campaigns.filter(c => c.rows.length);
+    current = data.campaigns.find(c=>c.name===key) ||
+              available.find(c=>c.policy==="arx" && c.decision?.verdict==="promote") ||
+              available.find(c=>c.policy==="arx") || available.at(-1) || data.campaigns[0];
+    key = current.name;
+    trials = current.rows.filter(r=>r.phase==="search");
+    focus = current.rows.find(r=>r.id===selected) || trials.find(r=>r.id===current.candidate) || trials.at(-1);
+    pairs = pairList(current,setting);
+    report = current.decision;
+    prior = data.prior.wall_s/data.repeats;
+    mode = current.rows.some(r=>r.error_type) ? "Failed" : report ? (report.verdict==="promote"?"Promote edit":"Keep baseline") :
+      current.rows.some(r=>r.phase==="confirm") ? "Confirming" : current.seal ? "Frozen" :
+      trials.length ? "Searching" : data.history.length<plan.protocol.history*2 ? "Calibrating" : "Queued";
+    unit = ({"nanochat":"steps","trace-rtl":"steps","routing":"tours","compression":"chunks","simulator":"steps"})[plan.evaluator] || "units";
+    document.title = `${plan.name} · ${current.name} · AutoResearch-X`;
+  }
+  function pairList(c,split) {
+    const rows = c.rows.filter(r=>r.split===split && Number.isFinite(r.score));
+    return rows.filter(r=>r.role==="baseline").map(a=>[a,rows.find(b=>b.role==="candidate"&&b.seed===a.seed)]).filter(p=>p[1]);
+  }
+  function picker(label,id,items,active) {
+    return `<label>${label}<select id="${id}">${items.map(([v,t])=>`<option value="${escapeHTML(v)}" ${v===active?"selected":""}>${escapeHTML(t)}</option>`).join("")}</select></label>`;
+  }
+  function controls(){
+    const policies = Object.keys(names).filter(v=>data.campaigns.some(c=>c.policy===v));
+    const meta = [plan.evaluator==="simulator"?"Simulation":plan.evaluator==="trace-rtl"?"Generated RTL":"",plan.hardware.device.toUpperCase(),data.model,plan.objective.direction==="min"?"Lower is better":"Higher is better"].filter(Boolean).join(" · ");
+    return `<div class="controls"><div><h1>${escapeHTML(plan.name)}</h1><div class="minor">${escapeHTML(meta)}</div></div>
+      <div class="pickers">${view==="methods"?"":picker("Method","method",policies.map(v=>[v,names[v]]),current.policy)}
+      ${picker("Block","block",Array.from({length:data.repeats},(_,i)=>[i,`${i+1} of ${data.repeats}`]),current.block)}</div></div>`;
+  }
+  const stat = (name,value,hint,cl="") => `<div class="stat"><span>${name}</span><strong class="${cl}">${value}</strong><small>${hint}</small></div>`;
+  function band() {
+    const obj = plan.objective, done = report?.settings;
+    const n = ["final","transfer"].map(s=>pairList(current,s).length).reduce((a,b)=>a+b,0);
+    const base = trials[0]?.score;
+    const decision = stat("Decision",mode,done ? `${n} paired comparisons` : current.seal?
+                `${n} of ${2*plan.protocol.seeds} pairs logged` : `${Math.max(0,trials.length-2)} of ${plan.budget.search} proposals`,mode==="Promote edit"?"good":mode==="Failed"?"bad":"");
+    let evidence;
+    if (done) {
+      const quality = report.selected_mean;
+      evidence = stat("Selected quality",fmt(quality),escapeHTML(obj.metric)+" · both settings") +
+      stat("Weakest paired gain",signed(Math.min(...Object.values(done).map(x=>x.lower_median))),
+        `Required &gt; ${fmt(obj.margin)}`,report.verdict==="promote"?"good":"bad");
+    } else {
+      const first = trials.filter(r=>r.end===plan.protocol.quantum && Number.isFinite(r.score));
+      const best = first.sort((a,b)=>gain(a.score,b.score))[0]?.score;
+      evidence = stat("Baseline",fmt(base),`${plan.protocol.quantum} ${unit} · development`) +
+                 stat("Best short score",fmt(best),escapeHTML(obj.metric),gain(base,best)>0?"good":"");
+    }
+    const cost = current.cost.wall_s+prior;
+    return `<section class="band" aria-label="Run summary">${decision}${evidence}${stat("Active time",seconds(cost),report?.target_met?`Target ${fmt(obj.target)} met`:done?`Target ${fmt(obj.target)} missed`:`${seconds(plan.budget.reserve_seconds)} reserved for tests`)}</section>`;
+  }
+  function costPanel(){
+    const c=current.cost;
+    const buckets = [["Training",c.training_s,"#00776a"],["Evaluation",c.evaluation_s,"#57787b"],
+      ["Proposal inference",c.inference_s,"#92a8aa"],["Selection & recall",c.memory_s,"#c89167"],
+      ["Worker overhead",c.overhead_s,"#b6bec0"],["Shared calibration",prior,"#d9ddde"]];
+    const sum = c.wall_s+prior;
+    const money = (c.usd+data.prior.usd/data.repeats).toFixed(4);
+    return `<section class="panel cost"><div class="row"><h2>Time &amp; cost</h2><span class="hint">${Number(money)?"$"+money:"Local · $0 billed"}</span></div>
+      <div class="stack" aria-hidden="true">${buckets.filter(([,v])=>v>0).map(([k,v,color])=>`<span title="${k}" style="background:${color};flex:${v/sum}"></span>`).join("")}</div>
+      ${buckets.map(([k,v,color])=>`<div class="money"><span class="label"><i style="background:${color}"></i>${k}</span><strong>${seconds(v)}</strong></div>`).join("")}
+      <small>${count(c.calls)} proposals · ${count(c.model_tokens)} model tokens<br>${c.peak_worker_bytes?fmt(c.peak_worker_bytes/(1024*1024),1)+" MiB peak worker RSS":"No worker memory reading"}</small></section>`;
+  }
+
+  function chartPanel(){
+    const hasCurve = pairs.length && pairs[0][0].curve.length>1;
+    const choice = (k,t) => `<button data-plot="${k}" aria-pressed="${chartMode===k || (chartMode==="auto" && (k==="search"?!pairs.length:k===setting))}">${t}</button>`;
+    const isPost = chartMode!=="search" && (pairs.length || current.seal);
+    const title = isPost ? (hasCurve?"Learning curves":"Held-out pairs") : "Development scores";
+    const desc = isPost ? (hasCurve?"Mean development loss during fresh confirmation runs":"One baseline and candidate per seed") :
+        `${escapeHTML(plan.objective.metric)} · development only`;
+    return `<section class="panel chart"><div class="row"><h2>${title}</h2><div class="key" aria-label="Plot">
+      ${choice("search","Search")}${choice("final","Original")}${choice("transfer","Shifted")}</div></div><p class="minor">${desc}</p>
+      <div class="chartSpace" id="plot"></div><div class="row"><div class="legend">
+      <span><i class="swatch"></i>${isPost?"Candidate":"Experiment"}</span><span><i class="swatch ref"></i>Baseline</span></div>
+      <small>${isPost?`${pairs.length} of ${plan.protocol.seeds} pairs`:"Select a point for its diff"}</small></div></section>`;
+  }
+
+  function draw() {
+    const el = byId("plot");
+    if(!el) return;
+    const post = chartMode!=="search" && (pairs.length || current.seal);
+    const curves = post && pairs.length && pairs[0][0].curve.length>1;
+    let series=[], labels=[];
+    if (curves) {
+      const steps=pairs[0][0].curve.map(p=>p[0]);
+      labels = steps.map(String);
+      for (const i of [0,1]){
+        series.push(steps.map((_,j)=>({val:mean(pairs.map(p=>p[i].curve[j][1])),id:pairs[0][i].id})));
+      }
+    } else if (post) {
+      labels=pairs.map((_,i)=>`Pair ${i+1}`);
+      series=[0,1].map(j=>pairs.map(p=>({val:p[j].score,id:p[j].id})));
+    } else {
+      const complete=trials.filter(r=>Number.isFinite(r.score));
+      labels=complete.map((_,i)=>String(i+1));
+      series = [complete.map(()=>({val:complete[0].score,id:complete[0].id})),
+                complete.map(r=>({val:r.score,id:r.id,ext:r.action==="extend"}))];
+    }
+    if(!labels.length) {
+      el.innerHTML = `<div class="empty">${post?"No completed pairs in this setting":data.history.length < plan.protocol.history*2?`Calibrating from development records · ${data.history.length} of ${2*plan.protocol.history}`:"Waiting for the first scored baseline"}</div>`;
+      return;
+    }
+    const width=Math.max(250,el.clientWidth),height=width<480?216:268;
+    const l=width<380?46:58,r=width-18,t=20,b=height-34;
+    const vals=series.flat().map(p=>p.val);
+    const min=Math.min(...vals),max=Math.max(...vals),gap=Math.max(max-min,Math.abs(max)*.0001,.00001);
+    const lo=min-.14*gap,hi=max+.14*gap;
+    const x=i=>labels.length===1?(l+r)/2:l+(r-l)*i/(labels.length-1);
+    const y=v=>b-(b-t)*(v-lo)/(hi-lo);
+    const svg = [`<svg role="img" aria-label="${escapeHTML(plan.objective.metric)} from ${fmt(min)} to ${fmt(max)}" viewBox="0 0 ${width} ${height}">`];
+    const segment=(x0,y0,x1,y1,color="#e4e8e8",stroke=1,extra="")=>svg.push(`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${color}" stroke-width="${stroke}" ${extra}/>`);
+    const text=(a,z,label,anchor="middle",cl="")=>svg.push(`<text x="${a}" y="${z}" text-anchor="${anchor}" font-size="${width<380?10:11}" class="${cl}">${escapeHTML(label)}</text>`);
+    for(let i=0;i<=4;i++){
+      const val=lo+(hi-lo)*i/4;
+      segment(l,y(val),r,y(val));
+      text(l-8,y(val)+4,fmt(val,Math.min(5,Math.max(1,2-Math.floor(Math.log10(gap))))),"end");
+    }
+    if(!post) segment(l,y(series[0][0].val),r,y(series[0][0].val),"#76878a",1.6,'stroke-dasharray="6 4"');
+    const stride=Math.max(1,Math.ceil(labels.length/Math.floor((r-l)/(post&&!curves?54:35))));
+    labels.forEach((label,i)=>{
+      if(i%stride===0 || i===labels.length-1) text(x(i),b+20,label);
+      if(post&&!curves) segment(x(i),y(series[0][i].val),x(i),y(series[1][i].val),"#b4bfbe",3);
+    });
+    if(curves){
+      segment(l,t,l,b,"#92a4a3",1,'stroke-dasharray="3 4"');
+      text(l,t-7,"Screen","start","ink");
+      text(r,t-7,"Long run","end","ink");
+    }
+    for(const [s,points] of series.entries()){
+      if(!s&&!post) continue;
+      const color=s?"#00796b":"#829194";
+      if(curves || !post) {
+        const path=points.map((p,i)=>`${i?"L":"M"}${x(i)} ${y(p.val)}`).join(" ");
+        svg.push(`<path d="${path}" fill="none" stroke="${color}" stroke-width="${s?2.6:2.1}" stroke-linejoin="round"/>`);
+      }
+      points.forEach((p,i)=>{
+        const picked=p.id===focus?.id&&!curves;
+        const aria=`${p.id} · ${labels[i]} · ${fmt(p.val)}${p.ext?" · extended":""}`;
+        const attr=curves?"":`class="point" role="button" tabindex="0" data-trial="${escapeHTML(p.id)}" aria-label="${escapeHTML(aria)}"`;
+        svg.push(`<g ${attr}><title>${escapeHTML(aria)}</title>`);
+        if(picked) svg.push(`<circle cx="${x(i)}" cy="${y(p.val)}" r="9" fill="none" stroke="${color}" opacity=".4" stroke-width="2"/>`);
+        svg.push(`<circle cx="${x(i)}" cy="${y(p.val)}" r="${post&&!curves?5:4}" fill="${p.ext?"white":color}" stroke="${p.ext?color:"white"}" stroke-width="1.8"/></g>`);
+      });
+    }
+    svg.push("</svg>");
+    el.innerHTML=svg.join("");
+  }
+
+
+  function patchHtml(trial){
+    const body = trial?.patch?.split("\n").slice(2).filter(Boolean).map(line=>
+      `<span class="${line[0]==="+"?"add":line[0]==="-"?"del":line[0]==="@"?"muted":""}">${escapeHTML(line)}</span>`).join("");
+    return `<section class="patch"><div class="filename">${escapeHTML(plan.scope.file)}</div>${body?`<pre aria-label="Recipe diff">${body}</pre>`:'<p class="code-empty">Unchanged baseline</p>'}</section>`;
+  }
+  function pairsTable(){
+    if(!current.seal) return "";
+    const title=setting==="final"?"Original setting":"Shifted setting";
+    const cutoff = plan.objective.margin;
+    return `<section class="panel more"><div class="row"><h2>Paired confirmation</h2><div class="key">
+      ${["final","transfer"].map(s=>`<button aria-pressed="${s===setting}" data-setting="${s}">${s==="final"?"Original":"Shifted"}</button>`).join("")}</div></div>
+      <p class="minor">${title} · every gain must exceed ${fmt(cutoff)} in both settings</p>
+      <div class="table-wrap"><table><thead><tr><th>Seed</th><th>Baseline</th><th>Candidate</th><th>Gain</th><th>${cap(unit)}</th><th>Pair time</th><th>Receipt</th></tr></thead><tbody>
+      ${pairs.map(([a,b])=>`<tr class="rowLink ${[a.id,b.id].includes(focus?.id)?"selected":""}" data-trial="${b.id}"><td class="monospace">${a.seed}</td>
+      <td>${link("trial",a.id,fmt(a.score))}</td><td>${link("trial",b.id,fmt(b.score))}</td>
+      <td class="${gain(a.score,b.score)>cutoff?"win":"loss"}">${signed(gain(a.score,b.score))}</td>
+      <td>${b.end}</td><td>${seconds(a.cost.wall_s+b.cost.wall_s)}</td><td class="monospace">${b.checkpoint?.slice(0,10) || b.id}</td></tr>`).join("")}
+      </tbody></table></div>${pairs.length?"":'<div class="empty">Waiting for a complete pair</div>'}</section>`;
+  }
+  function details(){
+    if(!focus) return "";
+    const r = focus;
+    const f = r.phase==="search" ? r : trials.find(x=>x.id===(r.role==="candidate"?current.candidate:"s000"));
+    const parent = f?.parent && trials.find(x=>x.id===f.parent);
+    const trail = [`<b>${data.commit.slice(0,8)}</b>`];
+    if(parent) trail.push(link("trial",parent.id,parent.id));
+    if(f) trail.push(link("trial",f.id,f.id));
+    if(f?.id===current.candidate) trail.push(`Frozen · <b>${data.freeze.slice(0,8)}</b>`);
+    if(r.phase==="confirm") trail.push(`<b>${escapeHTML(r.id)}</b>`);
+    const history = data.history.filter(x=>f?.retrieved?.includes(x.id));
+    const lead = f?.hypothesis || "No proposal recorded";
+    const items = [
+      ["Score",fmt(r.score)], ["Active time",seconds(r.cost.wall_s)],
+      ["Seed",r.seed], [cap(unit),r.end??"—"]
+    ];
+    const references = [["Git commit",data.commit],["Search digest",current.seal],["Study freeze",data.freeze],
+                        ["Record digest",current.head],["Checkpoint",r.checkpoint]].filter(([,v])=>v);
+    return `<section class="panel" id="evidence"><div class="row"><h2>${r.phase==="confirm"?"Confirmation receipt":"Hypothesis &amp; diff"}</h2>
+      ${picker("","trial",current.rows.map(t=>[t.id,`${t.id} · ${cap(t.action||t.role)}`]),r.id)}
+      </div><div class="detail"><div>
+      <div class="trail">${trail.join(arrow)}</div>
+      <p class="explain">${escapeHTML(lead)}</p>
+      ${r.error_type?`<p class="bad">${escapeHTML(r.error_type)} · baseline retained</p>`:""}
+      <div class="compact">${items.map(([k,v])=>`<div class="money"><span class="label">${k}</span><strong class="number">${v}</strong></div>`).join("")}</div>
+      ${history.length?`<details><summary>Prior experiments · ${history.length}</summary>${history.map(a=>`<p><b class="monospace">${a.id} · ${fmt(a.score)}</b></p><div class="path">${escapeHTML(JSON.stringify(a.recipe))}</div>`).join("")}</details>`:""}
+      <details><summary>Trial costs</summary>${["training","evaluation","inference","memory","overhead"].map(k=>`<div class="money"><span>${cap(k)}</span>${seconds(r.cost[k+"_s"])}</div>`).join("")}</details>
+      </div>${patchHtml(f)}</div>
+      <details class="audit"><summary>Provenance &amp; replay</summary><div>
+      ${references.map(([k,v])=>`<span>${k}</span><code>${escapeHTML(v)}</code>`).join("")}
+      <span>Verify</span><code>python3 -m arx replay STUDY --trace ${current.name}</code></div></details>
+      </section>`;
+  }
+  function methods(){
+    const rows=data.campaigns.filter(c=>c.block===current.block);
+    const get=c=>c.decision?.selected_mean;
+    rows.sort((a,b)=>Number.isFinite(get(a))&&Number.isFinite(get(b))?gain(get(a),get(b)):a.policy.localeCompare(b.policy));
+    const tt = plan.objective.target;
+    return `<section class="panel"><div class="row"><h2>Methods · block ${current.block+1}</h2><span class="hint">Target ${fmt(tt)} ${escapeHTML(plan.objective.metric)}</span></div>
+      <p class="minor">Select a method to see the decision. Gains refer to the nominated edit before the gate.</p>
+      <div class="table-wrap"><table><thead><tr><th>Method</th><th>Decision</th><th>Selected score</th><th>Original gain</th><th>Shifted gain</th><th>Proposals</th><th>Active time</th><th>Target</th></tr></thead><tbody>
+      ${rows.map(c=>{
+        const r=c.decision, a=r?.settings?.final?.mean_gain, b=r?.settings?.transfer?.mean_gain;
+        return `<tr class="rowLink ${c.name===key?"selected":""}" data-run="${c.name}"><td>${link("run",c.name,names[c.policy])}</td>
+          <td>${r?cap(r.verdict):c.seal?"Frozen":c.rows.length?"Running":"Queued"}</td>
+          <td>${fmt(get(c))}</td><td class="${a>0?"win":a<0?"loss":""}">${signed(a)}</td>
+          <td class="${b>0?"win":b<0?"loss":""}">${signed(b)}</td>
+          <td>${c.cost.calls} / ${plan.budget.search}</td><td>${c.rows.length?seconds(c.cost.wall_s+prior):"—"}</td>
+          <td>${r?.settings?(r.target_met?"Met":"Missed"):"—"}</td></tr>`;
+        }).join("")}</tbody></table></div>
+      <div class="below"><p>Scores are averaged across both settings after the gate. A rejected edit contributes the baseline score.</p>
+      <p class="minor">Each method is charged ${seconds(prior)} for its share of prior experiments. Observed wall times can differ.</p></div></section>
+      <section class="panel more"><h2>What changed between methods?</h2><div class="table-wrap"><table>
+      <thead><tr><th>Method</th><th>Prior trajectories</th><th>Adaptive allocation</th><th>Model tokens</th><th>Training tokens</th><th>Final pairs</th></tr></thead><tbody>
+      ${rows.map(c=>`<tr><td>${names[c.policy]}</td><td>${["arx","memory"].includes(c.policy)?"Recall":c.policy==="tpe"?"Tune prior":"Hidden"}</td><td>${["arx","schedule"].includes(c.policy)?"Yes":"No"}</td>
+          <td>${count(c.cost.model_tokens)}</td><td>${count(c.cost.train_tokens)}</td><td>${pairList(c,"final").length+pairList(c,"transfer").length}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
+  }
+  function ledger(){
+    return `<section class="panel"><div class="row"><h2>Run ledger · ${current.name}</h2><span class="hint">${current.rows.length} recorded jobs</span></div>
+      <p class="minor">Select a job to trace its inputs, measured costs and checkpoint.</p>
+      <div class="table-wrap"><table><thead><tr><th>Job</th><th>Stage</th><th>Action</th><th>Parent</th><th>Seed</th><th>${cap(unit)}</th><th>Score</th><th>Active time</th><th>Stopped</th></tr></thead>
+      <tbody>${current.rows.map(r=>`<tr class="rowLink ${r.id===focus?.id?"selected":""}" data-trial="${r.id}">
+      <td>${link("trial",r.id,r.id)}</td><td>${cap(r.split)}</td><td>${cap(r.action||r.role)}</td>
+      <td>${r.parent?link("trial",r.parent,r.parent):"—"}</td><td class="monospace">${r.seed??"—"}</td><td>${r.end??"—"}</td>
+      <td>${fmt(r.score)}</td><td>${seconds(r.cost.wall_s)}</td><td>${r.stopped?.length||"—"}</td></tr>`).join("")}</tbody></table></div></section>`;
+  }
+  function render(updateUrl=true) {
+    const opened=Array.from(document.querySelectorAll("details[open] summary"),s=>s.textContent);
+    const active=document.activeElement?.id;
+    selectRun();
+    document.querySelectorAll("nav button").forEach(b=>{
+      if (b.dataset.view===view) b.setAttribute("aria-current","page");
+      else b.removeAttribute("aria-current");
+    });
+    byId("controls").innerHTML=controls();
+    byId("view").innerHTML=view==="methods"?methods():view==="ledger"?ledger():
+      band()+`<div class="split">${chartPanel()}${costPanel()}</div>`+details()+pairsTable();
+    if(byId("trial")) byId("trial").setAttribute("aria-label","Inspect trial");
+    document.querySelectorAll("details").forEach(d=>d.open=opened.includes(d.querySelector("summary").textContent));
+    if(active) byId(active)?.focus({preventScroll:true});
+    byId("footer").innerHTML=`<span>${data.verified?"Decision replay verified":"Latest committed records"} · ${data.campaigns.filter(c=>c.decision).length} of ${data.campaigns.length} decisions</span>
+      <code>${escapeHTML(plan.scope.file)} @ ${data.commit.slice(0,10)}</code>`;
+    if(updateUrl && !saved) {
+      const params=new URLSearchParams({run:key,view,setting});
+      if(selected) params.set("trial",selected);
+      history.replaceState(null,"","?"+params);
+    }
+    draw();
+  }
+  function inspect(id){
+    selected=id;
+    view="decision";
+    render();
+    const e=byId("evidence");
+    if(e && (e.getBoundingClientRect().top>innerHeight-160 || e.getBoundingClientRect().top<0)) e.scrollIntoView({block:"start"});
+  }
+  document.addEventListener("click",e=>{
+    const el=e.target.closest("[data-view],[data-run],[data-trial],[data-plot],[data-setting]");
+    if(!el||!data) return;
+    const d=el.dataset;
+    if(d.trial){ inspect(d.trial);return; }
+    if(d.view) view=d.view;
+    if(d.run){ key=d.run;view="decision";selected=null;chartMode="auto"; }
+    if(d.plot){chartMode=d.plot;if(chartMode!=="search") setting=chartMode;}
+    if(d.setting){setting=d.setting;chartMode=setting;}
+    render();
+    if(d.run || d.view) window.scrollTo(0,0);
+    if(d.plot || d.setting){
+      const attr=d.plot?"plot":"setting";
+      document.querySelector(`[data-${attr}="${d[attr]}"]`)?.focus({preventScroll:true});
+    }
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.target.tagName==="g" && e.target.dataset.trial && ["Enter"," "].includes(e.key)){
+      e.preventDefault();inspect(e.target.dataset.trial);
+    }
+  });
+  document.addEventListener("change",e=>{
+    if(e.target.id==="trial"){inspect(e.target.value);return;}
+    if(!["block","method"].includes(e.target.id)) return;
+    key=data.campaigns.find(c=>c.block===Number(byId("block").value) && c.policy===(byId("method")?.value||current.policy))?.name;
+    selected=null; chartMode="auto";render();
+  });
+  function status(text,type){
+    byId("sync").textContent=text;
+    byId("sync").dataset.type=type;
+  }
+  async function refresh(){
+    if(pending) return;
+    pending=true;
+    try{
+      const res=await fetch("api/study",{headers:etag?{"If-None-Match":etag}:{}});
+      if(res.status!==304){
+        if(!res.ok) throw new Error("Could not verify the study");
+        data=await res.json();
+        render(false);
+        etag=res.headers.get("etag");
+      }
+      byId("error").hidden=true;
+      status(data.verified?"Verified":"Watching","live");
+    } catch {
+      status("Disconnected","error");
+      byId("error").hidden=false;
+      byId("error").textContent="No verified update. Check the local study server and its records.";
+    } finally {
+      pending=false;
+    }
+  }
+  window.addEventListener("resize",draw);
+  if(saved){
+    data=JSON.parse(saved.textContent);render(false);status("Snapshot","static");
+    if(saved.dataset.watch) {
+      const fingerprint=payload=>[payload.verified,payload.freeze,payload.history.length,...payload.campaigns.map(c=>c.head)].join("|");
+      window.addEventListener("arx-snapshot",event=>{
+        if(fingerprint(event.detail)!==fingerprint(data)) {
+          data=event.detail;
+          render(false);
+        }
+        status(data.verified?"Verified":"Watching","live");
+      });
+      function pull() {
+        if(document.hidden || data.verified) return;
+        const script=document.createElement("script");
+        script.src="updates.js?v="+Date.now();
+        script.onload=()=>script.remove();
+        script.onerror=()=>{script.remove();status("Disconnected","error");};
+        document.body.appendChild(script);
+      }
+      status(data.verified?"Verified":"Watching","live");
+      pull();
+      setInterval(pull,4000);
+    }
+  } else {
+    refresh();setInterval(()=>{if(!document.hidden) refresh();},4000);
+  }
+})();

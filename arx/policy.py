@@ -219,7 +219,7 @@ def prompt(plan, choices, parent, score):
     return intro + " ".join(f"{c}={fmt(r)}" for c, r in zip("ABCDEFGH", choices)) + ". One letter."
 
 
-def proposal(plan, base, rows, history, policy, seed, index, lib=None):
+def proposal(plan, base, rows, history, policy, seed, index, lib=None, archive=None):
     check(rows and all(r["split"] == "dev" for r in rows + history), "non-development history")
     bank = history if policy in ("arx", "memory") else []
     ranking = view(plan, rows, bank, policy)
@@ -240,7 +240,7 @@ def proposal(plan, base, rows, history, policy, seed, index, lib=None):
     inspirations = []
     rng = random.Random(seed_of(seed, "proposal", index))
     if policy == "openevolve":
-        parent, others = population(rows, plan, seed, lib)
+        parent, others = archive if archive is not None else population(rows, plan, seed, lib)
         chosen = next(r for r in rows if r["id"] == parent)
         inspirations = [r["recipe"] for r in rows if r["id"] in others]
     elif policy == "greedy":
@@ -304,6 +304,12 @@ def select(plan, base, rows, history, policy, tuned, offer, response):
     scores = [a + 1.5 * b for a, b in zip(_scale(response["logits"]), _scale(prior))]
     index = max(range(8), key=scores.__getitem__)
     recipe = choices[index]
+    if "candidate" in response:
+        check(response["candidate"].keys() <= plan["scope"]["fields"].keys(), "agent scope")
+        offered = {**parent["recipe"], **response["candidate"]}
+        enforce(plan, base, offered)
+        if action not in ("extend", "replicate"):
+            recipe, index = offered, None
     if action in ("extend", "replicate"):
         recipe = parent["recipe"]
     if action not in ("extend", "replicate") and any(
@@ -319,6 +325,8 @@ def select(plan, base, rows, history, policy, tuned, offer, response):
         "explore": "Measure an untested combination outside the current branch",
         "branch": "Test a local change to the selected parent",
     }[action]
+    if index is None and response.get("hypothesis") and action not in ("extend", "replicate"):
+        rationale = response["hypothesis"]
     if delta:
         rationale += " (" + ", ".join(f"{k}={v}" for k, v in sorted(delta.items())) + ")"
     return {
@@ -326,6 +334,8 @@ def select(plan, base, rows, history, policy, tuned, offer, response):
         "recipe": recipe,
         "parent": parent["id"],
         "hypothesis": rationale,
+        "selection_parent": offer["parent"],
+        "prompt_sha256": digest(offer["prompt"].encode()),
         "slate": choices,
         "agent": response,
         "preferred": index,

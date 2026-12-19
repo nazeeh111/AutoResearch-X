@@ -20,7 +20,7 @@ python3 -m arx replay runs/routes --trace r000-arx
 python3 -m arx recompute runs/routes r000-arx --out runs/independent
 ```
 
-Each [plan](examples/nanochat/plan.json) specifies the objective, trusted evaluator, eligible edits, hardware, search and confirmation allocations, time limit and prices. Point `--repo` at a local Git checkout. The controller reads one tracked JSON file by Git object ID. It never checks out a proposed branch into your working tree.
+Each [plan](examples/nanochat/plan.json) specifies the objective, trusted evaluator, eligible edits, hardware, search and confirmation allocations, time limit and prices. Point `--repo` at a local Git checkout. The controller reads one tracked JSON file or the selected literals in a Python file by Git object ID. It never checks out a proposed branch into your working tree.
 
 ## Train a small byte decoder
 
@@ -63,3 +63,15 @@ print(trace("runs/routes", "r000-arx"))
 ```
 
 The test suite runs with `python3 -m pytest` after installing the dev extra. Training tests require the train extra. [MIT license](LICENSE)
+
+## Watch and verify
+
+```sh
+python3 -m arx serve runs/routes
+python3 -m arx export runs/routes --out runs/routes.html
+python3 -m arx analyze runs/routes
+```
+
+Open [the local dashboard](http://127.0.0.1:8739/) while a study is running. If the host cannot listen on a socket, use `python3 -m arx watch runs/routes --out runs/view` and open the resulting `index.html` alongside `updates.js`. The file feed updates only from committed receipts. An exported HTML file is self-contained.
+
+[Protocol and study design](docs/protocol.md) · [Python source edits, custom agents, prior runs and SSH](docs/adapters.md) · [X Factor and Repair Loop](docs/adapters.md#x-factor-and-repair-loop)

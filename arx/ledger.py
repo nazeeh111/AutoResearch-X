@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from pathlib import Path
 
@@ -101,7 +102,9 @@ class Ledger:
         if previous:
             # Charge all unobserved elapsed time since the durable dispatch,
             # capped by the original authorization. Never re-send a model call.
-            carry = previous["elapsed"] + max(0, time.time() - previous["stamp"])
+            carry = min(
+                max(0, budget_s), previous["elapsed"] + max(0, time.time() - previous["stamp"])
+            )
         begin = time.monotonic()
 
         def elapsed():
@@ -175,6 +178,16 @@ class Ledger:
                         outcome[key] += initial[key]
                 outcome.update(checkpoint=self.store(raw), peak_rss_bytes=rss)
                 check(number(outcome["score"]), "nonfinite metric")
+                if (
+                    name == "s001"
+                    and self.rows
+                    and not math.isclose(
+                        outcome["score"], self.rows[0]["score"], abs_tol=1e-6, rel_tol=1e-6
+                    )
+                ):
+                    outcome.update(
+                        error="baseline was not reproducible", error_type="BaselineMismatch"
+                    )
                 check(elapsed() <= budget_s, "response arrived after limit")
         except KeyboardInterrupt:
             # Finish an active model request only if its receipt was already saved.
@@ -188,8 +201,12 @@ class Ledger:
             }
             info = state.get("info", {})
         wall = elapsed()
+        if wall > budget_s and "error" not in outcome:
+            outcome.update(error="receipt crossed deadline", error_type="TimeoutError")
         cost = {
             "wall_s": wall,
+            "authorized_s": max(0, budget_s),
+            "overrun_s": max(0, wall - max(0, budget_s)),
             "inference_s": state["inference_s"],
             "memory_s": state["memory_s"],
             "calls": state["calls"],

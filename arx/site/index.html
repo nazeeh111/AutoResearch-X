@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>AutoResearch-X · Study</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+ <div class="frame top">
+  <div class="brand">
+   <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none">
+    <path d="M3 6 13 6 23 25 29 25" stroke="#9ba6aa" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M3 25 10 25 21 6 28 6" stroke="#006a5e" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="27" cy="6" r="4.5" fill="#006a5e"/>
+   </svg>AutoResearch-X
+  </div>
+  <nav aria-label="Study">
+   <button data-view="decision" aria-current="page">Run detail</button>
+   <button data-view="methods">Comparison</button>
+   <button data-view="ledger">Run ledger</button>
+  </nav>
+  <div id="sync" role="status">Connecting</div>
+ </div>
+</header>
+<main class="frame">
+ <div id="error" role="alert" hidden></div>
+ <div id="controls"></div>
+ <div id="view"><p>Loading study records…</p></div>
+</main>
+<footer class="frame" id="footer"></footer>
+<noscript>Enable JavaScript to inspect the recorded pairs, or use the command-line replay.</noscript>
+<script src="app.js" defer></script>
+</body>
+</html>

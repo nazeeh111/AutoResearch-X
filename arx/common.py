@@ -77,6 +77,6 @@ def source_id():
     root = Path(__file__).parent
     files = [
         root / (name + ".py")
-        for name in "common contract policy population ledger study tasks training worker audit".split()
+        for name in "common contract policy population ledger study tasks training worker audit provenance literals memory".split()
     ]
     return digest({p.name: digest(p.read_bytes()) for p in files})

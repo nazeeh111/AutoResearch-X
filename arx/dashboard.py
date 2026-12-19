@@ -1,0 +1,235 @@
+"""Read-only local dashboard with a portable, network-free snapshot."""
+
+import functools
+import gzip
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .audit import replay
+from .common import atomic, check, digest, encode, read
+from .contract import validate
+from .ledger import Ledger
+from .metrics import spend
+from .study import campaign_names
+
+SITE = Path(__file__).with_name("site")
+ASSETS = {"index.html": "text/html", "app.js": "text/javascript", "app.css": "text/css"}
+
+
+def summary(root, *, verified=False):
+    root = Path(root)
+    header = read(root / "study.json")
+    validate(header["plan"], header["base"]["recipe"])
+    origin = digest(header)
+    freeze = read(root / "freeze.json") if (root / "freeze.json").is_file() else None
+    reports = {}
+    if (root / "decisions.json").is_file():
+        reports = replay(root) if verified else read(root / "decisions.json")
+    history = Ledger(root, "history", origin)
+    prior = spend(history.rows)
+    if (root / "calibration.json").is_file():
+        tuning = read(root / "calibration.json")["seconds"]
+        prior["wall_s"] += tuning
+        prior["memory_s"] += tuning
+    campaigns = []
+    for name, repeat, policy in campaign_names(header):
+        trace = Ledger(root, name, origin)
+        seal = freeze["campaigns"][name] if freeze else {}
+        rows = []
+        for r in trace.rows:
+            row = {
+                k: r[k]
+                for k in (
+                    "id",
+                    "role",
+                    "phase",
+                    "action",
+                    "parent",
+                    "score",
+                    "curve",
+                    "start",
+                    "end",
+                    "split",
+                    "seed",
+                    "cost",
+                    "hypothesis",
+                    "patch",
+                    "retrieved",
+                    "error_type",
+                    "peak_rss_bytes",
+                    "stopped",
+                    "checkpoint",
+                    "preferred",
+                )
+                if k in r
+            }
+            row["tokens"] = r.get("agent", {}).get("tokens", 0)
+            row["samples"] = r.get("details", {}).get("tokens", 0)
+            rows.append(row)
+        if reports:
+            check(trace.head == reports[name]["head"], "changed decision ledger")
+        campaigns.append(
+            {
+                "name": name,
+                "block": repeat,
+                "policy": policy,
+                "rows": rows,
+                "seal": seal.get("head"),
+                "candidate": seal.get("candidate"),
+                "decision": reports.get(name),
+                "head": trace.head,
+                "cost": spend(trace.rows),
+            }
+        )
+    return {
+        "plan": header["plan"],
+        "commit": header["base"]["commit"],
+        "repeats": header["repeats"],
+        "history": [
+            {k: r[k] for k in ("id", "score", "recipe", "cost") if k in r} for r in history.rows
+        ],
+        "prior": prior,
+        "verified": verified and bool(reports),
+        "campaigns": campaigns,
+        "model": "Qwen3 0.6B"
+        if "ranker" in header["runtime"]
+        else ("Custom ranker" if "agent" in header["runtime"] else "Seeded proposals"),
+        "freeze": digest(freeze) if freeze else None,
+    }
+
+
+def export(root, path, *, live=False):
+    path = Path(path)
+    check(path.suffix == ".html" and not path.exists(), "choose a new .html path")
+    data = encode(summary(root, verified=True)).replace("<", "\\u003c").replace(">", "\\u003e")
+    page = (SITE / "index.html").read_text()
+    page = page.replace(
+        '<link rel="stylesheet" href="app.css">',
+        "<style>" + (SITE / "app.css").read_text() + "</style>",
+    )
+    page = page.replace(
+        '<script src="app.js" defer></script>',
+        '<script id="record" type="application/json">'
+        + data
+        + "</script>\n<script>"
+        + (SITE / "app.js").read_text()
+        + "</script>",
+    )
+    if live:
+        page = page.replace('id="record" type=', 'id="record" data-watch="true" type=', 1)
+    atomic(path, page.encode())
+    return {"snapshot": str(path)}
+
+
+class Snapshot:
+    def __init__(self, root):
+        self.root, self.lock = Path(root), threading.Lock()
+        self.key = self.payload = None
+
+    def current(self):
+        with self.lock:
+            files = sorted(self.root.glob("*.json")) + sorted((self.root / "traces").glob("*.json"))
+            key = tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files)
+            if key != self.key:
+                raw = encode(summary(self.root, verified=True)).encode()
+                self.payload = ('"' + digest(raw) + '"', raw, gzip.compress(raw, compresslevel=3))
+                self.key = key
+            return self.payload
+
+
+class Handler(BaseHTTPRequestHandler):
+    def __init__(self, *args, snapshot, **kwargs):
+        self.snapshot = snapshot
+        super().__init__(*args, **kwargs)
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        port = self.server.server_port
+        if self.headers.get("Host") not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+            self.send_error(403)
+            return
+        path = urlsplit(self.path).path
+        name = "index.html" if path == "/" else path[1:]
+        tag = None
+        compress = False
+        if name == "api/study":
+            try:
+                tag, body, zipped = self.snapshot.current()
+            except (OSError, ValueError, KeyError, TypeError):
+                self.send_error(409, "A study record could not be verified")
+                return
+            if tag == self.headers.get("If-None-Match"):
+                self.send_response(304)
+                self.end_headers()
+                return
+            kind = "application/json"
+            if "gzip" in self.headers.get("Accept-Encoding", ""):
+                body, compress = zipped, True
+        elif name in ASSETS:
+            kind, body = ASSETS[name], (SITE / name).read_bytes()
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'",
+        )
+        if tag:
+            self.send_header("ETag", tag)
+        if compress:
+            self.send_header("Content-Encoding", "gzip")
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def server(root, port):
+    check((Path(root) / "study.json").is_file(), "missing study")
+    return ThreadingHTTPServer(
+        ("127.0.0.1", port), functools.partial(Handler, snapshot=Snapshot(root))
+    )
+
+
+def serve(root, port=8739):
+    with server(root, port) as srv:
+        print(f"http://127.0.0.1:{srv.server_port}/", flush=True)
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            return None
+
+
+def watch(root, destination, interval=4):
+    """Keep a local dashboard up to date on hosts without HTTP listeners."""
+    target = Path(destination)
+    target.mkdir(parents=True, exist_ok=False)
+    snap = Snapshot(root)
+    tag, raw, _ = snap.current()
+    export(root, target / "index.html", live=True)
+    print((target / "index.html").resolve().as_uri(), flush=True)
+
+    def write(raw):
+        data = raw.replace(b"<", b"\\u003c").replace(b">", b"\\u003e")
+        script = b'window.dispatchEvent(new CustomEvent("arx-snapshot",{detail:' + data + b"}));"
+        atomic(target / "updates.js", script)
+
+    write(raw)
+    while not (root / "decisions.json").exists():
+        time.sleep(interval)
+        new, raw, _ = snap.current()
+        if new != tag:
+            write(raw)
+            tag = new
+    _, raw, _ = snap.current()
+    write(raw)
+    return {"dashboard": str(target / "index.html")}

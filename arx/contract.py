@@ -78,6 +78,10 @@ def validate(plan, base):
     check(plan["evaluator"] in NEURAL | {"external"} or hw["device"] == "cpu", "CPU evaluator")
     keys(scope, "file fields", "scope")
     safe_path(scope["file"])
+    check(
+        not scope["file"].endswith(".py") or plan["evaluator"] == "external",
+        "Python literals require a trusted external evaluator",
+    )
     fields = scope["fields"]
     check(isinstance(fields, dict) and 1 <= len(fields) <= 32, "empty edit scope")
     check(isinstance(base, dict) and len(encode(base)) < 65536, "recipe size")
@@ -135,7 +139,7 @@ def ceiling(plan):
 def safe_path(name):
     check(
         isinstance(name, str)
-        and re.fullmatch(r"[\w./-]+\.json", name)
+        and re.fullmatch(r"[\w./-]+\.(?:json|py)", name)
         and not name.startswith(("-", "/"))
         and len(name) < 256,
         "unsafe scope path",
@@ -147,10 +151,25 @@ def safe_path(name):
     )
 
 
+def decode_recipe(plan, raw):
+    if plan["scope"]["file"].endswith(".py"):
+        from .literals import literals
+
+        check(
+            plan["evaluator"] == "external", "Python literals require a trusted external evaluator"
+        )
+        return literals(raw, plan["scope"]["fields"])
+    return decode(raw)
+
+
 def snapshot(plan, repository, revision="HEAD"):
     """Never execute the input checkout, Git filters, submodules or candidate scripts."""
     path = plan["scope"]["file"]
     safe_path(path)
+    check(
+        not path.endswith(".py") or plan["evaluator"] == "external",
+        "Python literals require a trusted external evaluator",
+    )
     check(re.fullmatch(r"HEAD|[0-9a-f]{40,64}", revision), "use HEAD or a full commit")
 
     def git(*args):
@@ -162,13 +181,13 @@ def snapshot(plan, repository, revision="HEAD"):
     entry = git("ls-tree", "-z", sha, "--", path).decode()
     check(
         entry.startswith("100644 blob ") and entry.endswith("\t" + path + "\0"),
-        "expected a tracked regular JSON file",
+        "expected a tracked regular non-executable file",
     )
     oid = entry.split()[2]
     check(int(git("cat-file", "-s", oid)) < 65536, "oversize recipe")
     raw = git("cat-file", "blob", oid).decode("utf-8")
     check(raw.endswith("\n") and "\r" not in raw, "use LF with final newline for portable diffs")
-    base = decode(raw)
+    base = decode_recipe(plan, raw)
     validate(plan, base)
     return {"commit": sha, "blob": oid, "raw": raw, "recipe": base, "sha256": digest(raw.encode())}
 
@@ -186,7 +205,12 @@ def patch(plan, repo, recipe):
     if encode(recipe) == encode(repo["recipe"]):
         return ""
     path = plan["scope"]["file"]
-    after = json.dumps(recipe, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    if path.endswith(".py"):
+        from .literals import replace
+
+        after = replace(repo["raw"], plan["scope"]["fields"], recipe)
+    else:
+        after = json.dumps(recipe, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     return "".join(
         difflib.unified_diff(
             repo["raw"].splitlines(True), after.splitlines(True), "a/" + path, "b/" + path

@@ -12,11 +12,11 @@ import zlib
 from contextlib import contextmanager
 from pathlib import Path
 
-from .common import atomic, check, digest, encode, read, seed_of, source_id
+from .common import atomic, check, digest, read, seed_of, source_id
 from .contract import NEURAL, POLICIES, decision, enforce, patch, snapshot
 from .ledger import Ledger
 from .policy import diverse, proposal, select, tune_tpe, winner
-from .worker import Runtime, runtime_identity
+from .worker import Runtime, deadline, runtime_identity
 
 
 def campaign_names(header):
@@ -38,6 +38,12 @@ def setup(plan, repository, revision, options, seed, policies, repeats):
         (plan["evaluator"] == "external") == bool(options.get("evaluator")),
         "supply trusted evaluator script for external only",
     )
+    from .contract import ceiling
+
+    check(
+        ceiling(plan) * len(policies) * repeats <= plan["budget"]["max_usd"],
+        "total study price would exceed max_usd",
+    )
     versions = {"python": platform.python_version(), "zlib": zlib.ZLIB_RUNTIME_VERSION}
     if plan["evaluator"] in NEURAL and not options.get("ssh"):
         versions.update(
@@ -48,7 +54,7 @@ def setup(plan, repository, revision, options, seed, policies, repeats):
 
         versions["population"] = verify_population(options.get("population"))
     return {
-        "schema": 1,
+        "schema": 2,
         "source": source_id(),
         "seed": seed,
         "policies": list(policies),
@@ -123,7 +129,24 @@ def search_builder(header, ledger, policy, repeat, history, index, tuned, lib):
                 None,
             )
         offer = proposal(plan, base, ledger.rows, history, policy, seed, index, lib)
-        response = infer(offer, seed_of(seed, index, "rank"))
+        if header["runtime"].get("agent"):
+            offer["space"] = plan["scope"]["fields"]
+            offer["base"] = {k: base[k] for k in offer["space"]}
+            offer["objective"] = plan["objective"]
+            offer["observations"] = [
+                {
+                    "action": r["action"],
+                    "values": {k: r["recipe"][k] for k in offer["space"]},
+                    "score": r["score"],
+                    "end": r["end"],
+                }
+                for r in ledger.rows[-32:]
+            ]
+        if len(header["policies"]) == 1 and offer["action"] in ("replicate", "extend"):
+            # A single deployment need not pay for a ranking the scheduler cannot use.
+            response = {"logits": [0.0] * 8, "tokens": 0, "skipped": True}
+        else:
+            response = infer(offer, seed_of(seed, index, "rank"))
         meta = select(plan, base, ledger.rows, history, policy, tuned, offer, response)
         recipe = meta.pop("recipe")
         meta["patch"] = patch(plan, header["base"], recipe)
@@ -149,7 +172,8 @@ def run_history(header, root, runtime):
             idx = i * 2 + unit - 1
             if idx < len(history.rows):
                 continue
-            check(not history.failed, "history failed, see traces/history.json")
+            if history.failed:
+                break
 
             def build(_):
                 recipe = base if not i else diverse(plan, base, i - 1, header["seed"])
@@ -165,13 +189,29 @@ def run_history(header, root, runtime):
 
             allowed = budget["seconds"] - budget["reserve_seconds"] - history.spent
             history.run(f"h{i:03d}-{unit}", build, runtime, allowed, plan, "calibration")
-    check(not history.failed, "failed prior experiment")
-    bank = prior_rows(history)
+    bank = [] if history.failed else prior_rows(history)
     path = root / "calibration.json"
     if not path.exists():
         t = time.monotonic()
-        tuning = tune_tpe(plan, bank)
-        atomic(path, {"tuning": tuning, "seconds": time.monotonic() - t, "head": history.head})
+        available = budget["seconds"] - budget["reserve_seconds"] - history.spent
+        failure = history.rows[-1]["error_type"] if history.failed else None
+        tuning = None
+        if not failure:
+            try:
+                with deadline(available):
+                    if "tpe" in header["policies"]:
+                        tuning = tune_tpe(plan, bank)
+            except TimeoutError:
+                failure = "TimeoutError"
+        atomic(
+            path,
+            {
+                "tuning": tuning,
+                "seconds": time.monotonic() - t,
+                "head": history.head,
+                "failure": failure,
+            },
+        )
     cal = read(path)
     check(cal["head"] == history.head, "calibration mismatch")
     return history, bank, cal
@@ -184,7 +224,19 @@ def search(header, root, options, runtime):
     share = (history.spent + cal["seconds"]) / header["repeats"]
     seals = {}
     for name, repeat, policy in campaign_names(header):
+        runtime.close()
         ledger = Ledger(root, name, manifest)
+        if cal.get("failure"):
+            check(not ledger.rows, "work followed a calibration failure")
+            atomic(ledger.path, {"head": ledger.head, "rows": []})
+            seals[name] = {
+                "head": ledger.head,
+                "count": 0,
+                "candidate": None,
+                "recipe": header["base"]["recipe"],
+                "reason": "calibration failure",
+            }
+            continue
         for idx in range(len(ledger.rows), b["search"] + 2):
             if ledger.failed:
                 break
@@ -248,6 +300,7 @@ def confirm(header, root, runtime, freeze):
     share = (hist.spent + read(root / "calibration.json")["seconds"]) / header["repeats"]
     reports = {}
     for name, repeat, policy in campaign_names(header):
+        runtime.close()
         ledger = Ledger(root, name, digest(header))
         seal = freeze["campaigns"][name]
         if seal["candidate"]:
@@ -304,14 +357,9 @@ def run(
         if (root / "study.json").exists() and revision == "HEAD":
             revision = read(root / "study.json")["base"]["commit"]
         header = setup(plan, repository, revision, options, seed, policies, repeats)
-        path = root / "study.json"
-        if path.exists():
-            check(
-                encode(header) == encode(read(path)), "plan, environment or pinned source changed"
-            )
-        else:
-            check(set(f.name for f in root.iterdir()) == {".lock"}, "choose an empty run directory")
-            atomic(path, header)
+        from .memory import bind
+
+        bind(root, header, options.get("prior"))
         if (root / "decisions.json").exists():
             from .audit import replay
 

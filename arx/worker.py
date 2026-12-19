@@ -183,6 +183,8 @@ def runtime_identity(options):
             result.get("weights") == QWEN and "ranker" in result and "agent" not in result,
             "supply pinned Qwen3-0.6B and the ranker, or a separate agent",
         )
+    if options.get("fresh_worker"):
+        result["fresh_worker"] = True
     if options.get("ssh"):
         check(
             re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_.@-]{0,100}", options["ssh"])
@@ -224,7 +226,23 @@ class Runtime:
                 )
             self.model.write(encode({**offer, "seed": seed}))
             ans = self.model.read()
-            check(number(ans.get("tokens"), 0, 1000000), "reported token count")
+            check(
+                type(ans.get("tokens")) is int and number(ans.get("tokens"), 0, 1000000),
+                "reported token count",
+            )
+            if "candidate" in ans:
+                check(
+                    set(ans) <= {"candidate", "tokens", "hypothesis"}
+                    and isinstance(ans["candidate"], dict)
+                    and ans["candidate"].keys() <= offer["space"].keys(),
+                    "agent wrote outside the edit scope",
+                )
+                text = ans.get("hypothesis", "")
+                check(
+                    isinstance(text, str) and len(text) <= 300 and (not text or text.isprintable()),
+                    "unsafe hypothesis",
+                )
+                return {**ans, "logits": [0.0] * 8}
         else:
             rng = random.Random(seed)
             ans = {"logits": [rng.random() for _ in range(8)], "tokens": 0}
@@ -238,6 +256,9 @@ class Runtime:
         return ans
 
     def execute(self, job, checkpoint, seconds, progress):
+        if self.options.get("fresh_worker") and self.work:
+            self.work.close()
+            self.work = None
         opts = self.options
         if self.work is None:
             if opts.get("evaluator"):

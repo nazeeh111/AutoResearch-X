@@ -1,0 +1,17 @@
+{
+  "name":"Shop dispatch",
+  "evaluator":"external",
+  "scope":{
+    "file":"examples/dispatch/priority.py",
+    "fields":{
+      "AGING":[0.0,0.1,0.25,1.0],
+      "DEADLINE":[0.0,0.25,0.5,1.0],
+      "RATE":[0.0,1.0,10.0,100.0],
+      "SIZE":[0.0,0.5,1.0,2.0]
+    }
+  },
+  "objective":{"metric":"weighted minutes late","direction":"min","target":20,"margin":0.01},
+  "hardware":{"device":"cpu","threads":1},
+  "budget":{"search":9,"seconds":360,"reserve_seconds":180,"hourly_usd":0,"proposal_usd":0,"max_usd":0},
+  "protocol":{"quantum":4,"long":6,"seeds":5,"history":6}
+}

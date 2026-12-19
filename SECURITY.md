@@ -1,6 +1,6 @@
 # Trust boundary
 
-Run the controller from a trusted checkout, with separate, operator-owned plan and output paths. The target Git repository can be untrusted. Only a non-hidden, regular JSON blob at a pinned commit is read. An allowed edit is a choice among literal values. A candidate has no executable command, import path, filesystem handle, data split selector, price, clock, label or evaluator. Do not pass those choices through a shell or eval in your own adapters.
+Run the controller from a trusted checkout, with separate, operator-owned plan and output paths. The target Git repository can be untrusted. Only a declared, non-hidden, regular JSON or Python blob at a pinned commit is read. Python edits use syntax-tree locations to replace named literals. An allowed edit is a choice among literal values. A candidate has no executable command, import path, filesystem handle, data split selector, price, clock, label or evaluator. Do not pass those choices through a shell or eval in your own adapters.
 
 Trusted components include Python, Git, the task implementations, the host and any operator-provided executable, model, evaluator, data custodian or SSH endpoint. A private working directory and a timeout are not an OS sandbox. Run untrusted programs behind a separately administered isolation boundary. External evaluators must own their data, independently compute scores and enforce any resource limits inside their service. Use a server-enforced spending cap before connecting a paid provider. No payment or live model service is enabled by default.
 

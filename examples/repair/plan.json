@@ -1,0 +1,17 @@
+{
+  "name":"Departure lookup",
+  "evaluator":"external",
+  "scope":{
+    "file":"examples/repair/recipe.json",
+    "fields":{
+      "argument":["key","unquote(key)","upper(key)","lower(key)"],
+      "depth":[1,2,4,8],
+      "pages":[1,2,4],
+      "rank":["overlap","idf","exact"]
+    }
+  },
+  "objective":{"metric":"answer accuracy","direction":"max","target":0.9,"margin":0.05},
+  "hardware":{"device":"cpu","threads":1},
+  "budget":{"search":10,"seconds":360,"reserve_seconds":180,"hourly_usd":0,"proposal_usd":0,"max_usd":0},
+  "protocol":{"quantum":12,"long":6,"seeds":5,"history":8}
+}
