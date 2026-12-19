@@ -1,88 +1,91 @@
 # AutoResearch-X
 
-**Would a promising edit still win after a longer run on a new setting?**
+**Find an edit on a short run. Make it earn its patch on a longer one.**
 
-AutoResearch-X takes a Git snapshot and a measurable objective. It reproduces the baseline twice, searches within a declared budget, freezes a candidate, and then starts fresh paired runs. If the candidate misses the required gain, the baseline stays in place. Every decision has a replayable record.
+AutoResearch-X runs budgeted experiments against a Git snapshot. Give it a metric, a trusted evaluator, an edit scope and a compute budget. It reproduces the baseline, searches, freezes its choice and runs paired tests from scratch. An edit has to beat the baseline on **every seed in both settings** before the controller will export a patch.
 
-## Try it offline
+[Bring a project](docs/your-project.md) · [Evidence](evidence/README.md) · [Reproduction](docs/reproduction.md) · [Protocol](docs/protocol.md) · [Trust boundary](SECURITY.md)
 
-From this checkout on macOS or Linux with Python 3.12+ and Git, run
+## Try it in one command
+
+In a Git clone with Python 3.12+ on macOS or Linux, run
 
 ```sh
 ./reproduce
 ```
 
-This runs an explicit simulation of crossing learning curves. It uses the standard library and writes a private study under `runs/`. Run the same command again to verify and reuse the record. To measure a real routing heuristic with a new cohort of generated stops, use
+The offline demo runs a small simulation and replays a confirmed edit to a Python scheduling rule. It uses the standard library and Git. Run it again to verify the stored results. No keys, accelerator or package installation are required.
+
+[![One dispatch edit improved all ten matched pairs while missing the shifted target](media/dispatch.png)](evidence/dispatch/traces/r000-arx.json)
+
+The circled trial changed how the simulated job shop prioritizes urgent, high-value work. It improved all ten comparisons. The shifted workload still averaged 32.40 weighted minutes late against a target of 20. [Inspect the edit](evidence/dispatch/patches/r000-arx.patch) or [check its 20 fresh scores](evidence/rechecks/dispatch/r000-arx/readback.json).
 
 ```sh
-python3 -m arx run examples/routing/plan.json --out runs/routes
-python3 -m arx replay runs/routes --trace r000-arx
-python3 -m arx recompute runs/routes r000-arx --out runs/independent
+python3 -m arx explain evidence/dispatch r000-arx
+./reproduce evidence/dispatch --trace r000-arx
+python3 -m arx recompute evidence/dispatch r000-arx \
+  --evaluator examples/dispatch/evaluate.py --out runs/independent
 ```
 
-Each [plan](examples/nanochat/plan.json) specifies the objective, trusted evaluator, eligible edits, hardware, search and confirmation allocations, time limit and prices. Point `--repo` at a local Git checkout. The controller reads one tracked JSON file or the selected literals in a Python file by Git object ID. It never checks out a proposed branch into your working tree.
+## Watch a study
 
-[Bring your own project](docs/your-project.md) · [Search over algorithms](docs/packing.md) · [Compare at equal spend](docs/costs.md)
+```sh
+python3 -m arx export evidence/dispatch evidence/packing --out runs/studies.html
+python3 -m arx serve runs/demo
+```
 
-## Train a small byte decoder
+Open the exported file or use the [local live dashboard](http://127.0.0.1:8739/). Choose a hypothesis to see its parent, diff, learning curve, cost and confirmation seeds. Compare methods at the same simulated deadline or price. Only a verified winner offers **Save patch**. For a live file feed without a listening socket, run `python3 -m arx watch runs/demo --out runs/view` and open `runs/view/index.html`.
 
-Use an isolated Python 3.12 environment. The text preparation step retrieves [Tiny Shakespeare](https://github.com/karpathy/char-rnn) at a fixed commit and checks the bytes before partitioning. The model uses rotary positions, RMS normalization, causal attention and AdamW.
+## Run a new experiment
+
+A plan names a tracked JSON file or top-level Python literals. The target repository stays untouched. Use `--repo PATH` to read a different project. The operator controls the scorer, split selection, clock and prices. Proposed values are data. Custom agents and evaluators are trusted, so review them before use.
+
+```sh
+python3 -m arx probe examples/packing/plan.json --evaluator examples/packing/evaluate.py
+python3 -m arx run examples/packing/plan.json --out runs/packing \
+  --evaluator examples/packing/evaluate.py --freeze-only
+python3 -m arx resume runs/packing --evaluator examples/packing/evaluate.py
+python3 -m arx explain runs/packing r000-arx
+```
+
+| Workload | What can change | How a result is checked |
+| --- | --- | --- |
+| [Byte decoder](examples/nanochat/plan.json) | Learning rate, warmup, activation, optimizer and decay | Fresh paired starts, longer context and different text |
+| [Trace to RTL](examples/rtl/plan.json) | Training a decoder to turn truth traces into Verilog lookup tables | Held-out loss, exact circuits and exhaustive simulation |
+| [Packing](docs/packing.md) | A 512,000-expression family of online policies | Item coverage, capacity and independently executed code |
+| [Dispatch](examples/dispatch/) | Python priority rule, custom agent | New arrivals, weights and deadlines |
+| [Routing](examples/routing/) | Tour construction and improvement | Closed tours through unseen points |
+| [Compression](examples/compression/) | Codec options | Byte-for-byte decompression of different text and chunk sizes |
+| [Repair Loop](examples/repair/) | Search and page depth, ranking and arguments | A pinned lookup application on generated requests |
+| [Crossing curves](docs/decision-study.md) | Simulated learning dynamics | Matched interventions on one decision at a time |
+
+See [the setup guide](docs/your-project.md) for `arx init`, your own evaluator, pilot histories and the Python API. The [adapter guide](docs/adapters.md) covers direct proposals, local models, SSH workers, X Factor and Repair Loop.
+
+## Train on one device
+
+Use a Python 3.12 environment. The default plan runs on CPU. Select `cuda` for one NVIDIA GPU or `mps` for Metal. An unavailable device fails explicitly. The trainer uses a small causal byte decoder with rotary positions, RMS normalization and AdamW. Weights and optimizer state are checkpointed every interval.
 
 ```sh
 python3 -m pip install '.[train]'
 python3 scripts/prepare.py text
+python3 -m arx inspect examples/nanochat/plan.json
 python3 -m arx run examples/nanochat/plan.json --out runs/bytes --freeze-only
 python3 -m arx resume runs/bytes
 python3 -m arx replay runs/bytes --trace r000-arx
 ```
 
-Change the operator plan's device to `cuda` for one CUDA GPU or `mps` for Metal. Unavailable devices fail explicitly. The [trace-to-RTL task](examples/rtl/plan.json) trains the same architecture on generated truth tables, then checks every input of the generated circuit. It has no dependency on a proprietary model.
+## Does earlier evidence help?
 
-## Compare decisions
+Use `--policies fixed memory schedule arx` for a two-by-two comparison of prior trajectories and adaptive scheduling. `--policies all` also runs a greedy keep-or-discard control, a tuned categorical Parzen search and OpenEvolve archive selection. The pinned byte study uses a common local Qwen3 ranker. See [how to reproduce the panels](docs/reproduction.md) and [how costs are counted](docs/costs.md).
 
-```sh
-python3 -m pip install '.[compare]'
-python3 scripts/prepare.py archive
-python3 -m arx run examples/compression/plan.json --out runs/deflate \
-  --policies all --population work/population --repeats 3
-```
-
-Prepare text first for compression. Use `--policies fixed memory schedule arx` to isolate the effects of using past trajectories and adaptively allocating trials. Choices also include a greedy keep/discard control, a tuned categorical Parzen search and OpenEvolve population selection. The default seeded proposer runs without a model. Supply a trusted local ranker with `--agent`. An SSH worker accepts the same protocol with `--ssh HOST` and a matching preinstalled `arx` on that host.
-
-The greedy control implements the policy in [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) on these tasks. A run of his unchanged NVIDIA training code is a separate experiment. See [attribution](THIRD_PARTY.md) and [trust boundaries](SECURITY.md). No speed or superiority claim follows from the examples.
-
-## Python API
-
-```python
-import json
-from pathlib import Path
-from arx import run, replay, trace
-
-plan = json.loads(Path("examples/routing/plan.json").read_text())
-run(plan, repository=".", out="runs/routes")
-print(replay("runs/routes"))
-print(trace("runs/routes", "r000-arx"))
-```
-
-The test suite runs with `python3 -m pytest` after installing the dev extra. Training tests require the train extra. [MIT license](LICENSE)
-
-## Watch and verify
+In 768 **simulated** one-move interventions, memory changed 446 moves. It improved the deployed result 26 times and made it worse 30 times. In 42 packing campaigns only the scheduler without memory promoted an edit. These results argue for measuring the value of recall on each task.
 
 ```sh
-python3 -m arx serve runs/routes
-python3 -m arx export runs/routes --out runs/routes.html
-python3 -m arx analyze runs/routes
+./reproduce check --study dispatch --tables
+./reproduce bridges
+./reproduce suite --plan-only
 ```
 
-Open [the local dashboard](http://127.0.0.1:8739/) while a study is running. If the host cannot listen on a socket, use `python3 -m arx watch runs/routes --out runs/view` and open the resulting `index.html` alongside `updates.js`. The file feed updates only from committed receipts. An exported HTML file is self-contained.
+The greedy control applies the keep-or-discard rule from [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) to the shared task. [The unmodified upstream launcher](evidence/karpathy.json) could not start the locked CUDA environment on this Mac. The matched results cannot establish superiority over the full upstream systems.
 
-[Protocol and study design](docs/protocol.md) · [Python source edits, custom agents, prior runs and SSH](docs/adapters.md) · [X Factor and Repair Loop](docs/adapters.md#x-factor-and-repair-loop)
-
-## Inspect the evidence
-
-Read the [experiment records](evidence/README.md) and [pinned reproduction guide](docs/reproduction.md). A compact example traces a confirmed Python edit from four simulated batches to 24 on each of two settings, with five paired seeds per setting.
-
-```sh
-python3 -m arx explain evidence/dispatch r000-arx
-./reproduce evidence/dispatch --trace r000-arx
-```
+[MIT license](LICENSE) · [Attribution and pinned inputs](THIRD_PARTY.md) · [Test suite](tests/)

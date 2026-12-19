@@ -75,3 +75,18 @@ python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6
 ## Upstream eligibility
 
 `python3 scripts/upstream.py --out runs/eligibility.json` verifies the exact pinned upstream files and reports hardware availability. On macOS the offline test also tries the frozen CUDA environment. [The recorded check](../evidence/karpathy.json) failed before training. It contributes no quality observation. To run the unmodified baseline on compatible NVIDIA hardware, first follow [upstream data preparation](https://github.com/karpathy/autoresearch/tree/228791fb499afffb54b46200aca536f79142f117) on that machine. Use the launcher with `--run` and a new output path for one bounded measurement. The upstream environment, kernels, training data and a separate agent session for its open-ended loop are outside the CPU panel.
+
+## One command for the complete comparison
+
+```sh
+./reproduce suite
+```
+
+Use this for a fresh, substantial computation. It selects all eight pinned panels and writes private state to `runs/suite`. The common wrapper seals every selected study before allowing any confirmation, including when two panels use the same held-out text. It reconstructs prior registrations on resume. It generates each panel's analysis and CSV and returns a nonzero status if evidence is incomplete. A changed panel list requires a new directory. Because the wrapper uses a stricter barrier across tasks, elapsed times and ordering of work across tasks can differ from the original collection.
+
+- `./reproduce suite --plan-only` lists all 235 scheduled campaigns and their ceilings without starting training.
+- `./reproduce suite dispatch repair --out runs/two --freeze-only` searches two tasks and exits before scoring. Repeat without `--freeze-only` to confirm both.
+- `./reproduce suite --current-python` uses an already prepared environment. With the default setup, Git, uv, curl, CMake and a C++17 compiler are needed.
+- Standalone analyses of [individual interventions](decision-study.md), [second-corpus transfer](transfer.md), [ranking forecasts](horizons.md) and the [unchanged upstream eligibility check](../scripts/upstream.py) have separate inputs and costs. They are outside the eight-panel launcher.
+
+Use `python3 scripts/figure.py evidence/dispatch r000-arx --out runs/dispatch.png` to draw a static decision chart with Pillow. A ring identifies the nomination in a short-score plot. For a neural model the left panel shows the mean development gain by update, with held-out effects in the right panel.
