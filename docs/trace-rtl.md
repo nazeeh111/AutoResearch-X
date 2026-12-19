@@ -42,3 +42,12 @@ python3 scripts/rtl_check.py evidence/rtl evidence/hdl --verify --table evidence
 ```
 
 The simulator command needs Icarus Verilog and vvp on PATH. The fresh launcher needs the [comparison environment](reproduction.md). To run only the joint policy without the third-party population package, use `python3 -m arx run examples/rtl/plan.json --out runs/my-rtl`. [Checkpoint archive and cold reconstruction](checkpoints.md)
+
+## Repeated from the published checkout
+
+A clean public checkout at [f03b17e](https://github.com/nazeeh111/AutoResearch-X/commit/f03b17eaa82bf49b82846daf1ee8ab3dca650ee6) ran all 20 baseline and candidate jobs again for `r000-arx`. Every score, every development curve point and all 20 final checkpoint hashes matched exactly. The independent run took 2,231.78 active seconds. Its decision retained the baseline and reached the absolute target. [Inspect the fresh measurements](../evidence/rechecks/rtl/r000-arx/readback.json).
+
+```sh
+python3 -m arx verify-recheck evidence/rtl r000-arx evidence/rechecks/rtl/r000-arx
+python3 -m arx recompute evidence/rtl r000-arx --out runs/rtl-proof
+```

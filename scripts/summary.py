@@ -107,6 +107,40 @@ def complete_table(lines, result):
     lines.append("")
 
 
+def readout_table(lines, result):
+    lines.extend(
+        [
+            "## Using retrieval only to choose the finalist",
+            "",
+            f"The [one-step diagnostic](../docs/readout.md) kept all six fixed searches exactly as run. Retrieval changed {result['different']} finalists. Each alternative received a new set of 20 confirmations. This diagnostic adds {result['additional_worker_and_selection_s']:.2f} seconds of confirmation and selection plus {result['ablation_audit_s']:.2f} seconds of offline analysis. Both are outside the principal study costs.",
+            "",
+            "| Control | Original | With prior | Selected quality before | After | Change in raw gain | Change in retained gain |",
+            "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for arm, v in result["arms"].items():
+        cells = [f"[{arm}](readout/traces/{arm}.json)", v["observed"], v["alternative"]]
+        if v.get("incomplete"):
+            cells.extend(["—"] * 4)
+        else:
+            cells.extend(
+                [
+                    f"{v['fixed']['quality']:.4f}",
+                    f"{v['reranked']['quality']:.4f}",
+                    f"{v['raw_gain_change']:+.4f}",
+                    f"{v['retained_gain_change']:+.4f}",
+                ]
+            )
+        lines.append("| " + " | ".join(cells) + " |")
+    lines.extend(
+        [
+            "",
+            f"Across {result['complete_pairs']} pairs of completed campaigns, the change in raw gain was {estimate(result['mean_raw_change'])}. For retained gain the change was {estimate(result['mean_retained_change'])}. Exact repetition held for {result['exact_scores']} of {result['repeated_roles']} common role scores. [Full diagnostic](analysis/readout.json)",
+            "",
+        ]
+    )
+
+
 def summary(names, *, supplemental=False):
     data = {k: read(E / "analysis" / (k + ".json")) for k in names}
     total = sum(len(d["campaigns"]) for d in data.values())
@@ -179,6 +213,7 @@ def summary(names, *, supplemental=False):
             shared = balanced(data["bytes"], read(E / "bytes/study.json"))
             extra["analysis/complete-blocks.json"] = (encode(shared) + "\n").encode()
             complete_table(lines, shared)
+            readout_table(lines, read(E / "analysis/readout.json"))
             lines.extend(
                 [
                     "## Separate seven-policy byte study",

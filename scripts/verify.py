@@ -239,10 +239,15 @@ def main():
         verify_archive()
         experiment(EVIDENCE / "interventions", blocks=64, seed=177044, verify=True)
     if not args.study:
+        from checkpoints import check_index, jobs
         from holdout import inspect
+        from readout_results import generate as selection
         from transfer import run
 
         inspect(EVIDENCE, checked=True)
+        selection(EVIDENCE, verify=True, checked=True)
+        h, groups = jobs(EVIDENCE / "readout", checked=True)
+        check_index(h, groups, read(EVIDENCE / "weights/readout.json"))
         run(EVIDENCE / "bytes", EVIDENCE / "novel", verify=True)
         if args.tables:
             from horizons import run as forecast

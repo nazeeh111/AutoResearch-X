@@ -10,6 +10,7 @@ Each directory holds the exact plan, immutable input blob, history, calibration,
 | [Packing](packing/) | [Campaigns](analysis/packing.csv) | Expression trees over online bin priority, [pilot](packing-pilot/) and [deployment check](analysis/packing-deployment.json) |
 | [Routing](routing/) | [Campaigns](analysis/routing.csv) | Generated points and checked closed tours |
 | [Crossing curves](simulator/) | [Campaigns](analysis/simulator.csv) | Analytic simulation only |
+| [Recorded decision changes](readout/choices.json) | [Additional finalists](readout/freeze.json) | 144 frozen development prefixes and six reranked fixed searches |
 | [One-decision interventions](interventions/) | [Outcomes](interventions/outcomes.json) | 768 positions in 64 simulated blocks with prior labels intact, hidden or permuted |
 | [Unmodified upstream](karpathy.json) | Eligibility only | Locked CUDA wheel unavailable on the measurement host |
 
@@ -34,4 +35,4 @@ python3 -m arx explain evidence/dispatch r000-arx
 - **Time** includes training, score computation, model inference, selection and worker overhead. Each row carries a share of the calibration work a single method would require. For the cost of the actual joint study use `observed_active_s` in its analysis file. Adding all standalone charges counts the shared bank multiple times. Nothing was billed by a model or hardware provider.
 - The `resources` section compares exact work counts. Its common-deadline sensitivity counts a pending decision as zero improvement until the recorded finish. It simulates a fixed reservation. Real wall times are reported separately.
 
-[Study design](../docs/protocol.md) · [Decision interventions](../docs/decision-study.md) · [Reproduction](../docs/reproduction.md)
+[Study design](../docs/protocol.md) · [Retrieval decisions](../docs/readout.md) · [Decision interventions](../docs/decision-study.md) · [Reproduction](../docs/reproduction.md)

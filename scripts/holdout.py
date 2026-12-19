@@ -73,6 +73,8 @@ def block_plan(header, freeze):
 
 
 def inspect(base, *, record=False, checked=False):
+    from readout import commitment, preflight
+
     plan = read(E / "followup-plan.json")
     primary = read(base / "bytes/study.json")
     match_header(primary, read(base / "followup/study.json"), plan)
@@ -118,7 +120,14 @@ def inspect(base, *, record=False, checked=False):
                 check(
                     read(root / "blocks.json") == result["primary_schedule"], "changed concurrency"
                 )
+    auxiliary = E / "readout"
+    preflight(base / "bytes", auxiliary, checked=True)
+    result["readout"] = commitment(auxiliary)
     if record:
+        check(
+            not (auxiliary / "decisions.json").exists() and not (auxiliary / "traces").exists(),
+            "diagnostic already scored",
+        )
         check(not TARGET.exists(), "keep the published registration intact")
         atomic(TARGET, result)
     check(read(TARGET) == result, "a shared-holdout commitment changed")

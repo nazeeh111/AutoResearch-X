@@ -167,6 +167,11 @@ def parser():
     show = commands.add_parser("explain", help="read the paired decision at a glance")
     show.add_argument("study", type=Path)
     show.add_argument("campaign")
+    ablation = commands.add_parser("ablate", help="toggle retrieval at each frozen control prefix")
+    ablation.add_argument("study", type=Path)
+    ablation.add_argument(
+        "--details", action="store_true", help="show each control and alternative"
+    )
     diagnostic = commands.add_parser(
         "advise", help="measure prior ordering skill on development pairs only"
     )
@@ -215,6 +220,10 @@ def execute(args):
         from .diagnostics import advise
 
         return advise(args.study)
+    if args.command == "ablate":
+        from .ablation import ablate
+
+        return ablate(args.study, details=args.details)
     if args.command == "status":
         from .progress import console
 

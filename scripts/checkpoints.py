@@ -75,12 +75,19 @@ def tensors(raw, step):
 def jobs(panel, *, checked=False):
     header = read(panel / "study.json")
     check(header["plan"]["evaluator"] in NEURAL, "use a neural panel")
-    reports = read(panel / "decisions.json") if checked else replay(panel)
+    if panel.name == "readout":
+        from readout import verify_records
+
+        reports = verify_records(panel)
+        origin = digest(read(panel / "freeze.json"))
+    else:
+        reports = read(panel / "decisions.json") if checked else replay(panel)
+        origin = digest(header)
     grouped = defaultdict(list)
     for arm in sorted(reports):
         if "settings" not in reports[arm]:
             continue
-        log = Ledger(panel, arm, digest(header))
+        log = Ledger(panel, arm, origin)
         check(log.head == reports[arm]["head"], "inconsistent trial head")
         for row in log.rows:
             if row["phase"] != "confirm":
@@ -237,7 +244,7 @@ def run(panel, archive, source, receipt, data, rescore=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("panel", choices=["bytes", "rtl", "followup"])
+    p.add_argument("panel", choices=["bytes", "rtl", "followup", "readout"])
     p.add_argument("archive", type=Path)
     p.add_argument(
         "--build-from", type=Path, help="operator-owned private study with the published jobs"
