@@ -29,6 +29,54 @@ def runtime_flags(p, *, search=True):
 def parser():
     root = argparse.ArgumentParser(prog="arx", description="Search, freeze, confirm and replay")
     commands = root.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="build a plan for a committed JSON or Python file")
+    init.add_argument("--repo", default=".")
+    init.add_argument("--file", required=True, help="tracked path relative to the repository root")
+    init.add_argument(
+        "--field",
+        required=True,
+        action="append",
+        metavar="NAME=[...]",
+        help="JSON choices including the current value, repeat for each edit",
+    )
+    init.add_argument("--name", required=True)
+    init.add_argument("--metric", required=True)
+    init.add_argument("--direction", required=True, choices=("min", "max"))
+    init.add_argument("--target", required=True, type=float)
+    init.add_argument("--margin", type=float, default=0.0)
+    init.add_argument("--device", choices=("cpu", "mps", "cuda"), default="cpu")
+    for key, default in (
+        ("threads", 1),
+        ("quantum", 4),
+        ("long", 6),
+        ("seeds", 5),
+        ("history", 8),
+        ("search", 12),
+    ):
+        init.add_argument("--" + key, type=int, default=default)
+    init.add_argument("--seconds", type=float, default=600)
+    init.add_argument("--reserve-seconds", type=float, help="default 60%% of the time limit")
+    for key in ("hourly-usd", "proposal-usd", "max-usd"):
+        init.add_argument("--" + key, type=float, default=0.0)
+    init.add_argument("--out", type=Path, help="create a new plan file instead of printing JSON")
+    test = commands.add_parser(
+        "probe", help="check clean starts and continuation on development data"
+    )
+    test.add_argument("plan", type=Path)
+    test.add_argument("--repo", default=".")
+    test.add_argument("--seed", type=int, default=17)
+    test.add_argument("--timeout", type=float, default=120.0)
+    test.add_argument("--evaluator")
+    test.add_argument("--data", default="work/data")
+    test.add_argument("--ssh")
+    pilot = commands.add_parser(
+        "calibrate", help="prepare the development bank without running a search"
+    )
+    pilot.add_argument("plan", type=Path)
+    pilot.add_argument("--repo", default=".")
+    pilot.add_argument("--seed", type=int, default=17)
+    pilot.add_argument("--out", type=Path, required=True)
+    runtime_flags(pilot, search=False)
     start = commands.add_parser("run", help="start or resume a study")
     start.add_argument("plan", type=Path)
     start.add_argument("--repo", default=".", help="read-only local Git repository")
@@ -123,6 +171,25 @@ def execute(args):
         )
         and v
     }
+    if args.command == "init":
+        from .onboard import from_flags
+
+        plan = from_flags(args)
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            with args.out.open("x", encoding="utf-8") as f:
+                json.dump(plan, f, allow_nan=False, indent=2)
+                f.write("\n")
+            return {"plan": str(args.out)}
+        return plan
+    if args.command == "calibrate":
+        from .onboard import calibrate
+
+        return calibrate(read(args.plan), args.repo, args.out, seed=args.seed, options=opts)
+    if args.command == "probe":
+        from .onboard import probe
+
+        return probe(read(args.plan), args.repo, options=opts, seed=args.seed, timeout=args.timeout)
     if args.command == "advise":
         from .diagnostics import advise
 
