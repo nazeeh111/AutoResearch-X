@@ -111,3 +111,19 @@ test("bookmarks select a stable freeze and the correct shifted trial across reor
   assert.equal(new URLSearchParams(unavailable.fragment).get("trial"),null);
   assert.doesNotMatch(unavailable.controls,/1 block/);
 });
+
+test("a closed attempt with no response has no invented seed or pending confirmation",()=>{
+  const closed=structuredClone(sample);
+  const arm=closed.campaigns[0];
+  closed.verified=true;
+  arm.rows=arm.rows.filter(r=>r.phase==="search");
+  const last=arm.rows.at(-1);
+  arm.rows[arm.rows.length-1]={id:last.id,phase:"search",error_type:"TimeoutError",cost:last.cost};
+  arm.candidate=null;
+  arm.decision={verdict:"retain",target_met:false,reason:"incomplete evidence"};
+  const state=project(closed,{run:arm.name,trial:last.id});
+  assert.match(state.band,/No nomination/);
+  assert.match(state.details,/TimeoutError/);
+  assert.match(state.pairs,/No test was run/);
+  assert.doesNotMatch(JSON.stringify(state),/undefined|NaN|Infinity|Save patch|Waiting for a complete pair/);
+});

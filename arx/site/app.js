@@ -107,7 +107,7 @@
     const obj = plan.objective, done = report?.settings;
     const n = ["final","transfer"].map(s=>pairList(current,s).length).reduce((a,b)=>a+b,0);
     const base = trials[0]?.score;
-    const decision = stat("Decision",mode,done ? `${n} paired comparisons` : current.seal?
+    const decision = stat("Decision",mode,!current.candidate && current.seal ? "No nomination" : done ? `${n} paired comparisons` : current.seal?
                 `${n} of ${2*plan.protocol.seeds} pairs logged` : `${Math.max(0,trials.length-2)} of ${plan.budget.search} proposals`,mode==="Promote edit"?"good":mode==="Failed"?"bad":"");
     let evidence;
     if (done) {
@@ -237,6 +237,7 @@
   }
   function pairsTable(){
     if(!current.seal) return "";
+    if(!current.candidate) return '<section class="panel more"><h2>Paired confirmation</h2><p class="minor">Search closed without a nomination. No test was run. Baseline retained.</p></section>';
     const title=setting==="final"?"Original setting":"Shifted setting";
     const cutoff = plan.objective.margin;
     return `<section class="panel more"><div class="row"><h2>Paired confirmation</h2><div class="key">
@@ -263,7 +264,7 @@
     const lead = f?.hypothesis || "No proposal recorded";
     const items = [
       ["Score",fmt(r.score)], [r.cost.attempts>1?"Ledger time":"Active time",seconds(r.cost.wall_s)],
-      ["Seed",r.seed], [cap(unit),r.end??"—"]
+      ["Seed",r.seed??"—"], [cap(unit),r.end??"—"]
     ];
     const references = [["Git commit",data.commit],["Search digest",current.seal],["Study freeze",data.freeze],
                         ["Record digest",current.head],["Checkpoint",r.checkpoint]].filter(([,v])=>v);

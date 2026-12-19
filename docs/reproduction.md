@@ -137,3 +137,13 @@ To rebuild the release wheel from a Git checkout, use Python 3.12.13 with [these
 ```sh
 python3 scripts/package.py dist/local
 ```
+
+### Check a dashboard export
+
+Use the same checkout that generated the snapshot. The verifier reads the JSON data without executing embedded scripts and checks that the dashboard assets match the checkout. With Node.js installed, run
+
+```sh
+node scripts/check_dashboard.cjs runs/studies.html --each
+```
+
+This exercises the view calculations for every recorded trial, checks the approved patch links against their original bytes, and reopens the nominee bookmarks after reversing the order of the studies. It can detect missing fields in a failed trial. It does not test the host browser's layout or network permissions.

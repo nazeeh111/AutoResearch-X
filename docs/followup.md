@@ -24,3 +24,9 @@ These commands concern only the extra block. For a new research claim, wait for 
 The follow-up Parzen arm returned all 12 model rankings, using 4,608 tokens. Its final trial, `s013`, had 41.1665 seconds left. Inference used 38.0546 seconds. The controller then exited with an operating-system permissions error while that training job was outstanding. Its saved intent bound the returned ranking to the last committed job. There was no saved partial step or measurement for the outstanding job. The available interval expired before recovery.
 
 Recovery checked the lock, ledger head, job and ranking before closing the trial as a timeout. No ranking was requested again. The [receipt](../evidence/followup-timeout.json) binds the existing response and ledger. The ledger records the remaining allowance plus approximately 0.00009 seconds of deadline overrun and gives no credit for unobserved training. The baseline is retained without a final score. The two Parzen failures are distinct. The first had no returned model response, whereas the second did. Neither is replaced with a successful attempt.
+
+## Pilot sensitivity
+
+The [development screen](../evidence/advice.json) uses 12 distinct pilot recipes in each byte study. It holds out two recipes at a time and predicts their ordering after 64 updates. In both panels the uncorrected ordering at 32 updates agreed on 57 of 66 comparisons. The prior with a short-score residual reached 61 of 66 in the first panel and 57 of 66 in the second. On the second pilot, the prior alone reached 30 of 66.
+
+The heuristic therefore suggested joint retrieval and scheduling in the primary study and scheduling alone in the follow-up. The 66 pairs share recipes. They are dependent, and these two small banks do not estimate performance on a new corpus. The recorded advice never changes which methods run. All assigned policies remain visible, including any that time out.
