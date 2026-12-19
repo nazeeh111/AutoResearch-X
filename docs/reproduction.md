@@ -24,6 +24,14 @@ python3 -m arx verify-recheck evidence/dispatch r000-arx runs/shop-proof
 
 The positive decision is deliberately separate from attaining the absolute target. Every paired improvement clears the minimum gain. The harder stream still exceeds the time-late target.
 
+## View several campaigns offline
+
+```sh
+python3 -m arx export evidence/dispatch evidence/repair --out runs/studies.html
+```
+
+The single HTML file includes the verified observations. Change the **Study** selector, then open the comparison tab or select a method and block. Select a score to trace its hypothesis, exact diff, trial cost and seed. **Save patch** is available only on a verified promotion's nominated edit. It writes the original unified diff and never applies it. The summary and hash view works without model libraries. For an active study use `arx serve` or `arx watch` on one directory.
+
 ## Launch the pinned panels
 
 `./reproduce fresh NAME` runs the specified panel in a clean local clone of the recorded revision. Use a full Git clone and [uv](https://docs.astral.sh/uv/) for the CPython 3.12.13 environment. The command can fetch public code, datasets and dependencies. Use `--current-python` with a prepared environment to skip environment provisioning. Use `--prepare-only` to resolve inputs before computing, `--freeze-only` to stop at the cohort seal, or `--out DIRECTORY` to choose a new study. Repeating the original command checks the pinned state before any further work. A shallow history can require an upstream Git fetch. No paid service is used.

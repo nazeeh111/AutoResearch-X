@@ -114,7 +114,7 @@ def parser():
     dashboard.add_argument("study", type=Path)
     dashboard.add_argument("--port", type=int, default=8739)
     html = commands.add_parser("export", help="export a standalone dashboard")
-    html.add_argument("study", type=Path)
+    html.add_argument("study", type=Path, nargs="+", help="one study or several completed studies")
     html.add_argument("--out", required=True, type=Path)
     analysis = commands.add_parser("analyze", help="compute campaign and matched-pair statistics")
     analysis.add_argument("study", type=Path)

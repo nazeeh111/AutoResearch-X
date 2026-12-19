@@ -53,3 +53,26 @@ def test_paired_intervals():
     assert interval([2, 4]) == {"n": 2, "mean": 3, "lo": 2, "hi": 4}
     assert interval([2])["lo"] is None
     assert interval([])["n"] == 0
+
+
+def test_multi_study_export_checks_every_input(project, tmp_path):  # noqa: F811
+    import re
+
+    import pytest
+
+    plan, repo, one = project
+    other = tmp_path / "another"
+    run(plan, repo, one, seed=88)
+    run(plan, repo, other, seed=99, freeze_only=True)
+    page = tmp_path / "combined.html"
+    with pytest.raises(ValueError, match="finish all"):
+        export([one, other], page)
+    assert not page.exists()
+    run(plan, repo, other, seed=99)
+    with pytest.raises(ValueError, match="duplicate"):
+        export([one, one], page)
+    export([one, other], page)
+    raw = re.search(r'<script id="record" type="application/json">(.*?)</script>', page.read_text())
+    items = json.loads(raw[1])["studies"]
+    assert len(items) == 2 and all(c["verified"] for c in items)
+    assert items[0]["freeze"] != items[1]["freeze"]

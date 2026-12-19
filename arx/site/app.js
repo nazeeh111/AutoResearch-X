@@ -19,6 +19,12 @@
   let key = url.searchParams.get("run"), selected = url.searchParams.get("trial"), etag;
   let setting = url.searchParams.get("setting")==="transfer" ? "transfer" : "final";
   let data, plan, current, trials, pairs, focus, report, prior, mode, unit;
+  let studies=[], studyIndex=0;
+  function loadSnapshot(record,n=0){
+    studies=Array.isArray(record.studies)?record.studies:[];
+    studyIndex=Number.isInteger(n)&&n>=0&&n<studies.length?n:0;
+    data=studies[studyIndex]||record;
+  }
   let chartMode = "auto", pending = false;
   let follow = !key;
   let deadlineRatio=1, hourly=null, callPrice=null;
@@ -56,7 +62,7 @@
     const policies = Object.keys(names).filter(v=>data.campaigns.some(c=>c.policy===v));
     const meta = [plan.evaluator==="simulator"?"Simulation":plan.evaluator==="trace-rtl"?"Generated RTL":"",plan.hardware.device.toUpperCase(),data.model,plan.objective.direction==="min"?"Lower is better":"Higher is better"].filter(Boolean).join(" · ");
     return `<div class="controls"><div><h1>${escapeHTML(plan.name)}</h1><div class="minor">${escapeHTML(meta)}</div></div>
-      <div class="pickers">${!data.verified && (!saved || saved.dataset.watch)?`<button data-follow="active" class="codebtn" aria-pressed="${follow}">${follow?"Following active run":"Follow active run"}</button>`:""}${view==="methods"?"":picker("Method","method",policies.map(v=>[v,names[v]]),current.policy)}
+      <div class="pickers">${studies.length?picker("Study","study",studies.map((s,i)=>[i,`${i+1} · ${s.plan.name}`]),studyIndex):""}${!data.verified && (!saved || saved.dataset.watch)?`<button data-follow="active" class="codebtn" aria-pressed="${follow}">${follow?"Following active run":"Follow active run"}</button>`:""}${view==="methods"?"":picker("Method","method",policies.map(v=>[v,names[v]]),current.policy)}
       ${picker("Block","block",Array.from({length:data.repeats},(_,i)=>[i,`${i+1} of ${data.repeats}`]),current.block)}</div></div>`;
   }
   const stat = (name,value,hint,cl="") => `<div class="stat"><span>${name}</span><strong class="${cl}">${value}</strong><small>${hint}</small></div>`;
@@ -184,7 +190,10 @@
   function patchHtml(trial){
     const body = trial?.patch?.split("\n").slice(2).filter(Boolean).map(line=>
       `<span class="${line[0]==="+"?"add":line[0]==="-"?"del":line[0]==="@"?"muted":""}">${escapeHTML(line)}</span>`).join("");
-    return `<section class="patch"><div class="filename">${escapeHTML(plan.scope.file)}</div>${body?`<pre aria-label="Recipe diff">${body}</pre>`:'<p class="code-empty">Unchanged baseline</p>'}</section>`;
+    const confirmed=data.verified && report?.verdict==="promote" && trial?.id===current.candidate && trial?.patch;
+    const download=confirmed?`<a class="savePatch" download="${escapeHTML(current.name)}.patch"
+      href="data:text/x-diff;charset=utf-8,${escapeHTML(encodeURIComponent(trial.patch))}">Save patch</a>`:"";
+    return `<section class="patch"><div class="filename"><span>${escapeHTML(plan.scope.file)}</span>${download}</div>${body?`<pre aria-label="Recipe diff">${body}</pre>`:'<p class="code-empty">Unchanged baseline</p>'}</section>`;
   }
   function pairsTable(){
     if(!current.seal) return "";
@@ -309,7 +318,8 @@
         }).join("")}</tbody></table></div>
       <div class="below"><p>Scores are averaged across both settings after the gate. A rejected edit contributes the baseline score.</p>
       <p class="minor">Each method is charged ${seconds(prior)} for its share of prior experiments. Observed wall times can differ.</p></div></section>
-      ${reservations()}\n      <section class="panel more"><h2>What changed between methods?</h2><div class="table-wrap"><table>
+      ${reservations()}
+      <section class="panel more"><h2>What changed between methods?</h2><div class="table-wrap"><table>
       <thead><tr><th>Method</th><th>Prior trajectories</th><th>Adaptive allocation</th><th>Model tokens</th><th>Training tokens</th><th>Final pairs</th></tr></thead><tbody>
       ${rows.map(c=>`<tr><td>${names[c.policy]}</td><td>${["arx","memory"].includes(c.policy)?"Recall":c.policy==="tpe"?"Tune prior":"Hidden"}</td><td>${["arx","schedule"].includes(c.policy)?"Yes":"No"}</td>
           <td>${count(c.cost.model_tokens)}</td><td>${count(c.cost.train_tokens)}</td><td>${pairList(c,"final").length+pairList(c,"transfer").length}</td></tr>`).join("")}
@@ -327,7 +337,7 @@
   if(!browserView){
     // Pure projections for offline markup and record-contract tests. No browser or server.
     module.exports=function project(snapshot,options={}){
-      data=snapshot;
+      loadSnapshot(snapshot,options.study);
       deadlineRatio=options.deadlineRatio??1;
       hourly=options.hourly??null;
       callPrice=options.proposal??null;
@@ -412,6 +422,12 @@
     }
   });
   document.addEventListener("change",e=>{
+    if(e.target.id==="study"){
+      studyIndex=Number(e.target.value);
+      data=studies[studyIndex];
+      key=null;selected=null;follow=false;setting="final";chartMode="auto";
+      deadlineRatio=1;hourly=null;callPrice=null;render();return;
+    }
     if(e.target.id==="trial"){inspect(e.target.value);return;}
     if(!["block","method"].includes(e.target.id)) return;
     follow=false;
@@ -445,7 +461,8 @@
   }
   window.addEventListener("resize",draw);
   if(saved){
-    data=JSON.parse(saved.textContent);render(false);status("Snapshot","static");
+    loadSnapshot(JSON.parse(saved.textContent),Number(url.searchParams.get("study")));
+    if(!saved.dataset.watch) follow=false;render(false);status(data.verified?"Verified snapshot":"Snapshot","static");
     if(saved.dataset.watch) {
       const fingerprint=payload=>[payload.verified,payload.freeze,payload.history.length,...payload.campaigns.map(c=>c.head)].join("|");
       window.addEventListener("arx-snapshot",event=>{

@@ -105,7 +105,18 @@ def summary(root, *, verified=False):
 def export(root, path, *, live=False):
     path = Path(path)
     check(path.suffix == ".html" and not path.exists(), "choose a new .html path")
-    data = encode(summary(root, verified=True)).replace("<", "\\u003c").replace(">", "\\u003e")
+    if isinstance(root, (tuple, list)):
+        check(root and (not live or len(root) == 1), "live mode requires a single study")
+        selected = [summary(directory, verified=True) for directory in root]
+        if len(selected) == 1:
+            snapshot = selected[0]
+        else:
+            check(all(s["verified"] for s in selected), "finish all studies before combining")
+            check(len({s["freeze"] for s in selected}) == len(selected), "duplicate study")
+            snapshot = {"studies": selected}
+    else:
+        snapshot = summary(root, verified=True)
+    data = encode(snapshot).replace("<", "\\u003c").replace(">", "\\u003e")
     page = (SITE / "index.html").read_text()
     page = page.replace(
         '<link rel="stylesheet" href="app.css">',

@@ -54,3 +54,23 @@ test("reservation simulation uses every block and never modifies observed prices
   ongoing.campaigns[0].decision=null;
   assert.doesNotMatch(project(ongoing).methods,/Reservation simulation/);
 });
+
+test("standalone multi-study view offers only a verified winning patch",()=>{
+  const a=structuredClone(sample), b=structuredClone(sample);
+  a.verified=true;
+  b.verified=true;
+  b.plan.name="Another dataset";
+  b.campaigns[0].decision.verdict="retain";
+  const run="r000-arx", all={studies:[a,b]};
+  const first=project(all,{run,study:0});
+  assert.match(first.controls,/id="study"/);
+  const href=first.details.match(/href="data:text\/x-diff;charset=utf-8,([^"]+)"/)[1];
+  const study=a.campaigns[0];
+  assert.equal(decodeURIComponent(href),study.rows.find(r=>r.id===study.candidate).patch);
+  const second=project(all,{run,study:1});
+  assert.match(second.controls,/<h1>Another dataset/);
+  assert.doesNotMatch(second.details,/Save patch/);
+  assert.doesNotMatch(project(sample,{run}).details,/Save patch/);
+  assert.doesNotMatch(project(a,{run,trial:"s000"}).details,/Save patch/);
+  assert.doesNotMatch(project(a,{run}).controls,/id="study"/);
+});

@@ -138,3 +138,8 @@ td .monospace{font-weight:500}
 .decisionDot.hit{background:var(--teal)}
 .decisionDot:is(:hover,:focus-visible){opacity:1;outline:2px solid var(--ink);z-index:3}
 @media(max-width:720px){.priceControls{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.priceControls label:first-child{grid-column:1/-1}.priceControls button{grid-column:1/-1}}
+.savePatch{font:500 13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--accent);margin-left:auto;white-space:nowrap;text-underline-offset:3px}
+.patch .filename span{min-width:0}
+#study{max-width:255px}
+@media(max-width:1050px){.controls:has(#study) .pickers{width:100%;flex-wrap:wrap}.pickers #study{max-width:100%}}
+@media(max-width:720px){.pickers:has(#study) label:first-child{flex:1 0 100%}.pickers:has(#study) label{min-width:0;flex:1}.pickers:has(#study) label:last-child{max-width:130px}}
