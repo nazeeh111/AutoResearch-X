@@ -4,6 +4,7 @@ Each directory holds the exact plan, immutable input blob, history, calibration,
 
 | Panel | Evidence | Scope |
 | --- | --- | --- |
+| [Trace to RTL](rtl/) | [Campaigns](analysis/rtl.csv) | [Trained lookup tables](../docs/trace-rtl.md), [circuit counts](analysis/rtl-circuits.json) and [Icarus simulation](hdl/truth.json) |
 | [Dispatch](dispatch/) | [Campaigns](analysis/dispatch.csv) | Generated job streams, custom agent and trusted external evaluator |
 | [Repair Loop](repair/) | [Campaigns](analysis/repair.csv) | Real lookup implementation, generated departure boards |
 | [Packing](packing/) | [Campaigns](analysis/packing.csv) | Expression trees over online bin priority, [pilot](packing-pilot/) and [deployment check](analysis/packing-deployment.json) |

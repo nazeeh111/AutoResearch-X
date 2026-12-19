@@ -106,7 +106,13 @@ def base(n, max_n, title, sub, caption, stage):
     d.line([(68, 672), (1372, 672)], RULE, width=2)
     label(d, 68, 699, caption, 28, BODY, width=1304)
     label(d, 68, 755, "Recorded CLI excerpts   /   elapsed time condensed", 18, MUTED, mono=True)
-    label(d, 1372, 755, SESSION["checkout"][:12], 18, MUTED, mono=True, anchor="ra")
+    if sub.startswith("Trace to RTL"):
+        stamp = "Training  " + read(ROOT / "evidence/rtl/study.json")["base"]["commit"][:12]
+    elif sub.startswith("CPU byte"):
+        stamp = "Training  " + read(ROOT / "evidence/bytes/study.json")["base"]["commit"][:12]
+    else:
+        stamp = "CLI  " + SESSION["checkout"][:12]
+    label(d, 1372, 755, stamp, 18, MUTED, mono=True, anchor="ra")
     d.rectangle((0, H - 7, W, H), fill=RULE)
     d.rectangle((0, H - 7, int(W * (n + (stage + 1) / 3) / max_n), H), fill=TEAL)
     return image, d
@@ -217,6 +223,47 @@ def language(name):
     )
 
 
+def hardware(d, stage):
+    source = ROOT / "evidence/hdl"
+    row = read(source / "truth.json")["final-00-candidate"]
+    raw = (source / "final-00-candidate.v").read_text().splitlines()
+    index = 6
+    bits = row["outputs"][index]
+    tr = row["traces"][index]
+    values = dict(zip(tr[::2], tr[1::2], strict=True))
+    desired = "".join(values[str(i)] for i in range(7, -1, -1))
+    check((bits, desired) == ("10110011", "10110001"), "changed demonstration circuit")
+    check(row["correct_bits"] == 315 and row["exact"] == 35, "changed circuit batch")
+    card(d, 68, 208, 1304, 427)
+    label(d, 107, 236, "Generated Verilog   /   lut_6", 26, INK, bold=True)
+    label(d, 1325, 237, "Step 144   /   first held-out batch", 21, MUTED, mono=True, anchor="ra")
+    d.rounded_rectangle((106, 292, 1335, 363), 11, fill=NIGHT)
+    line = raw[2 + index * 4 + 1].strip()
+    check(bits in line, "netlist differs")
+    label(d, 132, 310, line + "    assign y = T[i];", 25, POP, mono=True)
+    for j, (name, y) in enumerate([("Address", 398), ("Expected", 469), ("Model", 540)]):
+        if j > stage:
+            continue
+        label(d, 108, y + 6, name, 24, BODY, bold=True)
+        for k in range(8):
+            x = 366 + k * 125
+            wrong = desired[k] != bits[k]
+            if j == 2 and wrong:
+                d.rounded_rectangle((x - 45, y - 6, x + 45, y + 52), 12, fill="#FFE5D9")
+            value = [f"{7 - k:03b}", desired[k], bits[k]][j]
+            label(
+                d,
+                x,
+                y + 4,
+                value,
+                27 if j == 0 else 31,
+                WARM if j == 2 and wrong else INK,
+                anchor="ma",
+                mono=True,
+                bold=j == 2,
+            )
+
+
 def shots(training):
     result = [
         (
@@ -267,6 +314,13 @@ def shots(training):
         )
     result.extend(
         [
+            (
+                "hardware",
+                9,
+                "One wrong bit breaks this circuit",
+                "Trace to RTL   /   Icarus Verilog",
+                "315 of 320 bits were right. Only 35 of 40 circuits passed every input in this batch.",
+            ),
             (
                 "negative",
                 8,
@@ -364,6 +418,8 @@ def frame(i, all_shots, training, stage):
         compare(d, stage)
     if kind == "model":
         chart(d, stage, training)
+    if kind == "hardware":
+        hardware(d, stage)
     if kind == "negative":
         lines = [
             (s, 1 if s.startswith(("Decision", "Original", "Shifted")) else 0)

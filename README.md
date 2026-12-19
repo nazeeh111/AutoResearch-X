@@ -51,7 +51,7 @@ python3 -m arx explain runs/packing r000-arx
 | Workload | What can change | How a result is checked |
 | --- | --- | --- |
 | [Byte decoder](examples/nanochat/plan.json) | Learning rate, warmup, activation, optimizer and decay | Fresh paired starts, longer context and different text |
-| [Trace to RTL](examples/rtl/plan.json) | Training a decoder to turn truth traces into Verilog lookup tables | Held-out loss, exact circuits and exhaustive simulation |
+| [Trace to RTL](docs/trace-rtl.md) | Training a decoder to turn truth traces into Verilog lookup tables | Held-out loss, exact circuits and exhaustive simulation |
 | [Packing](docs/packing.md) | A 512,000-expression family of online policies | Item coverage, capacity and independently executed code |
 | [Dispatch](examples/dispatch/) | Python priority rule, custom agent | New arrivals, weights and deadlines |
 | [Routing](examples/routing/) | Tour construction and improvement | Closed tours through unseen points |
@@ -73,6 +73,12 @@ python3 -m arx run examples/nanochat/plan.json --out runs/bytes --freeze-only
 python3 -m arx resume runs/bytes
 python3 -m arx replay runs/bytes --trace r000-arx
 ```
+
+## A short training win that disappeared
+
+[![Loss gain over 144 updates and ten final pairs, with negative transfer](media/rtl.png)](docs/trace-rtl.md)
+
+On the generated [trace-to-RTL task](docs/trace-rtl.md), 55 of 80 fresh comparisons against the baseline reversed direction between steps 24 and 144. Both nominations with a positive mean gain on the original test lost on the shift. All eight campaigns retained the baseline.
 
 ## Does earlier evidence help?
 

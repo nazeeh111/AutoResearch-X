@@ -143,6 +143,15 @@ def verify_gate(name):
         if approved:
             args = ["git", "apply", "--check", str(root / "patches" / (key + ".patch"))]
             subprocess.run(args, cwd=ROOT, check=True)
+    if name in ("rtl", "bytes"):
+        from checkpoints import check_index, jobs
+
+        header, groups = jobs(root, checked=True)
+        check_index(header, groups, read(EVIDENCE / "weights" / (name + ".json")))
+        if name == "rtl":
+            from rtl_check import check_table
+
+            check_table(root, EVIDENCE / "analysis/rtl-circuits.json", verify=True)
     proofs = EVIDENCE / "rechecks" / name
     for proof in sorted(proofs.glob("*/readback.json")):
         check(

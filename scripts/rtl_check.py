@@ -105,6 +105,51 @@ def decode(root, row):
     return traces, [bytes(t[-8:]).decode("ascii") for t in inputs.tolist()]
 
 
+def performance(root):
+    """Count exact circuits apart from token-level loss and deduplicate reference jobs."""
+    grouped = {}
+    totals = {}
+    for path in sorted((root / "traces").glob("r*.json")):
+        block, method = path.stem.split("-", 1)
+        for row in read(path)["rows"]:
+            if row["phase"] != "confirm" or "error" in row:
+                continue
+            details = row["details"]
+            n = details["circuits"]
+            correct_bits = round(details["truth_table_accuracy"] * 8 * n)
+            check(
+                0 <= details["exact"] <= n and 8 * details["exact"] <= correct_bits <= 8 * n,
+                "invalid circuit counts",
+            )
+            key = "baseline" if row["role"] == "baseline" else method
+            job = (key, block, row["split"], row["seed"])
+            result = (n, details["exact"], correct_bits, row["score"], row["checkpoint"])
+            check(grouped.setdefault(job, result) == result, "repeated baseline differs")
+    for (name, _, split, _), (n, exact, correct, score, _) in grouped.items():
+        item = totals.setdefault(name, {}).setdefault(
+            split, {"jobs": 0, "circuits": 0, "exact": 0, "bits": 0, "correct": 0, "loss": 0.0}
+        )
+        item["jobs"] += 1
+        item["circuits"] += n
+        item["exact"] += exact
+        item["bits"] += n * 8
+        item["correct"] += correct
+        item["loss"] += score
+    for settings in totals.values():
+        for item in settings.values():
+            item["loss"] /= item["jobs"]
+    return totals
+
+
+def check_table(root, path, verify=False):
+    stats = performance(root)
+    if verify or path.exists():
+        check(read(path) == stats, "functional performance differs")
+    else:
+        atomic(path, stats)
+    return stats
+
+
 def run(root, folder, arm, verify=False):
     from arx.audit import replay
 
@@ -172,5 +217,10 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--campaign", default="r000-arx")
     p.add_argument("--verify", action="store_true", help="compile saved circuits without PyTorch")
+    p.add_argument(
+        "--table", type=Path, help="also write or verify the circuit counts for all seeds"
+    )
     args = p.parse_args()
     run(args.study, args.output, args.campaign, args.verify)
+    if args.table:
+        check_table(args.study, args.table, args.verify)
