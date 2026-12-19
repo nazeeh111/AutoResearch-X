@@ -1,0 +1,16 @@
+--- a/examples/dispatch/priority.py
++++ b/examples/dispatch/priority.py
+@@ -1,9 +1,9 @@
+ """A shop dispatch rule. Higher priority runs first."""
+ 
+-AGING = 1.0  # minutes since arrival
+-DEADLINE = 0.0
+-RATE = 0.0
+-SIZE = 0.0
++AGING = 0.1  # minutes since arrival
++DEADLINE = 0.25
++RATE = 100.0
++SIZE = 1.0
+ 
+ 
+ def priority(age, duration, slack, importance):

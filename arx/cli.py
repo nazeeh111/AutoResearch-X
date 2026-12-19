@@ -98,6 +98,10 @@ def parser():
     show = commands.add_parser("explain", help="read the paired decision at a glance")
     show.add_argument("study", type=Path)
     show.add_argument("campaign")
+    diagnostic = commands.add_parser(
+        "advise", help="measure prior ordering skill on development pairs only"
+    )
+    diagnostic.add_argument("study", type=Path)
     return root
 
 
@@ -119,6 +123,10 @@ def execute(args):
         )
         and v
     }
+    if args.command == "advise":
+        from .diagnostics import advise
+
+        return advise(args.study)
     if args.command == "explain":
         from .terminal import explain
 

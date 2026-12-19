@@ -1,0 +1,59 @@
+# Reproduction and provenance
+
+## Offline replay
+
+Use a Git clone with Python 3.12 or newer on macOS or Linux. The default path requires the standard library and Git. It does not fetch dependencies.
+
+```sh
+./reproduce
+./reproduce evidence/dispatch --trace r000-arx
+python3 -m arx advise evidence/dispatch
+python3 -m arx analyze evidence/dispatch
+```
+
+The first command runs the analytic crossing-curve example, then reads a recorded positive case. The trace includes the original file's Git commit, the frozen choice, its patch, each comparison seed, the reset step, the longer horizon, score and any weight digest. Replay verifies the source version, chained logs, prescribed development decisions, reserve, exact pair assignments and the final rule. The full verifier treats the OpenEvolve archive draw and local language-model logits as *observations*. It regenerates the proposals and rankings conditional on those draws. A retraining run is a separate check.
+
+The recorded shop decision can also be checked from scratch with no third-party packages.
+
+```sh
+python3 -m arx recompute evidence/dispatch r000-arx --evaluator examples/dispatch/evaluate.py --out runs/shop-proof
+python3 -m arx patch evidence/dispatch r000-arx --repo . --out runs/shop.patch
+git apply --check runs/shop.patch
+```
+
+The positive decision is deliberately separate from attaining the absolute target. Every paired improvement clears the minimum gain. The harder stream still exceeds the time-late target.
+
+## Launch the pinned panels
+
+`./reproduce fresh NAME` runs the specified panel in a clean local clone of the recorded revision. Use a full Git clone and [uv](https://docs.astral.sh/uv/) for the CPython 3.12.13 environment. The command can fetch public code, datasets and dependencies. Use `--current-python` with a prepared environment to skip environment provisioning. Use `--prepare-only` to resolve inputs before computing, `--freeze-only` to stop at the cohort seal, or `--out DIRECTORY` to choose a new study. Repeating the original command checks the pinned state before any further work. A shallow history can require an upstream Git fetch. No paid service is used.
+
+| Name | Blocks | Proposal source | Output |
+| --- | ---: | --- | --- |
+| `dispatch` | 3 | Local Python agent | Literal changes to a Python scheduling rule |
+| `repair` | 2 | Common seeded actor | Accuracy of Repair Loop's lookup engine on generated requests |
+| `routing` | 3 | Common seeded actor | Valid closed tours on generated points |
+| `compression` | 3 | Common seeded actor | Lossless zlib size on fixed text |
+| `simulator` | 12 | Common seeded actor | Explicitly simulated learning curves |
+| `rtl` | 2 | Common seeded actor | Trained trace-to-lookup-table decoder |
+| `bytes` | 6 | Local Qwen3-0.6B Q4_K_M | Trained byte decoder |
+
+The dispatch panel uses a custom direct proposer and one adaptive policy. The RTL panel compares four policies. All other panels compare seven. The first byte panel uses commit `767fe60d1e0c8d61f4ae3dd8ea2000b0b8d1750c`. The other panels use `c631955a85c5a366529c1d77f744c8074bf94fd4`. Exact source records and the SHA-256 of the text are checked. Calibration, search and confirmation each use deterministic seeds. Timing, floating-point reductions, letter logits and unordered archive draws may vary by host. Use recorded replay for exact historic decisions.
+
+For the byte panel, the bootstrap needs curl, CMake and a C++17 compiler. It downloads a 523 MB [verified Qwen model blob](https://ollama.com/library/qwen3%3A0.6b-q4_K_M/blobs/7f4030143c1c) and builds the CPU ranker from pinned llama.cpp sources when absent. Existing reviewed binaries and weights can be specified by `ARX_RANKER` and `ARX_GGUF`. The byte panel is substantial. Inspect the limits first. The Python requirement pins describe the measured macOS environment. A Linux PyTorch installation may require additional platform packages.
+
+```sh
+python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6
+./reproduce fresh bytes --prepare-only
+./reproduce fresh bytes
+```
+
+## Additional checks
+
+- [Decision interventions](decision-study.md) change one move in a simulation and compare the remaining trajectories after it.
+- [Cross-corpus transfer](transfer.md) changes the model size, text and training horizon simultaneously.
+- [Protocol](protocol.md) defines exposure, measurement, costs, uncertainty and the primary rule.
+- [Connections](adapters.md) covers the research certificate, live file feed, prior inputs and operator interfaces.
+
+## Upstream eligibility
+
+`python3 scripts/upstream.py --out runs/eligibility.json` verifies the exact pinned upstream files and reports hardware availability. On macOS the offline test also tries the frozen CUDA environment. [The recorded check](../evidence/karpathy.json) failed before training. It contributes no quality observation. To run the unmodified baseline on compatible NVIDIA hardware, first follow [upstream data preparation](https://github.com/karpathy/autoresearch/tree/228791fb499afffb54b46200aca536f79142f117) on that machine. Use the launcher with `--run` and a new output path for one bounded measurement. The upstream environment, kernels, training data and a separate agent session for its open-ended loop are outside the CPU panel.

@@ -1,0 +1,10 @@
+--- a/examples/routing/recipe.json
++++ b/examples/routing/recipe.json
+@@ -1,5 +1,5 @@
+ {
+   "depot": 0.0,
+-  "future": 0.0,
+-  "passes": 0
++  "future": -0.5,
++  "passes": 2
+ }

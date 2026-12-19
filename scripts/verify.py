@@ -1,0 +1,147 @@
+"""Independent file inventory and outcome checks for the public release."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+
+from panel import PANELS
+from results import STUDIES, generate
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from arx.audit import replay  # noqa: E402
+from arx.common import check, digest, read  # noqa: E402
+from arx.diagnostics import advise  # noqa: E402
+
+EVIDENCE = ROOT / "evidence"
+
+
+def manifest(root):
+    entries = []
+    for f in sorted(root.rglob("*")):
+        relative = f.relative_to(root)
+        check(not f.is_symlink(), "symlink in evidence")
+        if f.is_dir() or f.name == "SHA256SUMS" or f.name == "README.md":
+            continue
+        check(
+            f.suffix in (".json", ".csv", ".patch", ".safetensors", ".v", ".txt", ".md")
+            and not any(p.startswith(".") or p in ("private", "work") for p in relative.parts),
+            "unexpected release file " + str(relative),
+        )
+        with f.open("rb") as fp:
+            entries.append(
+                hashlib.file_digest(fp, "sha256").hexdigest() + "  " + str(relative) + "\n"
+            )
+    return "".join(entries)
+
+
+def check_manifest(root):
+    contents = manifest(root)
+    check(contents == (root / "SHA256SUMS").read_text(), "file list or hash changed")
+    print(f"Verified {len(contents.splitlines())} public files", flush=True)
+
+
+def verify_gate(name):
+    """Recompute the strict all-pairs comparison without the engine's aggregation code."""
+    root = EVIDENCE / name
+    h = read(root / "study.json")
+    plan = h["plan"]
+    ref, example, seed, blocks, policies = PANELS[name]
+    check(
+        h["base"]["commit"] == ref and seed == h["seed"] and h["repeats"] == blocks,
+        "unexpected study registration",
+    )
+    check(plan == read(ROOT / "examples" / example / "plan.json"), "different plan at checkout")
+    check(
+        (ROOT / plan["scope"]["file"]).read_bytes() == h["base"]["raw"].encode(),
+        "different input at checkout",
+    )
+    if policies != ["all"]:
+        check(policies == h["policies"], "different policies")
+    else:
+        check(len(h["policies"]) == 7, "incomplete policy panel")
+    check(read(EVIDENCE / "advice.json")[name] == advise(root), "different bank diagnostic")
+    outcomes = read(root / "decisions.json")
+    frozen = read(root / "freeze.json")
+    check(len(outcomes) == blocks * len(h["policies"]), "missing treatment")
+    n = plan["protocol"]["seeds"]
+    long = plan["protocol"]["long"] * plan["protocol"]["quantum"]
+    sign = 1 if plan["objective"]["direction"] == "min" else -1
+    for key, decision in outcomes.items():
+        rows = read(root / "traces" / (key + ".json"))["rows"]
+        seal = frozen["campaigns"][key]
+        if "settings" not in decision:
+            check(
+                decision["verdict"] == "retain"
+                and (
+                    any("error" in row for row in rows) or seal["reason"] == "calibration failure"
+                ),
+                "unexplained missing evidence",
+            )
+            continue
+        tests = rows[seal["count"] :]
+        check(
+            len(tests) == 4 * n
+            and all(
+                t["start"] == 0 and t["end"] == long and t["seal"] == digest(frozen) for t in tests
+            ),
+            "long confirmation binding",
+        )
+        differences = []
+        for split in ("final", "transfer"):
+            for i in range(n):
+                pair = [
+                    next(r for r in tests if r["id"] == f"{split}-{i:02d}-{role}")
+                    for role in ("baseline", "candidate")
+                ]
+                check(
+                    pair[0]["recipe"] == h["base"]["recipe"]
+                    and pair[1]["recipe"] == seal["recipe"],
+                    "wrong weights or recipe",
+                )
+                check(pair[0]["seed"] == pair[1]["seed"], "unpaired")
+                differences.append(sign * (pair[0]["score"] - pair[1]["score"]))
+        approved = min(differences) > plan["objective"]["margin"]
+        check(approved == (decision["verdict"] == "promote"), "gate discrepancy")
+        if approved:
+            args = ["git", "apply", "--check", str(root / "patches" / (key + ".patch"))]
+            subprocess.run(args, cwd=ROOT, check=True)
+    print(f"{name}   {len(outcomes)} independent gate checks", flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--study", choices=STUDIES, action="append", help="verify selected panel only")
+    p.add_argument(
+        "--tables", action="store_true", help="rebuild and compare every numerical table"
+    )
+    p.add_argument("--diagnostics", action="store_true", help="regenerate simulated interventions")
+    p.add_argument("--inventory", action="store_true", help="only check the public file inventory")
+    args = p.parse_args()
+    if not args.study or args.inventory:
+        check_manifest(EVIDENCE)
+    if args.inventory:
+        return
+    for name in args.study or STUDIES:
+        if args.tables:
+            generate(EVIDENCE, name, verify=True)
+        else:
+            replay(EVIDENCE / name)
+        verify_gate(name)
+    if args.diagnostics:
+        from interventions import experiment
+
+        experiment(EVIDENCE / "interventions", blocks=64, seed=177044, verify=True)
+    if not args.study:
+        from transfer import run
+
+        run(EVIDENCE / "bytes", EVIDENCE / "novel", verify=True)
+    print("Ledger verification complete. Use recompute to train anew.")
+
+
+if __name__ == "__main__":
+    main()

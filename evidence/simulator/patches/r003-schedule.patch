@@ -1,0 +1,10 @@
+--- a/examples/simulator/recipe.json
++++ b/examples/simulator/recipe.json
+@@ -1,5 +1,5 @@
+ {
+-  "mix": 0.0,
++  "mix": 1.0,
+   "speed": 1.0,
+-  "stability": 1.0
++  "stability": 2.0
+ }

@@ -1,7 +1,8 @@
 "use strict";
 (() => {
   const byId = id => document.getElementById(id);
-  const saved = byId("record");
+  const browserView = typeof document !== "undefined";
+  const saved = browserView ? byId("record") : null;
   const names = {arx:"AutoResearch-X", fixed:"Fixed allocation", memory:"Memory only", schedule:"Scheduler only", greedy:"Greedy control", tpe:"Tuned Parzen search", openevolve:"OpenEvolve archive"};
   const escapeHTML = val => String(val ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt = (n,d=4) => Number.isFinite(n) ? n.toFixed(d) : "—";
@@ -12,18 +13,22 @@
   const arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11m-5-5 5 5-5 5" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const cap = s => !s ? "—" : s[0].toUpperCase()+s.slice(1);
   const link = (action, id, text) => `<button class="inline" data-${action}="${escapeHTML(id)}">${escapeHTML(text)}</button>`;
-  const url = new URL(location.href);
+  const url = new URL(browserView ? location.href : "https://example.invalid/");
   const views = ["decision","methods","ledger"];
   let view = views.includes(url.searchParams.get("view")) ? url.searchParams.get("view") : "decision";
   let key = url.searchParams.get("run"), selected = url.searchParams.get("trial"), etag;
   let setting = url.searchParams.get("setting")==="transfer" ? "transfer" : "final";
   let data, plan, current, trials, pairs, focus, report, prior, mode, unit;
   let chartMode = "auto", pending = false;
+  let follow = !key;
   const gain = (a,b) => (plan.objective.direction==="min"?1:-1)*(a-b);
   function selectRun() {
     plan = data.plan;
     const available = data.campaigns.filter(c => c.rows.length);
-    current = data.campaigns.find(c=>c.name===key) ||
+    const running = available.filter(c=>!c.decision && !c.rows.some(r=>r.error_type));
+    const expected = plan.budget.search+2+(data.freeze?4*plan.protocol.seeds:0);
+    const latest = running.find(c=>c.rows.length<expected) || running.at(-1);
+    current = (browserView && follow ? latest : null) || data.campaigns.find(c=>c.name===key) ||
               available.find(c=>c.policy==="arx" && c.decision?.verdict==="promote") ||
               available.find(c=>c.policy==="arx") || available.at(-1) || data.campaigns[0];
     key = current.name;
@@ -36,7 +41,7 @@
       current.rows.some(r=>r.phase==="confirm") ? "Confirming" : current.seal ? "Frozen" :
       trials.length ? "Searching" : data.history.length<plan.protocol.history*2 ? "Calibrating" : "Queued";
     unit = ({"nanochat":"steps","trace-rtl":"steps","routing":"tours","compression":"chunks","simulator":"steps"})[plan.evaluator] || "units";
-    document.title = `${plan.name} · ${current.name} · AutoResearch-X`;
+    if(browserView) document.title = `${plan.name} · ${current.name} · AutoResearch-X`;
   }
   function pairList(c,split) {
     const rows = c.rows.filter(r=>r.split===split && Number.isFinite(r.score));
@@ -49,7 +54,7 @@
     const policies = Object.keys(names).filter(v=>data.campaigns.some(c=>c.policy===v));
     const meta = [plan.evaluator==="simulator"?"Simulation":plan.evaluator==="trace-rtl"?"Generated RTL":"",plan.hardware.device.toUpperCase(),data.model,plan.objective.direction==="min"?"Lower is better":"Higher is better"].filter(Boolean).join(" · ");
     return `<div class="controls"><div><h1>${escapeHTML(plan.name)}</h1><div class="minor">${escapeHTML(meta)}</div></div>
-      <div class="pickers">${view==="methods"?"":picker("Method","method",policies.map(v=>[v,names[v]]),current.policy)}
+      <div class="pickers">${!data.verified && (!saved || saved.dataset.watch)?`<button data-follow="active" class="codebtn" aria-pressed="${follow}">${follow?"Following active run":"Follow active run"}</button>`:""}${view==="methods"?"":picker("Method","method",policies.map(v=>[v,names[v]]),current.policy)}
       ${picker("Block","block",Array.from({length:data.repeats},(_,i)=>[i,`${i+1} of ${data.repeats}`]),current.block)}</div></div>`;
   }
   const stat = (name,value,hint,cl="") => `<div class="stat"><span>${name}</span><strong class="${cl}">${value}</strong><small>${hint}</small></div>`;
@@ -89,7 +94,7 @@
 
   function chartPanel(){
     const hasCurve = pairs.length && pairs[0][0].curve.length>1;
-    const choice = (k,t) => `<button data-plot="${k}" aria-pressed="${chartMode===k || (chartMode==="auto" && (k==="search"?!pairs.length:k===setting))}">${t}</button>`;
+    const choice = (k,t) => `<button ${k!=="search"&&!current.seal?'disabled title="Available after the study freeze"':""} data-plot="${k}" aria-pressed="${chartMode===k || (chartMode==="auto" && (k==="search"?!pairs.length:k===setting))}">${t}</button>`;
     const isPost = chartMode!=="search" && (pairs.length || current.seal);
     const title = isPost ? (hasCurve?"Learning curves":"Held-out pairs") : "Development scores";
     const desc = isPost ? (hasCurve?"Mean development loss during fresh confirmation runs":"One baseline and candidate per seed") :
@@ -101,9 +106,7 @@
       <small>${isPost?`${pairs.length} of ${plan.protocol.seeds} pairs`:"Select a point for its diff"}</small></div></section>`;
   }
 
-  function draw() {
-    const el = byId("plot");
-    if(!el) return;
+  function plotMarkup(availableWidth) {
     const post = chartMode!=="search" && (pairs.length || current.seal);
     const curves = post && pairs.length && pairs[0][0].curve.length>1;
     let series=[], labels=[];
@@ -123,10 +126,9 @@
                 complete.map(r=>({val:r.score,id:r.id,ext:r.action==="extend"}))];
     }
     if(!labels.length) {
-      el.innerHTML = `<div class="empty">${post?"No completed pairs in this setting":data.history.length < plan.protocol.history*2?`Calibrating from development records · ${data.history.length} of ${2*plan.protocol.history}`:"Waiting for the first scored baseline"}</div>`;
-      return;
+      return `<div class="empty">${post?"No completed pairs in this setting":data.history.length < plan.protocol.history*2?`Calibrating from development records · ${data.history.length} of ${2*plan.protocol.history}`:"Waiting for the first scored baseline"}</div>`;
     }
-    const width=Math.max(250,el.clientWidth),height=width<480?216:268;
+    const width=Math.max(250,availableWidth),height=width<480?216:268;
     const l=width<380?46:58,r=width-18,t=20,b=height-34;
     const vals=series.flat().map(p=>p.val);
     const min=Math.min(...vals),max=Math.max(...vals),gap=Math.max(max-min,Math.abs(max)*.0001,.00001);
@@ -169,7 +171,11 @@
       });
     }
     svg.push("</svg>");
-    el.innerHTML=svg.join("");
+    return svg.join("");
+  }
+  function draw(){
+    const el=byId("plot");
+    if(el) el.innerHTML=plotMarkup(el.clientWidth);
   }
 
 
@@ -259,6 +265,22 @@
       <td>${r.parent?link("trial",r.parent,r.parent):"—"}</td><td class="monospace">${r.seed??"—"}</td><td>${r.end??"—"}</td>
       <td>${fmt(r.score)}</td><td>${seconds(r.cost.wall_s)}</td><td>${r.stopped?.length||"—"}</td></tr>`).join("")}</tbody></table></div></section>`;
   }
+  if(!browserView){
+    // Pure projections for offline markup and record-contract tests. No browser or server.
+    module.exports=function project(snapshot,options={}){
+      data=snapshot;
+      key=options.run;
+      selected=options.trial;
+      view=options.view||"decision";
+      setting=options.setting||"final";
+      chartMode=options.plot||"auto";
+      selectRun();
+      return {key,mode,controls:controls(),band:band(),chart:chartPanel(),costs:costPanel(),
+              plot:plotMarkup(options.width||640),details:details(),pairs:pairsTable(),
+              methods:methods(),ledger:ledger()};
+    };
+    return;
+  }
   function render(updateUrl=true) {
     const opened=Array.from(document.querySelectorAll("details[open] summary"),s=>s.textContent);
     const active=document.activeElement?.id;
@@ -284,18 +306,20 @@
   }
   function inspect(id){
     selected=id;
+    follow=false;
     view="decision";
     render();
     const e=byId("evidence");
     if(e && (e.getBoundingClientRect().top>innerHeight-160 || e.getBoundingClientRect().top<0)) e.scrollIntoView({block:"start"});
   }
   document.addEventListener("click",e=>{
-    const el=e.target.closest("[data-view],[data-run],[data-trial],[data-plot],[data-setting]");
+    const el=e.target.closest("[data-view],[data-run],[data-trial],[data-plot],[data-setting],[data-follow]");
     if(!el||!data) return;
     const d=el.dataset;
+    if(d.follow){ follow=!follow;selected=null; }
     if(d.trial){ inspect(d.trial);return; }
     if(d.view) view=d.view;
-    if(d.run){ key=d.run;view="decision";selected=null;chartMode="auto"; }
+    if(d.run){ follow=false;key=d.run;view="decision";selected=null;chartMode="auto"; }
     if(d.plot){chartMode=d.plot;if(chartMode!=="search") setting=chartMode;}
     if(d.setting){setting=d.setting;chartMode=setting;}
     render();
@@ -313,6 +337,7 @@
   document.addEventListener("change",e=>{
     if(e.target.id==="trial"){inspect(e.target.value);return;}
     if(!["block","method"].includes(e.target.id)) return;
+    follow=false;
     key=data.campaigns.find(c=>c.block===Number(byId("block").value) && c.policy===(byId("method")?.value||current.policy))?.name;
     selected=null; chartMode="auto";render();
   });

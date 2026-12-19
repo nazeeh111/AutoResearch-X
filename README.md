@@ -75,3 +75,12 @@ python3 -m arx analyze runs/routes
 Open [the local dashboard](http://127.0.0.1:8739/) while a study is running. If the host cannot listen on a socket, use `python3 -m arx watch runs/routes --out runs/view` and open the resulting `index.html` alongside `updates.js`. The file feed updates only from committed receipts. An exported HTML file is self-contained.
 
 [Protocol and study design](docs/protocol.md) · [Python source edits, custom agents, prior runs and SSH](docs/adapters.md) · [X Factor and Repair Loop](docs/adapters.md#x-factor-and-repair-loop)
+
+## Inspect the evidence
+
+Read the [experiment records](evidence/README.md) and [pinned reproduction guide](docs/reproduction.md). A compact example traces a confirmed Python edit from four simulated batches to 24 on each of two settings, with five paired seeds per setting.
+
+```sh
+python3 -m arx explain evidence/dispatch r000-arx
+./reproduce evidence/dispatch --trace r000-arx
+```

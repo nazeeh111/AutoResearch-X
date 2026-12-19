@@ -3,8 +3,16 @@ set -eu
 cd "$(dirname "$0")"
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
-if [ "$#" -gt 0 ]; then
-    exec "$python" -B -m arx replay "$@"
-fi
-"$python" -B -m arx run examples/simulator/plan.json --out runs/demo --seed 17
-"$python" -B -m arx replay runs/demo --trace r000-arx
+case "${1:-demo}" in
+  fresh) shift; exec "$python" -B scripts/panel.py "$@" ;;
+  demo)
+    "$python" -B -m arx run examples/simulator/plan.json --out runs/demo --seed 17 >/dev/null
+    "$python" -B -m arx explain runs/demo r000-arx
+    if test -f evidence/dispatch/decisions.json; then
+      printf '\n'
+      "$python" -B -m arx explain evidence/dispatch r000-arx
+    fi
+    ;;
+  check) shift; exec "$python" -B scripts/verify.py "$@" ;;
+  *) exec "$python" -B -m arx replay "$@" ;;
+esac

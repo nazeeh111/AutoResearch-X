@@ -67,3 +67,9 @@ python3 -m arx run examples/repair/plan.json --evaluator examples/repair/evaluat
 ```
 
 The research certificate checks the verdict given the supplied pairs. A separate cold run checks the measurements themselves. Generic OTLP spans are deliberately unbound. They support diagnostics and confer no deployment rights. The [reverse adapter](../examples/repair/evaluate.py) calls Repair Loop's actual application on generated departure queries, shifting stale listings and page depth. It never calls a production lookup. Neither bridge sends anything to a service.
+
+## Check a prior before spending another round
+
+`python3 -m arx advise STUDY` reads only the original plan and calibration trace. The screen groups identical recipes, then holds out two recipes at a time. It predicts their order at the second horizon from other recipes and compares three readings, the observed short ordering, retrieval alone, and retrieval with the short residual. Predicted ties receive half credit and target ties are skipped.
+
+The screen suggests recall only when at least eight distinct recipes and fifteen informative pairs are available and both advantages remain positive after dropping each recipe's comparisons from the tally. Retrieval must beat chance and residual correction must beat the short ordering. The screen uses up to 32 distinct recipes. This heuristic was added after the simulation pilot and never altered the registered runs. Overlapping comparisons are dependent. A favorable result at two intervals gives no assurance at a longer horizon or in a new setting.
