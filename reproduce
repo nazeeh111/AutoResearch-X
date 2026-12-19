@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export PYTHONHASHSEED=0
+python=${PYTHON:-python3}
+if [ "$#" -gt 0 ]; then
+    exec "$python" -B -m arx replay "$@"
+fi
+"$python" -B -m arx run examples/simulator/plan.json --out runs/demo --seed 17
+"$python" -B -m arx replay runs/demo --trace r000-arx

@@ -1,0 +1,66 @@
+{
+  "name": "Byte decoder",
+  "evaluator": "nanochat",
+  "scope": {
+    "file": "examples/nanochat/recipe.json",
+    "fields": {
+      "lr": [
+        0.0015,
+        0.003,
+        0.006,
+        0.009,
+        0.015,
+        0.025
+      ],
+      "warmup": [
+        0,
+        4,
+        8,
+        16
+      ],
+      "activation": [
+        "silu",
+        "relu2"
+      ],
+      "anneal": [
+        0.0,
+        0.6,
+        0.95
+      ],
+      "decay": [
+        0.0,
+        0.01,
+        0.1
+      ],
+      "beta2": [
+        0.9,
+        0.95,
+        0.99
+      ]
+    }
+  },
+  "objective": {
+    "metric": "bits per byte",
+    "direction": "min",
+    "target": 3.5,
+    "margin": 0.003
+  },
+  "hardware": {
+    "device": "cpu",
+    "threads": 1
+  },
+  "protocol": {
+    "quantum": 32,
+    "long": 6,
+    "seeds": 5,
+    "history": 12
+  },
+  "budget": {
+    "search": 12,
+    "seconds": 3600,
+    "reserve_seconds": 2400,
+    "hourly_usd": 0,
+    "proposal_usd": 0,
+    "max_usd": 0
+  }
+}

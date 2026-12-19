@@ -1,0 +1,58 @@
+{
+  "name": "Text compression",
+  "evaluator": "compression",
+  "scope": {
+    "file": "examples/compression/recipe.json",
+    "fields": {
+      "level": [
+        1,
+        3,
+        6,
+        9
+      ],
+      "memory": [
+        2,
+        5,
+        7,
+        9
+      ],
+      "strategy": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "window": [
+        9,
+        10,
+        12,
+        15
+      ]
+    }
+  },
+  "objective": {
+    "metric": "compressed fraction",
+    "direction": "min",
+    "target": 0.55,
+    "margin": 1e-05
+  },
+  "hardware": {
+    "device": "cpu",
+    "threads": 1
+  },
+  "protocol": {
+    "quantum": 16,
+    "long": 6,
+    "seeds": 5,
+    "history": 10
+  },
+  "budget": {
+    "search": 12,
+    "seconds": 300,
+    "reserve_seconds": 120,
+    "hourly_usd": 0,
+    "proposal_usd": 0,
+    "max_usd": 0
+  }
+}
