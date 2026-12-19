@@ -52,7 +52,11 @@ def verify_gate(name):
     root = EVIDENCE / name
     h = read(root / "study.json")
     plan = h["plan"]
-    ref, example, seed, blocks, policies = PANELS[name]
+    if name == "followup":
+        ref, example, _, _, policies = PANELS["bytes"]
+        seed, blocks = 41322, 1
+    else:
+        ref, example, seed, blocks, policies = PANELS[name]
     check(
         h["base"]["commit"] == ref and seed == h["seed"] and h["repeats"] == blocks,
         "unexpected study registration",
@@ -71,6 +75,7 @@ def verify_gate(name):
         from prefixes import record
 
         record(root)
+    if name in ("bytes", "followup"):
         expected.update(weights=QWEN, ranker=h["runtime"]["ranker"])
         check(len(expected["ranker"]) == 64, "unidentified ranker")
     check(h["runtime"] == expected, "agent or evaluator drift")
@@ -143,7 +148,7 @@ def verify_gate(name):
         if approved:
             args = ["git", "apply", "--check", str(root / "patches" / (key + ".patch"))]
             subprocess.run(args, cwd=ROOT, check=True)
-    if name in ("rtl", "bytes"):
+    if name in ("rtl", "bytes", "followup"):
         from checkpoints import check_index, jobs
 
         header, groups = jobs(root, checked=True)
@@ -205,7 +210,12 @@ def verify_gate(name):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--study", choices=STUDIES, action="append", help="verify selected panel only")
+    p.add_argument(
+        "--study",
+        choices=(*STUDIES, "followup"),
+        action="append",
+        help="verify selected panel only",
+    )
     p.add_argument(
         "--tables", action="store_true", help="rebuild and compare every numerical table"
     )
@@ -216,7 +226,7 @@ def main():
         check_manifest(EVIDENCE)
     if args.inventory:
         return
-    for name in args.study or STUDIES:
+    for name in args.study or (*STUDIES, "followup"):
         if args.tables:
             generate(EVIDENCE, name, verify=True)
         else:
@@ -229,9 +239,20 @@ def main():
         verify_archive()
         experiment(EVIDENCE / "interventions", blocks=64, seed=177044, verify=True)
     if not args.study:
+        from holdout import inspect
         from transfer import run
 
+        inspect(EVIDENCE, checked=True)
         run(EVIDENCE / "bytes", EVIDENCE / "novel", verify=True)
+        if args.tables:
+            from horizons import run as forecast
+            from summary import generate as publish_tables
+
+            from paper import render
+
+            forecast(EVIDENCE / "bytes", EVIDENCE / "horizons", verify=True)
+            publish_tables(verify=True)
+            render(verify=True)
     print("Ledger verification complete. Use recompute to train anew.")
 
 

@@ -60,6 +60,15 @@ def interval(values):
     return {"n": n, "mean": mean, "lo": quantile(0.025), "hi": quantile(0.975)}
 
 
+def recovery_overhead(rows):
+    """Upper envelope of time without observations on recovered jobs.
+
+    Include the full overhead on a restarted job. This can include real IPC
+    and setup as well as an unobserved interval. Leave booked charges intact.
+    """
+    return math.fsum(r["cost"]["overhead_s"] for r in rows if r["cost"]["attempts"] > 1)
+
+
 def spend(rows):
     result = {k: math.fsum(row["cost"][k] for row in rows) for k in COSTS}
     result["model_tokens"] = sum(r.get("agent", {}).get("tokens", 0) for r in rows)
@@ -115,11 +124,13 @@ def analyze(directory):
     fixed["wall_s"] += tuning
     fixed["memory_s"] += tuning
     rows, curves = [], []
+    recovery = {} if header.get("reuse") else {"history": recovery_overhead(prior.rows)}
     for name, block, policy in campaign_names(header):
         trace = Ledger(root, name, origin)
         seal, decision = seals[name], reports[name]
         search, post = trace.rows[: seal["count"]], trace.rows[seal["count"] :]
         totals = spend(trace.rows)
+        recovery[name] = recovery_overhead(trace.rows)
         for key, value in fixed.items():
             if key.startswith("peak_"):
                 totals[key] = max(totals[key], value)
@@ -226,12 +237,23 @@ def analyze(directory):
     pairs = [r["reversals"] for r in complete]
     total = sum(r["active_s"] for r in rows) + fixed["wall_s"]
     check(math.isfinite(total), "time")
+    gap = math.fsum(recovery.values())
+    charged = total - prior.spent if header.get("reuse") else total
     return {
         "campaigns": rows,
         "methods": by_method,
         "effects": effects,
         "calibration": fixed,
-        "observed_active_s": total - prior.spent if header.get("reuse") else total,
+        "observed_active_s": charged - gap,
+        **(
+            {
+                "recovered_job_overhead_s": gap,
+                "recovered_charges": {k: v for k, v in recovery.items() if v},
+                "charged_with_recovery_s": charged,
+            }
+            if gap
+            else {}
+        ),
         "including_prior_s": total,
         "prior_sunk_s": prior.spent if header.get("reuse") else 0.0,
         "tuning_s": tuning,

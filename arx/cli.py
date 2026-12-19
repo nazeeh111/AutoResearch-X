@@ -156,6 +156,14 @@ def parser():
     inspect.add_argument("--repo", default=".")
     inspect.add_argument("--policies", nargs="+", choices=(*POLICIES, "all"), default=["arx"])
     inspect.add_argument("--repeats", type=int, default=1)
+    status = commands.add_parser(
+        "status", help="inspect committed jobs in a live or finished study"
+    )
+    status.add_argument("study", type=Path)
+    status.add_argument("campaign", nargs="?")
+    status.add_argument("--job", help="select one job in the campaign, default latest receipt")
+    status.add_argument("--follow", action="store_true", help="refresh on changes until verified")
+    status.add_argument("--interval", type=int, default=5, help="refresh interval in seconds")
     show = commands.add_parser("explain", help="read the paired decision at a glance")
     show.add_argument("study", type=Path)
     show.add_argument("campaign")
@@ -207,6 +215,10 @@ def execute(args):
         from .diagnostics import advise
 
         return advise(args.study)
+    if args.command == "status":
+        from .progress import console
+
+        return console(args)
     if args.command == "explain":
         from .terminal import explain
 

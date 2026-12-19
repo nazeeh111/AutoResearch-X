@@ -1,0 +1,400 @@
+"""Typeset numerical results directly from public, machine-readable records."""
+
+from __future__ import annotations
+
+import argparse
+import math
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from arx.common import check, read  # noqa: E402
+
+E = ROOT / "evidence"
+PAPER = ROOT / "paper"
+METHOD = {
+    "greedy": "Greedy",
+    "tpe": "Parzen",
+    "openevolve": "Archive",
+    "fixed": "Fixed",
+    "memory": "Recall",
+    "schedule": "Schedule",
+    "arx": "Joint",
+}
+OTHER = {
+    "dispatch": "Dispatch",
+    "repair": "Lookup",
+    "routing": "Routing",
+    "packing": "Packing",
+    "compression": "Compression",
+    "simulator": "Simulation",
+}
+ORDER = {
+    "prior": "Prior alone",
+    "short": "Short",
+    "corrected": "Prior with residual",
+    "replicate": "Replicate",
+    "extend": "Extend",
+    "long": "Long reference",
+}
+ACTIONS = {
+    "explore": "Explore",
+    "branch": "Branch",
+    "extend": "Extend",
+    "replicate": "Replicate",
+    "all": "All positions",
+    "stop": "Stop vs. preserve",
+    "vs_permuted": "Recall vs. permuted",
+}
+DASH = r"\textemdash"
+
+
+def fmt(value, n=4, signed=False):
+    if value is None:
+        return DASH
+    x = f"{value:+.{n}f}" if signed else f"{value:.{n}f}"
+    if float(x) == 0:
+        x = f"{0:.{n}f}"
+    return f"${x}$"
+
+
+def interval(result, d=4):
+    if not result or result["lo"] is None:
+        return DASH
+    return f"$[{result['lo']:.{d}f},{result['hi']:.{d}f}]$"
+
+
+def row(*fields):
+    return " & ".join(str(x) for x in fields) + r" \\"
+
+
+def cmd(name, body):
+    if isinstance(body, list):
+        body = "\n".join(body)
+    return r"\newcommand{\%s}{%%" % name + "\n" + body + "%\n}\n"
+
+
+def analysis(panel):
+    return read(E / "analysis" / (panel + ".json"))
+
+
+def primary(data):
+    tables = {k: [] for k in ("PrimaryRows", "CostRows", "DeadlineRows", "ContrastRows")}
+    for key, name in METHOD.items():
+        x = data["methods"][key] if data else None
+        if x:
+            tables["PrimaryRows"].append(
+                row(
+                    name,
+                    x["complete"],
+                    x["promotions"],
+                    x["hit_target"],
+                    fmt(x["quality"]["mean"]),
+                    fmt(x["raw_gain"]["mean"], signed=True),
+                    fmt(x["gain"]["mean"]),
+                    f"{x['harmful']} / {x['positive_source']}",
+                )
+            )
+            costs = x["cost"]
+            tables["CostRows"].append(
+                row(
+                    name,
+                    *(
+                        fmt(costs[k + "_s"], 2 if k == "memory" else 1)
+                        for k in (
+                            "training",
+                            "evaluation",
+                            "inference",
+                            "memory",
+                            "overhead",
+                            "wall",
+                        )
+                    ),
+                )
+            )
+            times = data["resources"]["by_method"][key]["common_deadlines"]
+            hits = fmt(x["target_time_if_hit"]["mean"], 1) + f" ({x['hit_target']}/6)"
+            tables["DeadlineRows"].append(
+                row(
+                    name,
+                    hits,
+                    *(fmt(times[k]["mean_deployed_gain"]) for k in ("25", "50", "75", "100")),
+                )
+            )
+        else:
+            for k, n in (("PrimaryRows", 7), ("CostRows", 6), ("DeadlineRows", 5)):
+                tables[k].append(row(name, *[DASH] * n))
+    for k in (
+        "arx-schedule",
+        "memory-fixed",
+        "arx-memory",
+        "schedule-fixed",
+        "arx-greedy",
+        "arx-tpe",
+        "arx-openevolve",
+    ):
+        a, b = k.split("-")
+        title = METHOD[a] + r" $-$ " + METHOD[b]
+        if data:
+            z = data["effects"][k]
+            gain = z["gain"]
+            tables["ContrastRows"].append(
+                row(
+                    title,
+                    gain["n"],
+                    fmt(gain["mean"], signed=True),
+                    interval(gain),
+                    f"{z['better']} / {z['worse']}",
+                    z["nominations_changed"],
+                )
+            )
+        else:
+            tables["ContrastRows"].append(row(title, *[DASH] * 5))
+    result = "".join(cmd(k, v) for k, v in tables.items())
+    if data:
+        for key, name in (("baseline_order", "BaselineReversals"), ("pair_order", "PairReversals")):
+            flips, n = data[key]["flips"], data[key]["pairs"]
+            value = f"{flips:,} reversals in {n:,} informative pairs"
+            if n:
+                value += rf" ({100 * flips / n:.1f}\%)"
+            result += cmd(name, value)
+        n = data["beneficial_source"]
+        value = (
+            (
+                f"Of {n} positive original nominations, {data['harmful_transfer']} "
+                "had a negative shifted gain."
+            )
+            if n
+            else "No original nomination had positive mean gain."
+        )
+        result += cmd("TransferCount", value)
+    else:
+        for name in ("BaselineReversals", "PairReversals", "TransferCount"):
+            result += cmd(name, "pending")
+    return result
+
+
+def scale(vals):
+    lo, hi = min(0, min(vals)), max(0, max(vals))
+    span = hi - lo or 0.1
+    radius = 10 ** math.floor(math.log10(span / 4))
+    step = next(radius * i for i in (1, 2, 2.5, 5, 10) if radius * i >= span / 4)
+    ticks = range(math.floor((lo - 0.04 * span) / step), math.ceil((hi + 0.04 * span) / step) + 1)
+    return [i * step for i in ticks]
+
+
+def scatter(data):
+    points = [
+        (r["final_gain"], r["transfer_gain"], r["verdict"] == "promote")
+        for r in data.get("campaigns", [])
+        if "final_gain" in r
+    ]
+    src = [r"\setlength{\unitlength}{1pt}\begin{picture}(436,164)"]
+
+    def put(x, y, what):
+        src.append(rf"\put({x:.2f},{y:.2f}){{{what}}}")
+
+    def label(x, y, text, anchor="c"):
+        put(x, y, r"\makebox(0,0)[" + anchor + r"]{\footnotesize " + text + "}")
+
+    if not points:
+        label(218, 82, "No completed observations")
+        return "\n".join(src + [r"\end{picture}"]) + "\n"
+    xs, ys = scale([p[0] for p in points]), scale([p[1] for p in points])
+
+    def px(v):
+        return 51 + 246 * (v - xs[0]) / (xs[-1] - xs[0])
+
+    def py(v):
+        return 33 + 122 * (v - ys[0]) / (ys[-1] - ys[0])
+
+    def rule(x, y, w, h, shade):
+        put(x, y, rf"{{\color[gray]{{{shade}}}\rule{{{w:.2f}pt}}{{{h:.2f}pt}}}}")
+
+    rule(px(0), 33, 297 - px(0), py(0) - 33, 0.93)
+    for v in xs:
+        rule(px(v), 33, 0.4, 122, 0.37 if not v else 0.82)
+        label(px(v), 23, f"${v:.2f}$")
+    for v in ys:
+        rule(51, py(v), 246, 0.4, 0.37 if not v else 0.82)
+        label(46, py(v), f"${v:.2f}$", "r")
+    for x, y, accepted in sorted(points, key=lambda p: p[2]):
+        put(px(x), py(y), r"{\color{ink}\circle*{4}}" if accepted else r"{\color{muted}\circle{5}}")
+    put(7, 94, r"\makebox(0,0){\rotatebox{90}{\footnotesize Shifted gain (bpb)}}")
+    label(174, 6, "Original gain (bpb)")
+    ok = sum(p[2] for p in points)
+    put(322, 120, r"{\color{ink}\circle*{4}}")
+    label(331, 120, f"Promote ({ok})", "l")
+    put(322, 102, r"{\color{muted}\circle{5}}")
+    label(331, 102, f"Retain ({len(points) - ok})", "l")
+    rule(318, 79, 8, 8, 0.90)
+    label(331, 83, "Harmful transfer", "l")
+    return "\n".join(src + [r"\end{picture}"]) + "\n"
+
+
+def sensitivity(preview):
+    common = analysis("complete-blocks") if not preview else None
+    extra = analysis("followup") if not preview else None
+    rows = []
+    for k, title in METHOD.items():
+        if preview:
+            rows.append(row(title, *[DASH] * 8))
+            continue
+        a, b = common["methods"][k], extra["methods"][k]
+        rows.append(
+            row(
+                title,
+                fmt(a["quality"]["mean"]),
+                fmt(a["gain"]["mean"]),
+                a["promotions"],
+                a["hit_target"],
+                fmt(b["quality"]["mean"]),
+                fmt(b["gain"]["mean"]),
+                b["promotions"] if b["complete"] else DASH,
+                b["hit_target"] if b["complete"] else DASH,
+            )
+        )
+    contrasts = []
+    for k, title in (
+        ("recall", "Retrieval"),
+        ("schedule", "Scheduling"),
+        ("interaction", "Interaction"),
+    ):
+        if preview:
+            contrasts.append(row(title, *[DASH] * 4))
+        else:
+            effects = common["effects"][k]
+            raw, gain = effects["raw_gain"], effects["gain"]
+            contrasts.append(
+                row(
+                    title,
+                    fmt(raw["mean"], 4, True),
+                    interval(raw),
+                    fmt(gain["mean"], 4, True),
+                    interval(gain),
+                )
+            )
+    return (
+        cmd("SensitivityRows", rows)
+        + cmd("FactorRows", contrasts)
+        + cmd("CompleteCount", len(common["blocks"]) if common else r"\cdot")
+    )
+
+
+def numbers(preview):
+    data = analysis("bytes") if not preview else {}
+    out = primary(data) + sensitivity(preview)
+    other = []
+    for key, name in OTHER.items():
+        d = (
+            analysis(key)["methods"]
+            if not preview or (E / "analysis" / (key + ".json")).exists()
+            else {}
+        )
+        other.append(
+            row(name, *(fmt(d[m]["quality"]["mean"], 3) if m in d else DASH for m in METHOD))
+        )
+    out += cmd("OtherRows", other)
+    a = read(E / "interventions/outcomes.json")["summary"]["by_action"]
+    rows = []
+    for k, title in ACTIONS.items():
+        if k in ("all", "stop"):
+            rows.append(r"\midrule")
+        rows.append(
+            row(
+                title,
+                *(
+                    a[k][v]
+                    for v in (
+                        "positions",
+                        "moves_changed",
+                        "nominations_changed",
+                        "deployed_better",
+                        "deployed_worse",
+                    )
+                ),
+            )
+        )
+    out += cmd("ActionRows", rows)
+    ci = a["all"]["raw_block_means"]
+    out += cmd(
+        "InterventionEffect",
+        fmt(ci["mean"], 5, True) + r" with a 95\% block interval " + interval(ci, 5),
+    )
+    rankings = read(E / "horizons/outcomes.json") if not preview else {}
+    sources = read(E / "novel/summary.json")["settings"] if not preview else {}
+    order = []
+    for (key, title), u in zip(ORDER.items(), ("0", "32", "32", "64", "64", "192"), strict=True):
+        order.append(
+            row(
+                title,
+                u,
+                *(
+                    fmt(rankings[split]["accuracy"][key]["mean"], 3) if rankings else DASH
+                    for split in ("final", "transfer")
+                ),
+            )
+        )
+    out += cmd("OrderingRows", order)
+    novel = []
+    for k, name in {"baseline": "Baseline", **METHOD}.items():
+        if k not in sources:
+            novel.append(row(name, *[DASH] * 4))
+        elif k == "baseline":
+            novel.append(row(name, fmt(sources[k]["mean"]), DASH, DASH, DASH))
+        else:
+            r = sources[k]
+            novel.append(
+                row(
+                    name,
+                    fmt(r["mean"]),
+                    fmt(r["mean_gain"], signed=True),
+                    fmt(min(r["gains"]), signed=True),
+                    "Yes" if r["pass"] else "No",
+                )
+            )
+    out += cmd("NovelRows", novel)
+    return {"measurements.tex": out, "scatter.tex": scatter(data)}
+
+
+def render(preview=None, verify=False):
+    dest = preview or PAPER
+    if preview:
+        dest.mkdir(parents=True, exist_ok=False)
+        for name in ("main.tex", "references.tex"):
+            shutil.copyfile(PAPER / name, dest / name)
+        names = (
+            "AbstractResult",
+            "PrimarySummary",
+            "PolicyResult",
+            "SensitivityResult",
+            "OrderingResult",
+            "WorkParity",
+            "CostResult",
+            "NovelResult",
+            "RtlResult",
+            "OtherResult",
+            "ColdResult",
+            "ConclusionText",
+        )
+        (dest / "interpretation.tex").write_text(
+            "".join(cmd(k, "Development layout only. Final evaluation is pending.") for k in names)
+        )
+    for name, content in numbers(bool(preview)).items():
+        if verify:
+            check((dest / name).read_text() == content, "report differs from evidence: " + name)
+        else:
+            (dest / name).write_text(content)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--preview", type=Path, help="typeset the layout with missing cells explicitly marked"
+    )
+    mode.add_argument("--verify", action="store_true")
+    a = parser.parse_args()
+    render(a.preview, a.verify)

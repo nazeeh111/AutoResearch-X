@@ -1,0 +1,130 @@
+"""Read-only, dependency-free progress on a local console, over SSH or in a log."""
+
+from __future__ import annotations
+
+import shlex
+import sys
+import time
+
+from .common import check, decode
+from .dashboard import Snapshot
+
+
+def printable(text):
+    # Never interpret an operator's hypothesis or Git context as terminal control.
+    return "".join(c if c.isprintable() else " " for c in str(text))
+
+
+def trial_lines(row, nomination):
+    cost = row["cost"]
+    lines = [
+        f"Trial {row['id']}    {row.get('action', row['phase'])}    "
+        f"parent {row.get('parent') or '-'}    seed {row.get('seed', '-')}",
+        f"  {cost['wall_s']:.2f}s charged    training {cost['training_s']:.2f}s    "
+        f"scoring {cost['evaluation_s']:.2f}s    inference {cost['inference_s']:.2f}s",
+        f"  selection {cost['memory_s']:.3f}s    overhead {cost['overhead_s']:.2f}s    "
+        f"{row['tokens']:,} proposal tokens    {row['samples']:,} training tokens",
+    ]
+    if row.get("error_type"):
+        lines.append("  Stopped    " + row["error_type"])
+    if row.get("score") is not None:
+        lines.append(f"  {row.get('split', 'dev')} score    {row['score']:.6f}")
+    if row.get("curve"):
+        lines.append("  Curve by step    " + "   ".join(f"{u} {v:.5f}" for u, v in row["curve"]))
+    if row.get("checkpoint"):
+        lines.append("  Checkpoint    " + row["checkpoint"])
+    # A held-out baseline job has no edit. Link only a candidate to the frozen diff.
+    change = nomination if row["phase"] == "confirm" and row["id"].endswith("-candidate") else row
+    if change and change.get("hypothesis"):
+        lines.extend(("", "Hypothesis " + change["id"], "  " + change["hypothesis"]))
+    if change and change.get("patch"):
+        lines.append("")
+        lines.extend(change["patch"].rstrip("\n").split("\n"))
+    return lines
+
+
+def present(data, campaign=None, job=None, *, study="STUDY"):
+    check(not job or campaign, "choose a campaign for --job")
+    plan = data["plan"]
+    arms = data["campaigns"]
+    sel = [r for r in arms if campaign is None or campaign == r["name"]]
+    check(sel, "unknown campaign")
+    prior = data["prior"]["wall_s"]
+    charged = prior + sum(r["cost"]["wall_s"] for r in arms)
+    search = plan["budget"]["search"] + 2
+    confirm = plan["protocol"]["seeds"] * 4
+    early = sum(t["phase"] == "search" for r in arms for t in r["rows"])
+    late = sum(t["phase"] == "confirm" for r in arms for t in r["rows"])
+    phase = "VERIFIED" if data["verified"] else "FROZEN" if data["freeze"] else "SEARCH"
+    lines = [
+        f"{plan['name']}    {phase}    {data['commit'][:12]}    {data['model']}",
+        f"Pilot {len(data['history'])} jobs    Search {early}/{len(arms) * search}    "
+        f"Confirmation {late}/{len(arms) * confirm}    {charged:.1f}s charged",
+        "Freeze " + (data["freeze"] or "pending"),
+        "",
+        f"{'Campaign':<20}  Search  Tests*  Choice   Seconds  Result",
+    ]
+    for r in sel:
+        dev = sum(t["phase"] == "search" for t in r["rows"])
+        long = len(r["rows"]) - dev
+        bad = any("error_type" in t for t in r["rows"])
+        if r["decision"]:
+            result = r["decision"]["verdict"].upper() + (" (failed)" if bad else "")
+        elif bad:
+            result = "stopped"
+        elif long:
+            result = "awaiting replay" if long == confirm else "confirming"
+        elif r["seal"]:
+            result = "frozen"
+        else:
+            result = "searching" if dev else "waiting"
+        lines.append(
+            f"{r['name']:<20}  {dev:>2}/{search:<3}  {long:>2}/{confirm:<3}  "
+            f"{r['candidate'] or '-':<6}  {r['cost']['wall_s']:>7.1f}  {result}"
+        )
+    lines.extend(
+        (
+            "",
+            f"* Counts are individual jobs, including failures. Ledger seconds include {prior:.1f}s of pilot work once in the total.",
+        )
+    )
+    if campaign:
+        arm = sel[0]
+        rows = {r["id"]: r for r in arm["rows"]}
+        check(not job or job in rows, "job not recorded for this campaign")
+        if rows:
+            row = rows[job] if job else arm["rows"][-1]
+            lines.append("")
+            lines.extend(trial_lines(row, rows.get(arm["candidate"])))
+        if arm["decision"]:
+            lines.append(
+                f"\nInspect the full paired decision with arx explain {shlex.quote(str(study))} {campaign}"
+            )
+    return "\n".join(printable(x) for line in lines for x in line.split("\n"))
+
+
+def updates(root, campaign=None, job=None, *, follow=False, interval=5):
+    """Yield committed changes only. A completed, independently replayed study ends the stream."""
+    check(1 <= interval <= 3600, "refresh interval must be 1 to 3600 seconds")
+    snapshot = Snapshot(root)
+    last = None
+    while True:
+        tag, raw, _ = snapshot.current()
+        if tag != last:
+            data = decode(raw)
+            yield present(data, campaign, job, study=root)
+            if data["verified"] or not follow:
+                return
+            last = tag
+        time.sleep(interval)
+
+
+def console(args):
+    redraw = args.follow and sys.stdout.isatty()
+    try:
+        for frame in updates(
+            args.study, args.campaign, args.job, follow=args.follow, interval=args.interval
+        ):
+            print(("\x1b[H\x1b[2J" if redraw else "") + frame, flush=True)
+    except KeyboardInterrupt:
+        pass

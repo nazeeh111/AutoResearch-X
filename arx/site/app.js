@@ -66,6 +66,7 @@
       ${picker("Block","block",Array.from({length:data.repeats},(_,i)=>[i,`${i+1} of ${data.repeats}`]),current.block)}</div></div>`;
   }
   const stat = (name,value,hint,cl="") => `<div class="stat"><span>${name}</span><strong class="${cl}">${value}</strong><small>${hint}</small></div>`;
+  const recovered = c=>c.rows.filter(r=>r.cost.attempts>1).reduce((s,r)=>s+r.cost.overhead_s,0);
   function band() {
     const obj = plan.objective, done = report?.settings;
     const n = ["final","transfer"].map(s=>pairList(current,s).length).reduce((a,b)=>a+b,0);
@@ -85,18 +86,21 @@
                  stat("Best short score",fmt(best),escapeHTML(obj.metric),gain(base,best)>0?"good":"");
     }
     const cost = current.cost.wall_s+prior;
-    return `<section class="band" aria-label="Run summary">${decision}${evidence}${stat("Active time",seconds(cost),report?.target_met?`Target ${fmt(obj.target)} met`:done?`Target ${fmt(obj.target)} missed`:`${seconds(plan.budget.reserve_seconds)} reserved for tests`)}</section>`;
+    return `<section class="band" aria-label="Run summary">${decision}${evidence}${stat(recovered(current)?"Ledger time":"Active time",seconds(cost),recovered(current)?"Includes a recovery interval":report?.target_met?`Target ${fmt(obj.target)} met`:done?`Target ${fmt(obj.target)} missed`:`${seconds(plan.budget.reserve_seconds)} reserved for tests`)}</section>`;
   }
   function costPanel(){
     const c=current.cost;
+    const gap=recovered(current);
     const buckets = [["Training",c.training_s,"#00776a"],["Evaluation",c.evaluation_s,"#57787b"],
       ["Proposal inference",c.inference_s,"#92a8aa"],["Selection & recall",c.memory_s,"#c89167"],
-      ["Worker overhead",c.overhead_s,"#b6bec0"],["Shared calibration",prior,"#d9ddde"]];
+      ["Worker overhead",Math.max(0,c.overhead_s-gap),"#b6bec0"],["Shared calibration",prior,"#d9ddde"]];
+    if(gap) buckets.push(["Recovered job overhead",gap,"#ac5537"]);
     const sum = c.wall_s+prior;
     const money = c.usd+data.prior.usd/data.repeats;
     return `<section class="panel cost"><div class="row"><h2>Time &amp; cost</h2><span class="hint">${money?escapeHTML(dollars(money)):"No external charge recorded"}</span></div>
       <div class="stack" aria-hidden="true">${buckets.filter(([,v])=>v>0).map(([k,v,color])=>`<span title="${k}" style="background:${color};flex:${v/sum}"></span>`).join("")}</div>
       ${buckets.map(([k,v,color])=>`<div class="money"><span class="label"><i style="background:${color}"></i>${k}</span><strong>${seconds(v)}</strong></div>`).join("")}
+      ${gap?'<p class="minor">The ledger includes an unobserved interval after interruption. Actual compute during that interval is unknown.</p>':""}
       <small>${count(c.calls)} proposals · ${count(c.model_tokens)} model tokens<br>${c.peak_worker_bytes?fmt(c.peak_worker_bytes/(1024*1024),1)+" MiB peak worker RSS":"No worker memory reading"}</small></section>`;
   }
 
@@ -222,7 +226,7 @@
     const history = data.history.filter(x=>f?.retrieved?.includes(x.id));
     const lead = f?.hypothesis || "No proposal recorded";
     const items = [
-      ["Score",fmt(r.score)], ["Active time",seconds(r.cost.wall_s)],
+      ["Score",fmt(r.score)], [r.cost.attempts>1?"Ledger time":"Active time",seconds(r.cost.wall_s)],
       ["Seed",r.seed], [cap(unit),r.end??"—"]
     ];
     const references = [["Git commit",data.commit],["Search digest",current.seal],["Study freeze",data.freeze],
@@ -304,9 +308,10 @@
     const get=c=>c.decision?.selected_mean;
     rows.sort((a,b)=>Number.isFinite(get(a))&&Number.isFinite(get(b))?gain(get(a),get(b)):a.policy.localeCompare(b.policy));
     const tt = plan.objective.target;
+    const anyRecovery=rows.some(c=>recovered(c)>0);
     return `<section class="panel"><div class="row"><h2>Methods · block ${current.block+1}</h2><span class="hint">Target ${fmt(tt)} ${escapeHTML(plan.objective.metric)}</span></div>
       <p class="minor">Select a method to see the decision. Gains refer to the nominated edit before the gate.</p>
-      <div class="table-wrap"><table><thead><tr><th>Method</th><th>Decision</th><th>Selected score</th><th>Original gain</th><th>Shifted gain</th><th>Proposals</th><th>Active time</th><th>Target</th></tr></thead><tbody>
+      <div class="table-wrap"><table><thead><tr><th>Method</th><th>Decision</th><th>Selected score</th><th>Original gain</th><th>Shifted gain</th><th>Proposals</th><th>${anyRecovery?"Ledger time":"Active time"}</th><th>Target</th></tr></thead><tbody>
       ${rows.map(c=>{
         const r=c.decision, a=r?.settings?.final?.mean_gain, b=r?.settings?.transfer?.mean_gain;
         return `<tr class="rowLink ${c.name===key?"selected":""}" data-run="${c.name}"><td>${link("run",c.name,names[c.policy])}</td>
@@ -317,7 +322,7 @@
           <td>${r?.settings?(r.target_met?"Met":"Missed"):"—"}</td></tr>`;
         }).join("")}</tbody></table></div>
       <div class="below"><p>Scores are averaged across both settings after the gate. A rejected edit contributes the baseline score.</p>
-      <p class="minor">Each method is charged ${seconds(prior)} for its share of prior experiments. Observed wall times can differ.</p></div></section>
+      <p class="minor">Each method is charged ${seconds(prior)} for its share of prior experiments. Observed wall times can differ.${anyRecovery?" Charges include an unobserved recovery interval.":""}</p></div></section>
       ${reservations()}
       <section class="panel more"><h2>What changed between methods?</h2><div class="table-wrap"><table>
       <thead><tr><th>Method</th><th>Prior trajectories</th><th>Adaptive allocation</th><th>Model tokens</th><th>Training tokens</th><th>Final pairs</th></tr></thead><tbody>
@@ -328,7 +333,7 @@
   function ledger(){
     return `<section class="panel"><div class="row"><h2>Run ledger · ${current.name}</h2><span class="hint">${current.rows.length} recorded jobs</span></div>
       <p class="minor">Select a job to trace its inputs, measured costs and checkpoint.</p>
-      <div class="table-wrap"><table><thead><tr><th>Job</th><th>Stage</th><th>Action</th><th>Parent</th><th>Seed</th><th>${cap(unit)}</th><th>Score</th><th>Active time</th><th>Stopped</th></tr></thead>
+      <div class="table-wrap"><table><thead><tr><th>Job</th><th>Stage</th><th>Action</th><th>Parent</th><th>Seed</th><th>${cap(unit)}</th><th>Score</th><th>${recovered(current)?"Ledger time":"Active time"}</th><th>Stopped</th></tr></thead>
       <tbody>${current.rows.map(r=>`<tr class="rowLink ${r.id===focus?.id?"selected":""}" data-trial="${r.id}">
       <td>${link("trial",r.id,r.id)}</td><td>${cap(r.split)}</td><td>${cap(r.action||r.role)}</td>
       <td>${r.parent?link("trial",r.parent,r.parent):"—"}</td><td class="monospace">${r.seed??"—"}</td><td>${r.end??"—"}</td>

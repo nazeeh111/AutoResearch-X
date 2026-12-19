@@ -8,6 +8,12 @@ Separate two questions. How long did these jobs actually take? What could a user
 
 For method comparisons each method bears the full pilot cost amortized across its repeats. For joint totals the observed study time includes calibration once. Reused pilot work is listed separately in `prior_sunk_s`. Shared real time on a busy host, user-specified price estimates and actual external payments are different quantities. See the [measurement exclusions](protocol.md#measurement-and-inference). The stored local rates are zero, so dividing a gain by a real dollar payment is undefined.
 
+### A missing response
+
+One local model request in the primary byte study had no observed reply after a controller interruption. The original ledger debited 3,525.15 seconds to the open intent, including downtime. Its gross time exceeds the 3,600 s campaign ceiling when combined with earlier jobs. The search received no further work and the method received no score for that block. All other charges remain in place. See [the incident record and comparison plan](followup.md).
+
+The cost CSV and per-campaign wall times retain the gross debit. The reported active total subtracts the overhead component of recovered jobs, including any actual worker setup during the unobserved interval. This estimate cannot recover unknown inference time, token usage or utilization. The raw ledger, recovered overhead and adjusted total are available separately. In the complete-block sensitivity analysis, misses count for the entire cap in the capped mean wait. This policy leaves the time among hits and the original failure denominator visible.
+
 ## Simulate a fixed reservation
 
 ```sh

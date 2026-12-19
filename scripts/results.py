@@ -213,5 +213,5 @@ if __name__ == "__main__":
     parser.add_argument("--verify", action="store_true")
     options = parser.parse_args()
     for key in options.studies or STUDIES:
-        check(key in STUDIES, "unregistered study")
+        check(key in (*STUDIES, "followup"), "unregistered study")
         generate(ROOT / "evidence", key, verify=options.verify)

@@ -4,28 +4,36 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-from panel import PANELS, ROOT
+from panel import PANELS, ROOT, environment
 from results import generate
 
 sys.path.insert(0, str(ROOT))
 from arx.audit import verify_freeze  # noqa: E402
-from arx.common import atomic, check, digest, read  # noqa: E402
+from arx.common import atomic, check, digest, read, source_id  # noqa: E402
 from arx.contract import POLICIES  # noqa: E402
 from arx.study import exclusive  # noqa: E402
 
 
-def registration(names):
+def registration(names, *, byte_workers=0):
     check(
-        names and len(set(names)) == len(names) and set(names) <= set(PANELS),
+        names and len(set(names)) == len(names) and set(names) <= set(PANELS) | {"followup"},
         "select distinct pinned studies",
+    )
+    check("followup" not in names or "bytes" in names, "include the primary bytes study")
+    check(
+        not byte_workers or ("bytes" in names and 1 <= byte_workers <= PANELS["bytes"][3]),
+        "select one to six primary block workers",
     )
     panels = {}
     for name in names:
-        commit, example, seed, repeats, policies = PANELS[name]
+        commit, example, seed, repeats, policies = PANELS["bytes" if name == "followup" else name]
+        if name == "followup":
+            seed, repeats = 41322, 1
         plan = read(ROOT / "examples" / example / "plan.json")
         b = plan["budget"]
         check(
@@ -44,6 +52,11 @@ def registration(names):
             "worker_ceiling_s": n * b["seconds"],
             "confirmation_jobs": n * 4 * plan["protocol"]["seeds"],
         }
+    if "followup" in panels:
+        panels["followup"]["controller"] = source_id()
+    if byte_workers:
+        panels["bytes"]["workers"] = byte_workers
+        panels["bytes"]["scheduler"] = digest((ROOT / "scripts/confirm_blocks.py").read_bytes())
     return {"panels": panels, "order": list(names)}
 
 
@@ -53,10 +66,12 @@ def launch(args, root, name, phase):
         "-B",
         "-u",
         str(ROOT / "scripts/panel.py"),
-        name,
+        "bytes" if name == "followup" else name,
         "--out",
         str(root / name),
     ]
+    if name == "followup":
+        command.append("--followup")
     if args.current_python:
         command.append("--current-python")
     if phase == "prepare":
@@ -67,6 +82,16 @@ def launch(args, root, name, phase):
         local = getattr(args, key)
         if local:
             command.extend(["--" + key, str(local.resolve())])
+    if phase == "confirm" and name == "bytes" and args.byte_workers:
+        command = [
+            str(environment("bytes", args.current_python)),
+            "-B",
+            "-u",
+            str(ROOT / "scripts/confirm_blocks.py"),
+            str(root / name),
+            "--workers",
+            str(args.byte_workers),
+        ]
     log = root / (name + ".log")
     print(f"{phase}   {name}   {log}", flush=True)
     with log.open("ab") as stream:
@@ -93,17 +118,35 @@ def validate_freezes(root, reg):
             and digest(header["plan"]) == record["plan"],
             "changed registration for " + k,
         )
+        if "controller" in record:
+            check(record["controller"] == header["source"], "unexpected follow-up engine")
+        if "workers" in record:
+            from confirm_blocks import schedule
+
+            proposed = schedule(header, seal, record["workers"])
+            check(proposed["scheduler"] == record["scheduler"], "different scheduler")
+            path = root / k / "blocks.json"
+            if path.exists():
+                check(read(path) == proposed, "changed worker allocation")
         verify_freeze(root / k, header, seal)
         frozen[k] = digest(seal)
     return {"registration": digest(reg), "freeze": frozen}
 
 
 def suite(args):
-    names = args.studies or list(PANELS)
-    reg = registration(names)
+    names = list(args.studies or PANELS)
+    if args.with_followup:
+        names.append("followup")
+    reg = registration(names, byte_workers=args.byte_workers)
     if args.plan_only:
         print(json.dumps(reg, indent=2))
         return
+    os.environ.update(
+        PYTHONHASHSEED="0",
+        VECLIB_MAXIMUM_THREADS="1",
+        OPENBLAS_NUM_THREADS="1",
+        OMP_NUM_THREADS="1",
+    )
     dest = args.out.resolve()
     with exclusive(dest):
         manifest = dest / "registration.json"
@@ -160,6 +203,14 @@ if __name__ == "__main__":
     mode.add_argument("--prepare-only", action="store_true")
     mode.add_argument("--freeze-only", action="store_true")
     p.add_argument("--current-python", action="store_true")
+    p.add_argument(
+        "--with-followup",
+        action="store_true",
+        help="also freeze and report the separate v3 byte panel",
+    )
+    p.add_argument(
+        "--byte-workers", type=int, default=0, help="confirm primary blocks in disjoint CPU lanes"
+    )
     p.add_argument("--factor", type=Path)
     p.add_argument("--repair", type=Path)
     try:

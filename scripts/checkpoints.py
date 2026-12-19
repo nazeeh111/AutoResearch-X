@@ -237,7 +237,7 @@ def run(panel, archive, source, receipt, data, rescore=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("panel", choices=["bytes", "rtl"])
+    p.add_argument("panel", choices=["bytes", "rtl", "followup"])
     p.add_argument("archive", type=Path)
     p.add_argument(
         "--build-from", type=Path, help="operator-owned private study with the published jobs"

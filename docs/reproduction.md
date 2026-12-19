@@ -32,6 +32,16 @@ python3 -m arx export evidence/dispatch evidence/repair --out runs/studies.html
 
 The single HTML file includes the verified observations. Change the **Study** selector, then open the comparison tab or select a method and block. Select a score to trace its hypothesis, exact diff, trial cost and seed. **Save patch** is available only on a verified promotion's nominated edit. It writes the original unified diff and never applies it. The summary and hash view works without model libraries. For an active study use `arx serve` or `arx watch` on one directory.
 
+### Inspect a running study without a browser
+
+```sh
+python3 -m arx status runs/bytes --follow
+python3 -m arx status runs/bytes r000-arx --follow --interval 10
+python3 -m arx status evidence/dispatch r000-arx --job final-00-candidate
+```
+
+The first view counts committed jobs, including any that failed, against the nominal allocation. It does not estimate how much of an unfinished job was executed. The second follows one arm. The third links an individual confirmation to the frozen development hypothesis and the exact diff. A baseline job never borrows the candidate's edit. Search and frozen views are provisional. Only a completed study that passes replay is marked verified. Press Ctrl-C to leave a live view without stopping training. Redirecting output to a file produces one plain-text entry per change.
+
 ## Launch the pinned panels
 
 `./reproduce fresh NAME` runs the specified panel in a clean local clone of the recorded revision. Use a full Git clone and [uv](https://docs.astral.sh/uv/) for the CPython 3.12.13 environment. The command can fetch public code, datasets and dependencies. Use `--current-python` with a prepared environment to skip environment provisioning. Use `--prepare-only` to resolve inputs before computing, `--freeze-only` to stop at the cohort seal, or `--out DIRECTORY` to choose a new study. Repeating the original command checks the pinned state before any further work. A shallow history can require an upstream Git fetch. No paid service is used.
@@ -89,6 +99,23 @@ Use this for a fresh, substantial computation. It selects all eight pinned panel
 - `./reproduce suite --plan-only` lists all 235 scheduled campaigns and their ceilings without starting training.
 - `./reproduce suite dispatch repair --out runs/two --freeze-only` searches two tasks and exits before scoring. Repeat without `--freeze-only` to confirm both.
 - `./reproduce suite --current-python` uses an already prepared environment. With the default setup, Git, uv, curl, CMake and a C++17 compiler are needed.
+- `./reproduce suite bytes compression --with-followup --byte-workers 3 --out runs/text` reproduces the shared text design. All 70 campaigns search before any of the three panels confirms. The last seven campaigns are a separate sensitivity study with their own calibration costs. The output contains independent tables for each panel. Add `--freeze-only` to inspect every nomination before proceeding. Keep the other flags identical on resume. This command does not simulate the original service interruption.
 - Standalone analyses of [individual interventions](decision-study.md), [second-corpus transfer](transfer.md), [ranking forecasts](horizons.md) and the [unchanged upstream eligibility check](../scripts/upstream.py) have separate inputs and costs. They are outside the eight-panel launcher.
 
 Use `python3 scripts/figure.py evidence/dispatch r000-arx --out runs/dispatch.png` to draw a static decision chart with Pillow. A ring identifies the nomination in a short-score plot. For a neural model the left panel shows the mean development gain by update, with held-out effects in the right panel.
+
+## Concurrent confirmation on one CPU host
+
+The measured primary search and each secondary panel used a single stream. The primary confirmation used three independent worker processes on the same host. Workers own blocks 1 and 4, 2 and 5, and 3 and 6, respectively. Block numbers here begin at one. Within a block, the order of methods and seed pairs follows the study header. Individual wall times can overlap. Each trainer has one thread. The parent holds an exclusive study lock, passes the lock to the workers and independently checks every log before writing the decisions.
+
+For an individual frozen panel, with the pinned Python environment active, run
+
+```sh
+./reproduce fresh bytes --freeze-only
+./reproduce confirm runs/bytes --workers 3 --preflight
+./reproduce confirm runs/bytes --workers 3
+```
+
+The preflight reads the search prefix and any in-progress confirmation receipts. It never evaluates a candidate. Use the last command again to resume an interrupted run. Changing the worker count or scheduler after confirmation begins is rejected. Use the suite command above when testing multiple studies against the same text.
+
+Concurrent confirmation supports unbilled, local CPU studies with built-in evaluators. The usual sequential command works on other configurations. Historical studies use the exact original trainer and controller. Portable exports are for inspection and independent retraining. Resume needs the private working directory.

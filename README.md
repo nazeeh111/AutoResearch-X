@@ -31,10 +31,13 @@ python3 -m arx recompute evidence/dispatch r000-arx \
 
 ```sh
 python3 -m arx export evidence/dispatch evidence/packing --out runs/studies.html
+python3 -m arx status evidence/dispatch r000-arx --job final-00-candidate
 python3 -m arx serve runs/demo
 ```
 
 Open the exported file or use the [local live dashboard](http://127.0.0.1:8739/). Choose a hypothesis to see its parent, diff, learning curve, cost and confirmation seeds. Compare methods at the same simulated deadline or price. Only a verified winner offers **Save patch**. For a live file feed without a listening socket, run `python3 -m arx watch runs/demo --out runs/view` and open `runs/view/index.html`.
+
+Working over SSH or in another terminal? Run `python3 -m arx status runs/packing --follow` while an experiment is running. Add a campaign name for the latest hypothesis, diff, curve and costs. This view reads committed jobs and exits when it verifies the decisions.
 
 ## Run a new experiment
 

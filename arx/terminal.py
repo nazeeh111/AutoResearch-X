@@ -5,7 +5,7 @@ from pathlib import Path
 from .audit import trace
 from .common import digest, read
 from .ledger import Ledger
-from .metrics import spend
+from .metrics import recovery_overhead, spend
 
 
 def explain(directory, name):
@@ -22,6 +22,8 @@ def explain(directory, name):
     long = prog["quantum"] * prog["long"]
     metric = plan["objective"]["metric"]
     total = spend(log.rows)
+    uncertain = recovery_overhead(log.rows) + recovery_overhead(prior.rows) / h["repeats"]
+    clock = "Ledger time" if uncertain else "Active time"
     lines = [
         f"{plan['name']}   /   {name}",
         "",
@@ -29,9 +31,11 @@ def explain(directory, name):
         f"Revision     {proof['input_commit'][:12]}",
         f"Freeze       {proof['freeze_sha256'][:12]}",
         f"Nomination   {proof['candidate'] or 'none'}",
-        f"Active time  {log.spent + burden:.2f}s including {burden:.2f}s of prior work",
+        f"{clock}  {log.spent + burden:.2f}s including {burden:.2f}s of prior work",
         f"Model        {int(total['calls'])} calls, {total['model_tokens']:,} tokens",
     ]
+    if uncertain:
+        lines.append(f"Recovery     {uncertain:.2f}s of overhead includes an unobserved interval.")
     if "settings" in outcome:
         lines.extend(
             [

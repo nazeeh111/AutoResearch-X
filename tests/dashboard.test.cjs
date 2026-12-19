@@ -74,3 +74,17 @@ test("standalone multi-study view offers only a verified winning patch",()=>{
   assert.doesNotMatch(project(a,{run,trial:"s000"}).details,/Save patch/);
   assert.doesNotMatch(project(a,{run}).controls,/id="study"/);
 });
+
+test("unobserved recovery charges are distinguished from compute time",()=>{
+  const snapshot=structuredClone(sample);
+  const c=snapshot.campaigns[0];
+  Object.assign(c.rows[2].cost,{attempts:2,overhead_s:7});
+  c.cost.overhead_s+=7; c.cost.wall_s+=7;
+  const ui=project(snapshot,{run:c.name, trial:c.rows[2].id});
+  assert.match(ui.band,/Ledger time/);
+  assert.match(ui.costs,/Recovered job overhead/);
+  assert.match(ui.costs,/Actual compute during that interval is unknown/);
+  assert.match(ui.methods,/Charges include an unobserved recovery interval/);
+  assert.match(ui.ledger,/Ledger time/);
+  assert.doesNotMatch(project(sample).costs,/Recovered/);
+});
