@@ -8,6 +8,8 @@ The primary measurement implementation is [767fe60](https://github.com/nazeeh111
 
 The objective is elapsed active time to a *confirmed* mean of at most 3.5 bits per byte in each of two settings. Time includes unsuccessful jobs. Completion is observed at the terminal gate. A miss is censored at the observed campaign cost. The conditional mean time among hits is reported with its denominator. We also report deployed mean loss across settings at the common work allocation. One confirmation opportunity is available per campaign.
 
+The [intermediate commitment](../evidence/byte-prefixes.json) records a hash for each of the 42 search prefixes, the plan, the calibration digest and the pilot head. It was published with 440 development jobs on disk, including 31 complete searches, one with six jobs and ten still empty. The final ledger must extend every committed prefix. This intermediate checkpoint neither chooses a winner nor substitutes for the later study-wide freeze. It cannot attest to activity outside the controller.
+
 ## Search and selection
 
 A calibration bank contains 12 complete trajectories with a measurement at 32 updates and a continuation to 64. One uses the baseline and the rest use seeded marginal sweeps. The bank is created before search from development measurements alone. It is common to all blocks. Methods without recall cannot query it during search. The hyperparameter control uses it only to choose a good-set fraction and pseudocounts by leave-two-out ordering accuracy.

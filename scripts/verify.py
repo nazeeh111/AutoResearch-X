@@ -68,6 +68,9 @@ def verify_gate(name):
     if name == "dispatch":
         expected["agent"] = digest((ROOT / "examples/dispatch/agent.py").read_bytes())
     if name == "bytes":
+        from prefixes import record
+
+        record(root)
         expected.update(weights=QWEN, ranker=h["runtime"]["ranker"])
         check(len(expected["ranker"]) == 64, "unidentified ranker")
     check(h["runtime"] == expected, "agent or evaluator drift")
