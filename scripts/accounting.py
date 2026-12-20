@@ -179,6 +179,7 @@ def inventory():
     ]
     for name in ("rtl", "bytes", "followup", "readout", "novel", "outage"):
         extras.append(("weight_audit", name, "weights/" + name + ".json", "audit_s"))
+        extras.append(("independent_model", name, "reference/" + name + ".json", "audit_s"))
     for group, label, path, key in extras:
         out.append(line(group, label, path, seconds=read(E / path)[key]))
     return out

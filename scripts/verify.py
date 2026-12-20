@@ -257,6 +257,8 @@ def main():
         from outage import audit as audit_outage
         from partials import verify as verify_partials
         from readout_results import generate as selection
+        from score_archives import PANELS as neural_panels
+        from score_archives import check as forward_check
         from transfer import run
 
         inspect(EVIDENCE, checked=True)
@@ -269,6 +271,8 @@ def main():
         check_index(h, groups, read(EVIDENCE / "weights/outage.json"))
         run(EVIDENCE / "bytes", EVIDENCE / "novel", verify=True)
         check_large(EVIDENCE / "novel", read(EVIDENCE / "weights/novel.json"))
+        for name in neural_panels:
+            forward_check(name)
         if args.tables:
             from accounting import generate as costs
             from horizons import run as forecast
