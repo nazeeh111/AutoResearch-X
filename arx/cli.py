@@ -187,6 +187,19 @@ def parser():
         "advise", help="measure prior ordering skill on development pairs only"
     )
     diagnostic.add_argument("study", type=Path)
+    request = commands.add_parser(
+        "exchange", help="price the next batch or freeze the funded shortlist"
+    )
+    request.add_argument(
+        "--history", type=Path, help="operator's JSON array of paid batch receipts"
+    )
+    request.add_argument(
+        "--model", type=Path, help="fitted policy JSON, defaults to curve-only CPU profile"
+    )
+    request.add_argument(
+        "--attributes", type=Path, help="optional JSON matrix of proposal features"
+    )
+    request.add_argument("--direction", choices=("max", "min"), default="max")
     return root
 
 
@@ -208,6 +221,15 @@ def execute(args):
         )
         and v
     }
+    if args.command == "exchange":
+        from .tickets import next_action
+
+        return next_action(
+            read(args.history) if args.history else [],
+            model=read(args.model) if args.model else None,
+            attributes=read(args.attributes) if args.attributes else None,
+            direction=args.direction,
+        )
     if args.command == "init":
         from .onboard import from_flags
 

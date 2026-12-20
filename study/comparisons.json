@@ -1,0 +1,86 @@
+{
+  "panels": {
+    "lc": {
+      "arms": [
+        "best",
+        "curves",
+        "early-six",
+        "exchange",
+        "fixed-3",
+        "fixed-4",
+        "fixed-5",
+        "fixed-6",
+        "fixed-7",
+        "halving",
+        "no-reentry",
+        "no-turnover",
+        "one-epoch",
+        "point-3",
+        "point-4",
+        "point-5",
+        "point-6",
+        "priced",
+        "random-audit",
+        "slope",
+        "three-epoch",
+        "trees-3",
+        "trees-4",
+        "trees-5",
+        "trees-6",
+        "trees-7",
+        "tuned",
+        "wide"
+      ],
+      "tasks": 27,
+      "cases": 810,
+      "seed": 11507,
+      "primary": true
+    },
+    "nas": {
+      "arms": [
+        "exchange",
+        "fixed-3",
+        "fixed-4",
+        "fixed-5",
+        "fixed-6",
+        "halving",
+        "no-turnover",
+        "one-epoch",
+        "point-3",
+        "point-4",
+        "point-5",
+        "point-6",
+        "random-audit"
+      ],
+      "tasks": 8,
+      "cases": 604,
+      "seed": 11509,
+      "primary": false
+    },
+    "fresh": {
+      "arms": [
+        "exchange",
+        "fixed-3",
+        "fixed-4",
+        "fixed-5",
+        "fixed-6",
+        "halving",
+        "narrow",
+        "no-turnover",
+        "point-3",
+        "point-4",
+        "point-5",
+        "point-6",
+        "random-audit"
+      ],
+      "tasks": 25,
+      "cases": 100,
+      "seed": 11511,
+      "primary": true
+    }
+  },
+  "draws": 20000,
+  "family_coverage": 0.975,
+  "policy": "exchange",
+  "source": "study/statistics.py"
+}

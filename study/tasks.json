@@ -1,0 +1,126 @@
+{
+  "architecture_rows_and_columns": {
+    "alexnet_imagenet": [
+      974,
+      500
+    ],
+    "cudaconvnet_cifar10": [
+      8489,
+      375
+    ],
+    "cudaconvnet_svhn": [
+      16582,
+      600
+    ],
+    "deep_resnets_cifar10": [
+      486,
+      49
+    ],
+    "deep_resnets_tinyimagenet": [
+      684,
+      140
+    ],
+    "lstm_ptb": [
+      280,
+      59
+    ],
+    "metaqnn_cifar10": [
+      1000,
+      20
+    ],
+    "metaqnn_svhn": [
+      1300,
+      20
+    ]
+  },
+  "development_openml_task_and_rows": {
+    "jannis": [
+      233123,
+      83733
+    ],
+    "jasmine": [
+      233134,
+      2984
+    ],
+    "kc1": [
+      233096,
+      2109
+    ],
+    "kr-vs-kp": [
+      233091,
+      3196
+    ],
+    "nomao": [
+      233107,
+      34465
+    ],
+    "segment": [
+      233117,
+      2310
+    ],
+    "sylvine": [
+      233135,
+      5124
+    ],
+    "volkert": [
+      233124,
+      58310
+    ]
+  },
+  "fresh_rows": {
+    "Hill_Valley_with_noise": 1212,
+    "analcatdata_authorship": 841,
+    "balance-scale": 625,
+    "cars": 392,
+    "ionosphere": 351,
+    "led24": 3200,
+    "magic": 19020,
+    "mofn-3-7-10": 1324,
+    "monk2": 601,
+    "mushroom": 8124,
+    "nursery": 12958,
+    "optdigits": 5620,
+    "parity5+5": 1124,
+    "pendigits": 10992,
+    "ring": 7400,
+    "satimage": 6435,
+    "spambase": 4601,
+    "texture": 5500,
+    "threeOf9": 512,
+    "tic-tac-toe": 958,
+    "twonorm": 7400,
+    "vowel": 990,
+    "waveform-40": 5000,
+    "wine-quality-red": 1599,
+    "xd6": 973
+  },
+  "held_out_lc": [
+    "APSFailure",
+    "Amazon_employee_access",
+    "Australian",
+    "Fashion-MNIST",
+    "KDDCup09_appetency",
+    "MiniBooNE",
+    "adult",
+    "airlines",
+    "albert",
+    "bank-marketing",
+    "blood-transfusion-service-center",
+    "car",
+    "christine",
+    "cnae-9",
+    "connect-4",
+    "covertype",
+    "credit-g",
+    "dionis",
+    "fabert",
+    "helena",
+    "higgs",
+    "jungle_chess_2pcs_raw_endgame_complete",
+    "mfeat-factors",
+    "numerai28.6",
+    "phoneme",
+    "shuttle",
+    "vehicle"
+  ]
+}

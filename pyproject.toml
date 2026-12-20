@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "autoresearch-x"
-version = "0.1.0"
+version = "0.2.0"
 description = "Protect a final test, search on a budget and replay the decision."
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = []
 
 [project.optional-dependencies]
+exchange = ["numpy==2.5.5"]
 train = ["torch==2.15.0", "numpy==2.5.5", "safetensors==0.8.0"]
 compare = ["numpy==2.5.5", "PyYAML==6.0.4", "dacite==1.9.2"]
 dev = ["pytest==9.2.0", "ruff==0.17.6"]
@@ -22,7 +23,7 @@ arx = "arx.cli:main"
 packages = ["arx"]
 
 [tool.setuptools.package-data]
-arx = ["site/*"]
+arx = ["site/*", "priors/*.json"]
 
 [tool.ruff]
 line-length = 100

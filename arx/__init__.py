@@ -3,12 +3,22 @@
 from .ablation import ablate
 from .audit import replay, trace
 from .bounds import refine_moves
+from .calibration import History
+from .calibration import fit as fit_exchange
+from .exchange import Budget, Observation, race
 from .onboard import calibrate, create_plan, probe
 from .pricing import price
 from .study import run
+from .tickets import next_action
 from .verify import recompute, verify_recheck
 
 __all__ = [
+    "Budget",
+    "History",
+    "Observation",
+    "fit_exchange",
+    "next_action",
+    "race",
     "ablate",
     "calibrate",
     "create_plan",
