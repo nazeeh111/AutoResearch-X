@@ -178,7 +178,7 @@ def chart(d, stage, study):
 
     for j in range(5):
         v = mi + (ma - mi) * j / 4
-        d.line((left, y(v), r + 163, y(v)), RULE, width=2)
+        d.line((left, y(v), r, y(v)), RULE, width=2)
         label(d, left - 18, y(v) - 12, f"{v:.2f}", 20, MUTED, mono=True, anchor="ra")
     for i in range(len(main)):
         label(d, x(i), 565, str(32 * (i + 1)), 19, MUTED, mono=True, anchor="ma")
@@ -194,13 +194,25 @@ def chart(d, stage, study):
         label(d, 150 + 273 * n, 282, key, 21, color, bold=True)
     if stage == 2:
         label(d, 1335, 279, f"Held-out gain  {final:+.4f} bpb", 22, INK, anchor="ra", mono=True)
-        for i, (series, color) in enumerate([(main, SLATE), (alt, TEAL)]):
-            offset = (
-                (16 if series[-1] > [alt, main][i][-1] else -16)
-                if abs(y(main[-1]) - y(alt[-1])) < 30
-                else 0
+        # Pixel coordinates increase downward. Keep even tied endpoints legible.
+        gap = y(alt[-1]) - y(main[-1])
+        shift = max(0, (38 - abs(gap)) / 2) * (1 if gap >= 0 else -1)
+        for series, color, offset in ((main, SLATE, -shift), (alt, TEAL, shift)):
+            py = y(series[-1])
+            center = py + offset
+            d.line([(r + 9, py), (r + 35, center)], color, width=2)
+            d.rectangle([r + 38, center - 14, r + 144, center + 14], fill=PAPER)
+            label(
+                d,
+                r + 45,
+                center,
+                f"{series[-1]:.4f}",
+                22,
+                color,
+                bold=True,
+                mono=True,
+                anchor="lm",
             )
-            label(d, r + 18, y(series[-1]) - 11 + offset, f"{series[-1]:.4f}", 20, color, mono=True)
 
 
 def language(name):
@@ -545,7 +557,7 @@ def build(path, campaign, frames_only):
             frames.extend([f"file '{name}'", f"duration {hold}"])
         text.extend([f"{stamp(t)} --> {stamp(t + duration)}", title, caption, ""])
         t += duration
-    (path / "demo.vtt").write_text("\n".join(text) + "\n")
+    (path / "demo.vtt").write_text("\n".join(text))
     frames.append(f"file '{name}'")
     (path / "frames.txt").write_text("\n".join(frames) + "\n")
     print(f"{len(program)} scenes, {t} seconds", flush=True)

@@ -232,7 +232,7 @@
       `<span class="${line[0]==="+"?"add":line[0]==="-"?"del":line[0]==="@"?"muted":""}">${escapeHTML(line)}</span>`).join("");
     const confirmed=data.verified && report?.verdict==="promote" && trial?.id===current.candidate && trial?.patch;
     const download=confirmed?`<a class="savePatch" download="${escapeHTML(current.name)}.patch"
-      href="data:text/x-diff;charset=utf-8,${escapeHTML(encodeURIComponent(trial.patch))}">Save patch</a>`:"";
+      href="data:text/x-diff;charset=utf-8,${escapeHTML(encodeURIComponent(trial.patch).replace(/'/g, "%27"))}">Save patch</a>`:"";
     return `<section class="patch"><div class="filename"><span>${escapeHTML(plan.scope.file)}</span>${download}</div>${body?`<pre aria-label="Recipe diff">${body}</pre>`:'<p class="code-empty">Unchanged baseline</p>'}</section>`;
   }
   function pairsTable(){

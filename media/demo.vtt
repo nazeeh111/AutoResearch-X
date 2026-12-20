@@ -1,0 +1,45 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+Would you keep this edit?
+One change to a scheduling rule. Two workloads. Five fresh starts in each.
+
+00:00:06.000 --> 00:00:14.000
+Set the limits before the search
+The agent can change four constants. Half the time limit is reserved for confirmation.
+
+00:00:14.000 --> 00:00:22.000
+Favor urgent, high-value jobs
+The search proposes a change to the rule. The evaluator and the data stay outside the edit.
+
+00:00:22.000 --> 00:00:30.000
+Start the longer run from zero
+All searches finished before testing. Each paired job runs 24 batches, up from four.
+
+00:00:30.000 --> 00:00:39.000
+Every pair improved. The target was missed.
+The patch qualifies. The shifted mean still exceeds the fixed target of 20 weighted minutes late.
+
+00:00:39.000 --> 00:00:49.000
+Check a real training curve
+The curve uses development text. The held-out result and a second setting decide the outcome.
+
+00:00:49.000 --> 00:00:59.000
+Which model gets another 32 updates?
+Each arrow shows how prior experiments changed the choice of which model to train longer.
+
+00:00:59.000 --> 00:01:08.000
+One wrong bit breaks this circuit
+315 of 320 bits were right. Only 35 of 40 circuits passed every input in this batch.
+
+00:01:08.000 --> 00:01:16.000
+Keep the baseline when a gain disappears
+In this separate simulation the candidate lost on both settings. No patch is released.
+
+00:01:16.000 --> 00:01:25.000
+Rebuild the evidence from a clean clone
+A separate worker repeated all 20 jobs. Every score matched the original record exactly.
+
+00:01:25.000 --> 00:01:32.000
+Replay the decision yourself
+The offline demo uses Python and Git. The dashboard links decisions to costs, curves and diffs.

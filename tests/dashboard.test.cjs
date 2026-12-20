@@ -127,3 +127,16 @@ test("a closed attempt with no response has no invented seed or pending confirma
   assert.match(state.pairs,/No test was run/);
   assert.doesNotMatch(JSON.stringify(state),/undefined|NaN|Infinity|Save patch|Waiting for a complete pair/);
 });
+
+test("portable patch URL contains the exact bytes of a quoted Python edit",()=>{
+  const a=structuredClone(sample);
+  const run=a.campaigns[0];
+  const patch=require("node:fs").readFileSync("evidence/packing/patches/r002-schedule.patch","utf8");
+  assert.match(patch,/'count'/);
+  a.verified=true;
+  run.rows.find(r=>r.id===run.candidate).patch=patch;
+  const receipt=project(a,{run:run.name,trial:"transfer-00-candidate"});
+  const raw=receipt.details.match(/href="data:text\/x-diff;charset=utf-8,([^"]+)"/)[1];
+  assert.equal(decodeURIComponent(raw),patch);
+  assert.doesNotMatch(raw,/[#&'<>]/);
+});
