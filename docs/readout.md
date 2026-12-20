@@ -7,24 +7,27 @@ Two diagnostics isolate when earlier experiments enter the process. We specified
 ```sh
 python3 -m arx ablate evidence/bytes
 python3 -m arx ablate evidence/bytes --details
+python3 -m arx ablate evidence/bytes --refine --details
 ```
 
 The command also works on a frozen, unfinished study. In Python, use `arx.ablate(path, details=True)`. Include a pilot bank and at least one control policy, `schedule` or `fixed`. The command verifies the commitment to the search history. It requires no model file, data or network access.
 
 For every slot in a control campaign, hold the prefix, random seed and remaining budget fixed. Recompute what the same scheduler would propose with the pilot visible. Count changes in action type, parent, planned stops and input to the agent separately. A *move* includes the action, parent trial and selected recipe. A changed stop can leave that move unchanged. The next slot always starts from the observed control prefix. A stop counter records a change in the set of stopped recipes, including a different recipe being stopped.
 
-The seeded ranker depends only on the step and seed. The model ranker depends on the prompt. Reuse model logits only when both the prompt and the slate match. For a forced extension or repetition the parent already determines the recipe. A changed prompt needing a new ranking leaves the edit unidentified. The lower bound counts demonstrated changes. The upper bound also counts every unidentified move. These are logical bounds, not uncertainty intervals. A stateful external agent is out of scope.
+The seeded ranker uses only the step and seed. The model ranker also depends on the prompt. Reuse its logits only when both the prompt and the alternatives match. A forced extension or replication uses the parent's recipe. In the [original analysis](../evidence/readout/choices.json), an unavailable ranking left the recipe unknown. That gave bounds of 39 to 49 changes on adaptive paths and 24 to 53 on fixed paths.
 
-| Original path and action | Positions | Identified | Demonstrably changed | Changed stop |
-| --- | ---: | ---: | ---: | ---: |
-| Adaptive, explore | 18 | 15 | 13 | 1 |
-| Adaptive, branch | 25 | 19 | 13 | 4 |
-| Adaptive, extend | 18 | 18 | 7 | 2 |
-| Adaptive, replicate | 11 | 10 | 6 | 2 |
-| Fixed, explore | 24 | 14 | 11 | 0 |
-| Fixed, branch | 48 | 29 | 13 | 0 |
+The additional `--refine` check enumerates every allowed index for each of the 39 missing responses. It treats an already visited recipe as a replication from its first occurrence, as the controller would. If no possible move equals the observed one, we know the move changed even though we cannot name the actual replacement. Conversely, when both equality and difference remain possible, the result remains unresolved. This uses the same frozen development prefixes with no new calls. In Python use `arx.refine_moves(path, details=True)`.
 
-Thus 39 to 49 of 72 adaptive moves and 24 to 53 of 72 fixed moves would differ under the intervention. On the adaptive paths, four planned action types and 21 planned parents changed. The 18 actual extensions are particularly informative. The prior switched which model to continue seven times, even though the scheduler still spent the same amount on further training. The [machine-readable choices](../evidence/readout/choices.json) record each contrast. Predicting a changed choice alone says nothing about its benefit. The [simulator study](decision-study.md) separately follows the rest of the path.
+| Control and action | Slots | Fully known alternatives | Changed among known | Additional proven changes | Total changed | Stop set changed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Adaptive, explore | 18 | 15 | 13 | 3 | 16 | 1 |
+| Adaptive, branch | 25 | 19 | 13 | 6 | 19 | 4 |
+| Adaptive, extend | 18 | 18 | 7 | 0 | 7 | 2 |
+| Adaptive, replicate | 11 | 10 | 6 | 1 | 7 | 2 |
+| Fixed, explore | 24 | 14 | 11 | 10 | 21 | 0 |
+| Fixed, branch | 48 | 29 | 13 | 19 | 32 | 0 |
+
+The [refined counts](../evidence/analysis/actions.json) show changes in 49 of 72 adaptive moves and 53 of 72 fixed moves. The prior switched which model to continue in seven of 18 extensions. Changes in which branches stop are counted separately and may overlap. Neither calculation identifies the quality of unmeasured alternatives. The [simulator study](decision-study.md) separately follows the rest of the path.
 
 ## Change the final selection alone
 

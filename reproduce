@@ -5,6 +5,8 @@ export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
 case "${1:-demo}" in
   history) shift; exec "$python" -B scripts/history.py "$@" ;;
+  assets) shift; exec "$python" -B scripts/verify_assets.py "$@" ;;
+  paper) shift; exec "$python" -B scripts/build_paper.py "$@" ;;
   confirm) shift; exec "$python" -B scripts/confirm_blocks.py "$@" ;;
   suite) shift; exec "$python" -B scripts/suite.py "$@" ;;
   bridges) shift; exec "$python" -B scripts/check_connections.py "$@" ;;

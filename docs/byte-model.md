@@ -63,6 +63,14 @@ python3 -m arx verify-recheck evidence/bytes r000-arx runs/bytes-proof
 
 The first command loads the four reference states retained with the Git tree. The second starts all 20 jobs from scratch. The last compares the new ledger to the original. See [checkpoint checks](checkpoints.md), the [decision protocol](protocol.md) and [total costs](costs.md).
 
+## Training the same recipe again
+
+A clean clone of [04aadbe](https://github.com/nazeeh111/AutoResearch-X/commit/04aadbef7484846bad1161a2e9941b2648ee4d38) traced the promotion and checked the patch against the target Git file. It then repeated all 20 confirmation jobs from step zero. Every held-out score, development curve point and final checkpoint hash matched exactly. The [independent receipt](../evidence/rechecks/bytes/r000-arx/readback.json) records 983,040 training tokens in 2,046.78 additional seconds with no proposal calls. The complete [new ledger](../evidence/rechecks/bytes/r000-arx/traces/r000-arx.json) includes each cost and checkpoint digest.
+
+~~~sh
+python3 -m arx verify-recheck evidence/bytes r000-arx evidence/rechecks/bytes/r000-arx
+~~~
+
 ## How often did the early ordering fail?
 
 Between 32 and 192 updates, 21 of 380 candidate-versus-baseline comparisons reversed on development text. The order between distinct nominees in a common block, setting and seed reversed in 289 of 1,010 comparisons. These pairs share runs. They measure instability and cannot be treated as independent replications.

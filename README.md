@@ -1,10 +1,8 @@
 # AutoResearch-X
 
-**Find an edit on a short run. Make it earn its patch on a longer one.**
+Search a Git project for an improvement, then make it survive a longer test. Inspired by [Andrej Karpathy’s autoresearch](https://github.com/karpathy/autoresearch), AutoResearch-X reproduces a baseline, lets an agent choose edits within a declared scope, and saves part of the budget for fresh comparisons. A patch must beat the baseline on **every seed in both settings**. A failed or incomplete confirmation keeps the original.
 
-AutoResearch-X runs budgeted experiments against a Git snapshot. Give it a metric, a trusted evaluator, an edit scope and a compute budget. It reproduces the baseline, searches, freezes its choice and runs paired tests from scratch. An edit has to beat the baseline on **every seed in both settings** before the controller will export a patch.
-
-[Bring a project](docs/your-project.md) · [Evidence](evidence/README.md) · [Reproduction](docs/reproduction.md) · [Protocol](docs/protocol.md) · [Trust boundary](SECURITY.md)
+[Watch the 92-second demo](https://github.com/nazeeh111/AutoResearch-X/releases/download/v0.1.0/demo.mp4) · [Captions](media/demo.vtt) · [Download the offline dashboard](https://github.com/nazeeh111/AutoResearch-X/releases/download/v0.1.0/dashboard.html) · [Report](output/pdf/confirmation.pdf) · [LaTeX](paper/) · [Release files](https://github.com/nazeeh111/AutoResearch-X/releases/tag/v0.1.0)
 
 ## Try it in one command
 
@@ -14,18 +12,43 @@ In a Git clone with Python 3.12+ on macOS or Linux, run
 ./reproduce
 ```
 
-The offline demo runs a small simulation and replays a confirmed edit to a Python scheduling rule. It uses the standard library and Git. Run it again to verify the stored results. No keys, accelerator or package installation are required.
+This runs an offline simulation and explains two decisions. The simulation keeps its baseline. A [scheduling change](evidence/dispatch/patches/r000-arx.patch) qualifies for a patch but misses the harder workload's target. Run it again to check the stored results. The demo needs Python and Git. No package installation, keys or accelerator are required.
 
-[![One dispatch edit improved all ten matched pairs while missing the shifted target](media/dispatch.png)](evidence/dispatch/traces/r000-arx.json)
+## Trace a training result
 
-The circled trial changed how the simulated job shop prioritizes urgent, high-value work. It improved all ten comparisons. The shifted workload still averaged 32.40 weighted minutes late against a target of 20. [Inspect the edit](evidence/dispatch/patches/r000-arx.patch) or [check its 20 fresh scores](evidence/rechecks/dispatch/r000-arx/readback.json).
+[![A byte decoder trained from fresh starts reduces held-out loss on all ten pairs after 192 updates](media/bytes.png)](docs/byte-model.md)
+
+A [single recipe](evidence/bytes/patches/r000-arx.patch) explored at 32 updates was continued to 64, frozen, and tested against the baseline at 192. In five paired starts the mean loss fell from **3.5481 to 3.4316 bits per byte**. On different training text at twice the context length it fell from **3.5161 to 3.3970**. The weakest of the ten improvements was 0.0755. This campaign took 2,644.98 active seconds including its share of the pilot.
 
 ```sh
-python3 -m arx explain evidence/dispatch r000-arx
-./reproduce evidence/dispatch --trace r000-arx
-python3 -m arx recompute evidence/dispatch r000-arx \
-  --evaluator examples/dispatch/evaluate.py --out runs/independent
+python3 -m arx explain evidence/bytes r000-arx
+./reproduce evidence/bytes --trace r000-arx
+python3 -m arx status evidence/bytes r000-arx --job final-00-candidate
 ```
+
+Replay verifies the recorded decisions offline. A [fresh checkout](evidence/rechecks/bytes/r000-arx/readback.json) also trained all 20 jobs again, matching every score, learning curve and checkpoint hash. To repeat the measurement, follow the [training walkthrough](docs/byte-model.md). The [independent decoder](docs/independent.md) checks saved models with a separate NumPy implementation.
+
+## What held up?
+
+The CPU experiment ran six blocks with a common local Qwen3 ranker and seven policies. Of 42 scheduled campaigns, **30 earned patches**. Of those, 27 reached 3.5 bits per byte in both settings. Eight completed and kept the baseline. Four were incomplete.
+
+| Search policy | Complete | Promoted | Hit target | Mean seconds to a hit |
+| --- | ---: | ---: | ---: | ---: |
+| Greedy keep or discard | 6/6 | 6 | 5 | 2,188 |
+| Tuned categorical Parzen | 3/6 | 2 | 2 | 1,687 |
+| OpenEvolve archive | 6/6 | 2 | 2 | 1,979 |
+| Fixed | 6/6 | 4 | 4 | 1,864 |
+| Fixed with recall | 6/6 | 6 | 6 | 2,151 |
+| Adaptive schedule | 6/6 | 5 | 3 | 2,164 |
+| Adaptive schedule with recall | 5/6 | 5 | 5 | 2,313 |
+
+Time averages include only hits. [Compare every attempt](evidence/analysis/bytes.csv), [all costs and uncertainty](evidence/results.md), and [the storage failures](docs/storage.md). All completed campaigns matched on updates, scoring work, proposal model and tokens. Actual elapsed time varied on the shared CPU. A separate $1-per-hour reservation simulation charges each method the same amount. No provider billed this study.
+
+- **The deadline changed the result.** In a [retrospective comparison](evidence/results.md#policy-changes-at-shorter-deadlines) across the two schedules, policies with prior evidence gained 0.0418 more bits per byte at 3,600 seconds (95% block interval 0.0149 to 0.0690). At 1,800 seconds they gained 0.0162 less. This compares whole policies, including their nomination rules. The independent scheduling effect was uncertain. [Changing only the last choice](docs/readout.md) helped once, harmed twice and tied twice.
+- **Early rankings changed.** The order between distinct nominees reversed in 289 of 1,010 comparisons. At equal update counts, [continuing one short run](docs/horizons.md) predicted later order more accurately than averaging two starts.
+- **Transfer remained uncertain.** Four of seven first-block recipes passed all five seeds on [a larger decoder and a different book](docs/transfer.md). Tuned Parzen search produced the lowest mean loss there. The recall-only recipe passed the original study and lost on one new seed.
+
+The [unchanged upstream launcher](evidence/karpathy.json) could not run its locked CUDA environment on this Mac. The greedy rule and OpenEvolve population are component controls. These data cannot rank complete autonomous systems. Use `./reproduce history` to verify [Karpathy's published H100 log](docs/upstream.md) separately.
 
 ## Watch a study
 
@@ -77,6 +100,17 @@ python3 -m arx resume runs/bytes
 python3 -m arx replay runs/bytes --trace r000-arx
 ```
 
+## Inspect an edit in another domain
+
+[![One dispatch edit improved all ten matched pairs while missing the shifted target](media/dispatch.png)](evidence/dispatch/traces/r000-arx.json)
+
+The circled trial changed how the simulated job shop prioritizes urgent, high-value work. The shifted workload still averaged 32.40 weighted minutes late against a target of 20. [Inspect the edit](evidence/dispatch/patches/r000-arx.patch) or [check its 20 fresh scores](evidence/rechecks/dispatch/r000-arx/readback.json).
+
+```sh
+python3 -m arx recompute evidence/dispatch r000-arx \
+  --evaluator examples/dispatch/evaluate.py --out runs/independent
+```
+
 ## A short training win that disappeared
 
 [![Loss gain over 144 updates and ten final pairs, with negative transfer](media/rtl.png)](docs/trace-rtl.md)
@@ -87,7 +121,7 @@ On the generated [trace-to-RTL task](docs/trace-rtl.md), 55 of 80 fresh comparis
 
 Use `--policies fixed memory schedule arx` for a two-by-two comparison of prior trajectories and adaptive scheduling. `--policies all` also runs a greedy keep-or-discard control, a tuned categorical Parzen search and OpenEvolve archive selection. The pinned byte study uses a common local Qwen3 ranker. See [how to reproduce the panels](docs/reproduction.md) and [how costs are counted](docs/costs.md).
 
-In 768 **simulated** one-move interventions, memory changed 446 moves. It improved the deployed result 26 times and made it worse 30 times. In 42 packing campaigns only the scheduler without memory promoted an edit. These results argue for measuring the value of recall on each task.
+In 768 **simulated** interventions, memory changed the next experiment 405 times and changed only which branches stopped in another 41 cases. The deployed result improved 26 times and worsened 30 times. The [decision analysis](docs/decision-study.md) separates these effects. In 42 packing campaigns only the scheduler without memory promoted an edit. These results argue for measuring the value of recall on each task.
 
 ```sh
 ./reproduce check --study dispatch --tables
@@ -97,6 +131,15 @@ In 768 **simulated** one-move interventions, memory changed 446 moves. It improv
 
 A [fresh-search regression](docs/repeatability.md) exposed changing archive parents even with fixed seeds. The corrected adapter reproduced all 464 jobs across two full launches. Earlier measured results remain available under their original revisions.
 
-The greedy control applies the keep-or-discard rule from [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) to the shared task. [The unmodified upstream launcher](evidence/karpathy.json) could not start the locked CUDA environment on this Mac. The matched results cannot establish superiority over the full upstream systems.
+## Reproduce or extend the work
+
+```sh
+./reproduce check --tables
+./reproduce check --tables --diagnostics
+```
+
+The first command verifies the released records and numerical tables. The second adds slower diagnostics and needs the original Git history. Use [the pinned suite](docs/reproduction.md#one-command-for-the-complete-comparison) to rerun searches and confirmations. See [checkpoint checks](docs/checkpoints.md) to recompute scores without training.
+
+[Bring a project](docs/your-project.md) · [Experiment records](evidence/README.md) · [Protocol](docs/protocol.md) · [Trust boundary](SECURITY.md) · [Report a bug](https://github.com/nazeeh111/AutoResearch-X/issues)
 
 [MIT license](LICENSE) · [Attribution and pinned inputs](THIRD_PARTY.md) · [Test suite](tests/)

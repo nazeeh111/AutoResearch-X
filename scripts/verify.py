@@ -20,6 +20,9 @@ from arx.verify import verify_recheck  # noqa: E402
 from arx.worker import QWEN  # noqa: E402
 
 EVIDENCE = ROOT / "evidence"
+# The separately retained executable used by both measured panels, read back
+# against the pre-test registration. A fresh platform build need not match.
+MEASURED_RANKER = "482de239a405655c0734ea28b151d739908835770708e8f8c3e8e32f14f4df1f"
 
 
 def manifest(root):
@@ -76,8 +79,11 @@ def verify_gate(name):
 
         record(root)
     if name in ("bytes", "followup"):
-        expected.update(weights=QWEN, ranker=h["runtime"]["ranker"])
-        check(len(expected["ranker"]) == 64, "unidentified ranker")
+        expected.update(weights=QWEN, ranker=MEASURED_RANKER)
+        check(
+            read(EVIDENCE / "followup-plan.json")["additional_panel"]["runtime"] == expected,
+            "ranker differs from the pre-test registration",
+        )
     check(h["runtime"] == expected, "agent or evaluator drift")
     if name == "packing":
         pilot = EVIDENCE / "packing-pilot"
@@ -245,11 +251,11 @@ def main():
             replay(EVIDENCE / name)
         verify_gate(name)
     if args.diagnostics:
-        from interventions import experiment
         from repeatability import verify as verify_archive
+        from replay_interventions import replay as replay_simulation
 
         verify_archive()
-        experiment(EVIDENCE / "interventions", blocks=64, seed=177044, verify=True)
+        replay_simulation(EVIDENCE / "interventions")
     if not args.study:
         from checkpoints import check_index, jobs
         from holdout import inspect
@@ -275,12 +281,14 @@ def main():
             forward_check(name)
         if args.tables:
             from accounting import generate as costs
+            from actions import generate as audit_actions
             from horizons import run as forecast
             from summary import generate as publish_tables
 
             from paper import render
 
             forecast(EVIDENCE / "bytes", EVIDENCE / "horizons", verify=True)
+            audit_actions(verify=True)
             costs(verify=True)
             publish_tables(verify=True)
             render(verify=True)

@@ -1,0 +1,78 @@
+\newcommand{\AbstractResult}{%
+Of 42 campaigns, 30 passed, eight completed without a promotion and four
+stopped without a complete measurement. A retrospective comparison averaged
+the effect of policies with access to earlier trajectories across two
+schedules. At 3,600 seconds, mean retained gain increased by 0.0418 bits per
+byte (descriptive 95\% block interval 0.0149 to 0.0690). At 1,800 seconds it
+decreased by 0.0162. Adaptive scheduling had an inconclusive effect.
+Using the same evidence only to rerank a fixed search gave no clear gain.}
+
+\newcommand{\PrimarySummary}{%
+Thirty of 42 scheduled campaigns passed the paired rule. Of these, 27
+also reached the absolute target. Eight nominations failed at least one
+comparison and four campaigns ended without enough evidence.
+Recall hit the target in six of six attempts. Joint hit it in five of six.}
+
+\newcommand{\PolicyResult}{%
+Retrieval helped in four of five adaptive comparisons and five of six fixed
+comparisons. Joint had a mean advantage of 0.0298 \bpb{} over Greedy, with
+an interval spanning zero. Its comparison with Parzen has just two matched
+observations. The results do not establish a best search method.}
+
+\newcommand{\SensitivityResult}{%
+Only blocks four and five have all seven outcomes. Retrieval has a positive
+mean in each analysis. The scheduling estimates change sign. In the separate
+block only Greedy and Recall finished, both meeting the target.}
+
+\newcommand{\SelectionResult}{%
+On five complete comparisons, one selected outcome improved, two worsened and
+two tied. Mean retained change was $-0.0038$ \bpb{} (95\% block interval
+$[-0.0464,0.0353]$). All 70 repeated measurements agreed exactly.
+Access throughout search can affect which recipes are tried. The two
+experiments cannot identify the contribution of any one earlier move.}
+
+\newcommand{\OrderingResult}{%
+Continuation led replication by 4.08 percentage points on the original
+setting and 5.37 after the shift. Adding the prior correction to a single
+short observation reduced accuracy by 6.19 and 6.25 points respectively.}
+
+\newcommand{\WorkParity}{%
+All 38 completed campaigns matched on these work counts before calibration.}
+
+\newcommand{\CostResult}{%
+The retrieval contrast in retained gain was $-0.0162$ at 1,800 seconds,
+$+0.0305$ at 2,700 and $+0.0418$ at 3,600. At the last deadline it reduced
+mean capped wait by 323 seconds (95\% block interval $-735$ to $+15$).
+The comparison includes the nomination rule.}
+
+\newcommand{\NovelResult}{%
+Three of the four original promotions passed again. The Recall choice
+improved the mean but lost on one seed. Parzen had the largest mean gain,
+despite an incomplete primary confirmation. All 40 fits took 2.57 hours.}
+
+\newcommand{\RtlResult}{%
+All eight campaigns retained the baseline. In 55 of 80 pairs the order
+reversed from step 24 to 144. Both positive original mean gains became losses
+after the shift. Joint produced 728 correct circuits in 800 attempts versus
+752 for the baseline. We also compiled 160 circuits from four states and
+verified all 1,280 addresses against the predicted bits in Icarus Verilog.}
+
+\newcommand{\OtherResult}{%
+Nineteen of 21 compression edits passed against the configured low-cost
+baseline. In an additional comparison none cleared the margin on all ten
+pairs against the ordinary zlib default.}
+
+\newcommand{\ColdResult}{%
+The weakest of the ten improvements was 0.0755 \bpb{}. Both candidate
+means met the target. The original campaign used 2,644.98 seconds including
+its pilot share. A clean checkout then repeated all 20 jobs in 2,046.78
+additional seconds. Every development reading, held-out score and final
+checkpoint hash agreed exactly.}
+
+\newcommand{\ConclusionText}{%
+At one hour, policies with prior evidence gained more on this decoder.
+At half an hour, the ordering reversed.
+We saw no clear benefit from changing the final selection alone. At equal update counts, continuing a run predicted the
+later order better than replicating it. These results depend on a single
+pilot and few blocks. The circuit failures show why the final comparison
+needs its own resources and a baseline that can survive the search.}

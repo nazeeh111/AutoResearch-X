@@ -63,7 +63,8 @@ def fmt(value, n=4, signed=False):
 def interval(result, d=4):
     if not result or result["lo"] is None:
         return DASH
-    return f"$[{result['lo']:.{d}f},{result['hi']:.{d}f}]$"
+    left, right = (fmt(result[k], d).strip("$") for k in ("lo", "hi"))
+    return f"$[{left},{right}]$"
 
 
 def row(*fields):
@@ -223,13 +224,19 @@ def scatter(data):
         rule(51, py(v), 246, 0.4, 0.37 if not v else 0.82)
         label(46, py(v), f"${v:.2f}$", "r")
     for x, y, accepted in sorted(points, key=lambda p: p[2]):
-        put(px(x), py(y), r"{\color{ink}\circle*{4}}" if accepted else r"{\color{muted}\circle{5}}")
+        put(
+            px(x),
+            py(y),
+            r"\makebox(0,0){\color{ink}$\bullet$}"
+            if accepted
+            else r"\makebox(0,0){\color{muted}$\circ$}",
+        )
     put(7, 94, r"\makebox(0,0){\rotatebox{90}{\footnotesize Shifted gain (bpb)}}")
     label(174, 6, "Original gain (bpb)")
     ok = sum(p[2] for p in points)
-    put(322, 120, r"{\color{ink}\circle*{4}}")
+    put(322, 120, r"\makebox(0,0){\color{ink}$\bullet$}")
     label(331, 120, f"Promote ({ok})", "l")
-    put(322, 102, r"{\color{muted}\circle{5}}")
+    put(322, 102, r"\makebox(0,0){\color{muted}$\circ$}")
     label(331, 102, f"Retain ({len(points) - ok})", "l")
     rule(318, 79, 8, 8, 0.90)
     label(331, 83, "Harmful transfer", "l")
@@ -259,47 +266,53 @@ def sensitivity(preview):
             )
         )
     contrasts = []
-    for k, title in (
-        ("recall", "Retrieval"),
-        ("schedule", "Scheduling"),
-        ("interaction", "Interaction"),
+    for group, title in (
+        (None, "Seven complete"),
+        ("four_complete", "Four complete"),
+        ("scheduled", "All scheduled"),
     ):
-        if preview:
-            contrasts.append(row(title, *[DASH] * 4))
-        else:
-            effects = common["effects"][k]
-            raw, gain = effects["raw_gain"], effects["gain"]
-            contrasts.append(
-                row(
-                    title,
-                    fmt(raw["mean"], 4, True),
-                    interval(raw),
-                    fmt(gain["mean"], 4, True),
-                    interval(gain),
-                )
-            )
+        source = None if preview else (common if group is None else common["factorial"][group])
+        values = []
+        for k in ("recall", "schedule", "interaction"):
+            if source:
+                estimate = source["effects"][k]["gain"]
+                values.append(fmt(estimate["mean"], 4, True))
+                values.append(interval(estimate))
+            else:
+                values.extend((DASH, DASH))
+        contrasts.append(row(title, len(source["blocks"]) if source else DASH, *values[::2]))
+        contrasts.append(row("", "", *values[1::2]))
     return (
         cmd("SensitivityRows", rows)
         + cmd("FactorRows", contrasts)
-        + cmd("CompleteCount", len(common["blocks"]) if common else r"\cdot")
+        + cmd("CompleteCount", str(len(common["blocks"])) if common else r"\cdot")
     )
 
 
 def selection(preview):
     paths = read(E / "readout/choices.json")["controls"]
+    refined = analysis("actions")["report"]["measured"]["controls"] if not preview else None
     rows = []
     for k, policy in (("schedule", "Adaptive"), ("fixed", "Fixed")):
         for action in ("explore", "branch", "extend", "replicate"):
             r = paths[k]["by_control_action"][action]
             if not r["positions"]:
                 continue
+            extra = total = DASH
+            if refined:
+                updated = refined[k]["by_control_action"][action]
+                extra = updated["additional_proven_changes"]
+                total = r["changed_moves_bounds"][0] + extra
+                check([total, total] == updated["changed_moves_bounds"], "uncertain move count")
             rows.append(
                 row(
                     policy,
                     action.capitalize(),
                     r["positions"],
                     r["identified_moves"],
-                    *r["changed_moves_bounds"],
+                    r["changed_moves_bounds"][0],
+                    extra,
+                    total,
                     r["changed_stops"],
                 )
             )
@@ -363,9 +376,69 @@ def recovery(preview):
     return out
 
 
+def replication(preview):
+    panels = {
+        "bytes": "Byte model",
+        "followup": "Additional block",
+        "readout": "Reranking",
+        "outage": "Recovery",
+        "novel": "Cross-corpus",
+        "rtl": "Lookup tables",
+    }
+    audits = []
+    for name, title in panels.items():
+        if preview and not (E / f"reference/{name}.json").exists():
+            audits.append(row(title, *[DASH] * 5))
+            continue
+        weights = read(E / f"weights/{name}.json")
+        verification = read(E / f"reference/{name}.json")
+        summary = verification["summary"]
+        check(verification["identity"]["archive"] == weights["archive_sha256"], "different state")
+        check(summary["scored"] == weights["jobs"], "different scoring count")
+        mantissa, exponent = f"{summary['maximum_error']:.2e}".split("e")
+        audits.append(
+            row(
+                title,
+                weights["distinct_files"],
+                summary["scored"],
+                summary["decisions"],
+                rf"${mantissa}\times 10^{{{int(exponent)}}}$",
+                fmt(verification["audit_s"], 1),
+            )
+        )
+    pairs = []
+    if preview:
+        pairs = [row(i + 1, *[DASH] * 6) for i in range(5)]
+    else:
+        record = read(E / "bytes/traces/r000-arx.json")
+        obs = {v["id"]: v for v in record["rows"]}
+        check(
+            obs["s012"]["parent"] == "s007"
+            and obs["s012"]["end"] == 64
+            and obs["final-00-candidate"]["seed"] == 59511588
+            and obs["final-00-candidate"]["checkpoint"].startswith("2623b7fc"),
+            "different worked example",
+        )
+        for i in range(5):
+            values = []
+            for split in ("final", "transfer"):
+                b, c = (obs[f"{split}-{i:02d}-{role}"] for role in ("baseline", "candidate"))
+                check(b["seed"] == c["seed"] and b["start"] == c["start"] == 0, "unpaired")
+                check(b["end"] == c["end"] == 192, "wrong horizon")
+                values.extend((fmt(b["score"]), fmt(c["score"]), fmt(b["score"] - c["score"])))
+            pairs.append(row(i + 1, *values))
+    return cmd("CheckRows", audits) + cmd("WorkedRows", pairs)
+
+
 def numbers(preview):
     data = analysis("bytes") if not preview else {}
-    out = primary(data) + sensitivity(preview) + selection(preview) + recovery(preview)
+    out = (
+        primary(data)
+        + sensitivity(preview)
+        + selection(preview)
+        + recovery(preview)
+        + replication(preview)
+    )
     other = []
     for key, name in OTHER.items():
         d = (
@@ -379,22 +452,19 @@ def numbers(preview):
     out += cmd("OtherRows", other)
     a = read(E / "interventions/outcomes.json")["summary"]["by_action"]
     rows = []
+    split = analysis("actions")["report"]["simulated"] if not preview else None
     for k, title in ACTIONS.items():
         if k in ("all", "stop"):
             rows.append(r"\midrule")
         rows.append(
             row(
                 title,
-                *(
-                    a[k][v]
-                    for v in (
-                        "positions",
-                        "moves_changed",
-                        "nominations_changed",
-                        "deployed_better",
-                        "deployed_worse",
-                    )
-                ),
+                a[k]["positions"],
+                split[k]["next_move"] if split else DASH,
+                split[k]["stop_only"] if split else DASH,
+                a[k]["nominations_changed"],
+                a[k]["deployed_better"],
+                a[k]["deployed_worse"],
             )
         )
     out += cmd("ActionRows", rows)

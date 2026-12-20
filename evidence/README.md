@@ -1,9 +1,15 @@
 # Experiment records
 
-Each directory holds the exact plan, immutable input blob, history, calibration, search and confirmation records, freeze, decisions and an inventory of published artifacts. Per-campaign observations are in `traces/`. Each record names the scored recipe, seed, interval, hypothesis or role, measurements and charge. Only promoted edits appear in `patches/`. The original target remains unchanged.
+The [study results](results.md) compare the scheduled panels, paired differences and failure-aware deadline estimates. Start with [one measured training change](../docs/byte-model.md) or replay all of the evidence with `./reproduce check --tables`. The [report](../output/pdf/confirmation.pdf) and [source](../paper/) use these measurements.
+
+Each campaign study contains its plan, committed input, calibration history, search and confirmation ledgers, frozen choices and final decisions. The `traces/` entries identify the trial, seed, interval, role, measurements and charge. Only confirmed edits appear in the primary study's `patches/` directory. The controller leaves the input repository untouched.
 
 | Panel | Evidence | Scope |
 | --- | --- | --- |
+| [Byte decoder](bytes/) | [All 42 campaigns](analysis/bytes.csv) | [Shared freeze](text-freeze.json), [seven policies](analysis/bytes.json), [confirmed patches](bytes/patches/) and [paired measurements](bytes/traces/) |
+| [A larger decoder and a new book](novel/) | [Five seeds per recipe](novel/summary.json) | [First-block transfer](../docs/transfer.md) after 512 updates |
+| [Early rankings](horizons/) | [Ordering accuracy](horizons/outcomes.json) | [Continue or replicate](../docs/horizons.md) with the same 64 updates |
+| [Storage interruption](outage/) | [Four independent repetitions](outage/summary.json) | [Post-outage checks](../docs/storage.md) excluded from the primary totals |
 | [Separate byte follow-up](followup/) | [Campaigns](analysis/followup.csv) | [Four nominations, two confirmations, five incomplete campaigns](../docs/followup.md) and [partial checkpoints](partial-work/followup/) |
 | [Text compression](compression/) | [Campaigns](analysis/compression.csv) | [Default and level-9 zlib](../docs/compression.md) compared on the same 30 streams |
 | [Trace to RTL](rtl/) | [Campaigns](analysis/rtl.csv) | [Trained lookup tables](../docs/trace-rtl.md), [circuit counts](analysis/rtl-circuits.json) and [Icarus simulation](hdl/truth.json) |
@@ -12,13 +18,21 @@ Each directory holds the exact plan, immutable input blob, history, calibration,
 | [Packing](packing/) | [Campaigns](analysis/packing.csv) | Expression trees over online bin priority, [pilot](packing-pilot/) and [deployment check](analysis/packing-deployment.json) |
 | [Routing](routing/) | [Campaigns](analysis/routing.csv) | Generated points and checked closed tours |
 | [Crossing curves](simulator/) | [Campaigns](analysis/simulator.csv) | Analytic simulation only |
-| [Recorded decision changes](readout/choices.json) | [Additional finalists](readout/freeze.json) | 144 frozen development prefixes and six reranked fixed searches |
+| [Recorded decision changes](readout/choices.json) | [Paired effects](analysis/readout.json) | 144 frozen development prefixes, [refined move counts](analysis/actions.json) and six reranked fixed searches |
 | [One-decision interventions](interventions/) | [Outcomes](interventions/outcomes.json) | 768 positions in 64 simulated blocks with prior labels intact, hidden or permuted |
 | [Unmodified upstream](karpathy.json) | Eligibility only | Locked CUDA wheel unavailable on the measurement host |
+| [Upstream H100 log](upstream-history.json) | [Validation history](../docs/upstream.md) | 125 published experiment attempts after baseline, separate from all comparisons |
+
+## Check the original observations
+
+- [Campaign costs](costs.csv) show each method's share of its own pilot. [The full accounting](accounting.csv) counts shared work once and includes the extra studies and timed audits. [The cost guide](../docs/costs.md) explains interrupted clocks.
+- [Equal reservations](analysis/reservations.json) compare outcomes available by the same deadline. [Matched blocks](analysis/complete-blocks.json) separate the effects of retrieval, scheduling and their interaction across different treatments of missing outcomes.
+- [Clean-checkout reruns](rechecks/) map fresh scores to the original jobs. The [checkpoint inventories](weights/) cover six archives. The [independent forward implementation](../docs/independent.md) checks the [numerical results](reference/) and threshold decisions from those files.
+- The [file inventory](SHA256SUMS) fixes the machine-readable evidence bytes in this checkout. Use `./reproduce check --inventory` to compare them. Download the larger archives and their checksums from the [release](https://github.com/nazeeh111/AutoResearch-X/releases/tag/v0.1.0). No raw text corpus or third-party proposal model is included.
 
 The [repeatability diagnostic](reproduction/comparison.json) compares one changed fresh launch with two updated runs. The [investigation](../docs/repeatability.md) separates variability in proposal selection from independently repeating the frozen candidate. These later launches do not count toward the registered panel totals.
 
-For a complete positive example, see the [independent dispatch replay](rechecks/dispatch/r000-arx/readback.json) and [adapter receipt](connections.json). The recheck files contain fresh measurements. The adapter receipt shows the separate verdict check and trace import.
+For complete positive examples, see the [byte-model replay](rechecks/bytes/r000-arx/readback.json), [independent dispatch replay](rechecks/dispatch/r000-arx/readback.json) and [adapter receipt](connections.json). The recheck files contain fresh measurements. The adapter receipt shows the separate verdict check and trace import.
 
 The dashboard can read any campaign panel. For example, from the repository root run
 

@@ -20,6 +20,49 @@ FACTORS = {
 }
 
 
+def factorial(blocks, limit):
+    """Sensitivity to the observation rule. Only scheduled availability uses zeros."""
+    policies = set(FACTORS["recall"])
+    complete = {i: b for i, b in blocks.items() if all("quality" in b[m] for m in policies)}
+    output = {}
+    for name, sample in (("four_complete", complete), ("scheduled", blocks)):
+        responses = {}
+        for i, b in sample.items():
+            scores = {}
+            for m in sorted(policies):
+                item = b[m]
+                measured = "quality" in item
+                available = measured and item["cost"]["wall_s"] <= limit
+                target = item.get("time_to_target_s")
+                hit = available and target is not None and target <= limit
+                scores[m] = {
+                    "gain": item["gain"] if available or name == "four_complete" else 0.0,
+                    "target_hit": int(hit),
+                    "capped_wait_s": target if hit else limit,
+                }
+                if name == "four_complete":
+                    scores[m]["raw_gain"] = item["raw_gain"]
+            responses[i] = scores
+        metrics = ["gain", "target_hit", "capped_wait_s"]
+        if name == "four_complete":
+            metrics.append("raw_gain")
+        effects = {}
+        for label, weights in FACTORS.items():
+            by_block = {
+                str(i): {
+                    metric: math.fsum(c * b[m][metric] for m, c in weights.items())
+                    for metric in metrics
+                }
+                for i, b in responses.items()
+            }
+            effects[label] = {
+                "blocks": by_block,
+                **{metric: interval([v[metric] for v in by_block.values()]) for metric in metrics},
+            }
+        output[name] = {"blocks": list(sample), "effects": effects}
+    return output
+
+
 def balanced(data, header):
     policies = header["policies"]
     check(set(policies) == set(POLICIES) and len(policies) == 7, "expected the seven-policy panel")
@@ -74,6 +117,7 @@ def balanced(data, header):
         "blocks": list(whole),
         "incomplete_campaigns": missing,
         "deadline_s": cap,
+        "factorial": factorial(blocks, cap),
         "methods": method,
         "effects": effects,
     }

@@ -176,6 +176,11 @@ def parser():
     ablation = commands.add_parser("ablate", help="toggle retrieval at each frozen control prefix")
     ablation.add_argument("study", type=Path)
     ablation.add_argument(
+        "--refine",
+        action="store_true",
+        help="bound moves over every possible missing ranker choice",
+    )
+    ablation.add_argument(
         "--details", action="store_true", help="show each control and alternative"
     )
     diagnostic = commands.add_parser(
@@ -227,6 +232,10 @@ def execute(args):
 
         return advise(args.study)
     if args.command == "ablate":
+        if args.refine:
+            from .bounds import refine_moves
+
+            return refine_moves(args.study, details=args.details)
         from .ablation import ablate
 
         return ablate(args.study, details=args.details)

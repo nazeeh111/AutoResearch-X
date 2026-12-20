@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from arx.common import atomic, check, encode, read  # noqa: E402
 from arx.contract import POLICIES  # noqa: E402
-from arx.metrics import COSTS  # noqa: E402
+from arx.metrics import COSTS, interval  # noqa: E402
 from arx.pricing import scenario  # noqa: E402
 
 E = ROOT / "evidence"
@@ -50,15 +50,30 @@ EXTRA_COSTS = ("model_tokens", "train_tokens", "peak_worker_bytes", "peak_vram_b
 def estimate(d, digits=4):
     if d.get("mean") is None:
         return "—"
+
+    def show(v):
+        field = f"{v:.{digits}f}"
+        return field.lstrip("-") if float(field) == 0 else field
+
     if d.get("lo") is None:
-        return f"{d['mean']:.{digits}f}"
-    return f"{d['mean']:.{digits}f} [{d['lo']:.{digits}f}, {d['hi']:.{digits}f}]"
+        return show(d["mean"])
+    return f"{show(d['mean'])} [{show(d['lo'])}, {show(d['hi'])}]"
 
 
 def reservations(plan, data):
     """Charge the same slot even on failure, isolating the availability of a result."""
     import math
 
+    if __package__:
+        from .complete_blocks import FACTORS
+    else:
+        from complete_blocks import FACTORS
+
+    arms = {}
+    for row in data["campaigns"]:
+        group = arms.setdefault(row["block"], {})
+        check(row["method"] not in group, "repeated row in matched block")
+        group[row["method"]] = row
     result = {}
     for pct in (25, 50, 75, 100):
         limit = plan["budget"]["seconds"] * pct / 100
@@ -73,6 +88,30 @@ def reservations(plan, data):
                 ),
                 "different common deadline results",
             )
+        slot["factorial_gain"] = {}
+        for key, weights in FACTORS.items():
+            gains = []
+            for block in arms.values():
+                check(set(weights) <= set(block), "unscheduled factor")
+                gains.append(
+                    math.fsum(
+                        w * block[m]["gain"]
+                        for m, w in weights.items()
+                        if "quality" in block[m] and block[m]["cost"]["wall_s"] <= limit
+                    )
+                )
+            estimate_at_deadline = interval(gains)
+            check(
+                math.isclose(
+                    estimate_at_deadline["mean"],
+                    math.fsum(
+                        w * slot["methods"][m]["deployed_gain"]["mean"] for m, w in weights.items()
+                    ),
+                    abs_tol=1e-12,
+                ),
+                "factor contrast differs from delivery means",
+            )
+            slot["factorial_gain"][key] = estimate_at_deadline
         result[str(pct)] = slot
     return result
 
@@ -111,6 +150,30 @@ def reservation_table(lines, booked):
             "",
         ]
     )
+
+    lines.extend(
+        [
+            "### Policy changes at shorter deadlines",
+            "",
+            "The gain differences below use all six scheduled blocks. Each policy keeps its actual timing. This retrospective calculation varies only the point at which an unfinished decision is counted as zero improvement. Retrieval changes both proposal selection and potentially nomination. The estimates cannot isolate an individual step.",
+            "",
+            "| Seconds | Retrieval | Scheduling | Interaction |",
+            "| ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for group in booked.values():
+        stats = group["factorial_gain"]
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    f"{group['seconds']:,.0f}",
+                    *(estimate(stats[k]) for k in ("recall", "schedule", "interaction")),
+                ]
+            )
+            + " |"
+        )
+    lines.append("")
 
 
 def complete_table(lines, result):
@@ -164,6 +227,43 @@ def complete_table(lines, result):
             + " |"
         )
     lines.append("")
+
+
+def factorial_table(lines, result):
+    lines.extend(
+        [
+            "## How missing campaigns affect the two factors",
+            "",
+            "This additional sensitivity check was specified after seeing the outcomes. It compares Fixed, Recall, Schedule and Joint. The four-policy rows omit a block only if a required policy is missing. The scheduled rows charge a full reservation per policy. A decision unavailable by the deadline earns zero gain and no hit. Every miss incurs the entire wait. Gain is in bits per byte. Positive differences favor the change for gain and hit rate, negative differences favor it for waiting time.",
+            "",
+            "| Sample | Blocks | Change | Retained gain | Hit rate difference | Capped wait difference (s) |",
+            "| --- | ---: | --- | ---: | ---: | ---: |",
+        ]
+    )
+    for key, label in (("four_complete", "Four policies complete"), ("scheduled", "All scheduled")):
+        group = result["factorial"][key]
+        for factor, title in (
+            ("recall", "Retrieval"),
+            ("schedule", "Scheduling"),
+            ("interaction", "Interaction"),
+        ):
+            effect = group["effects"][factor]
+            fields = [
+                label,
+                str(len(group["blocks"])),
+                title,
+                estimate(effect["gain"]),
+                estimate(effect["target_hit"], 3),
+                estimate(effect["capped_wait_s"], 1),
+            ]
+            lines.append("| " + " | ".join(fields) + " |")
+    lines.extend(
+        [
+            "",
+            "The [within-block differences](analysis/complete-blocks.json) preserve the pairing. The proposal model, evaluation settings and pilot bank are shared. Excluding otherwise usable blocks because a comparator was missing changes the sample. None of these calculations fills in an unobserved score.",
+            "",
+        ]
+    )
 
 
 def readout_table(lines, result):
@@ -278,7 +378,10 @@ def summary(names, *, supplemental=False):
         data["followup"] = read(E / "analysis/followup.json")
     for key, d in data.items():
         if key == "followup":
-            from complete_blocks import balanced
+            if __package__:
+                from .complete_blocks import balanced
+            else:
+                from complete_blocks import balanced
 
             shared = balanced(data["bytes"], read(E / "bytes/study.json"))
             extra["analysis/complete-blocks.json"] = (encode(shared) + "\n").encode()
@@ -286,6 +389,7 @@ def summary(names, *, supplemental=False):
             extra["analysis/reservations.json"] = (encode(paid) + "\n").encode()
             reservation_table(lines, paid)
             complete_table(lines, shared)
+            factorial_table(lines, shared)
             readout_table(lines, read(E / "analysis/readout.json"))
             outage = read(E / "outage/summary.json")
             lines.extend(

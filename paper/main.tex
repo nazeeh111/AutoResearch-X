@@ -1,0 +1,847 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.97in,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,skip=6pt,hypcap=false]{caption}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\definecolor{ink}{RGB}{24,54,66}
+\definecolor{muted}{RGB}{78,94,102}
+\usepackage[colorlinks,allcolors=ink,breaklinks]{hyperref}
+\hypersetup{pdfauthor={},pdftitle={Do early training gains survive longer runs?},
+pdfsubject={Budgeted search and independent paired evaluation under distribution shift}}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{2.2pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.13}
+\newcommand{\bpb}{\ensuremath{\mathrm{bpb}}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\spacer}{\vspace{3pt}}
+\newcommand{\tech}[1]{\texttt{\small #1}}
+\newenvironment{datachart}{\par\medskip\begingroup\centering\small\setlength{\tabcolsep}{5.2pt}}{\par\endgroup\medskip}
+\input{measurements}
+\input{interpretation}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Do early training gains survive longer runs?\par}
+\vspace{5pt}
+{\large Budgeted search and paired confirmation under distribution shift\par}
+\end{center}
+\begin{abstract}
+A search procedure can improve a short development run by selecting a fast start.
+We examine whether the resulting recipe still wins after six times as many updates,
+a fresh initialization and a change in training data and context length.
+Seven policies share a byte decoder, a local proposal model and a common allocation
+in six matched blocks. We freeze every nomination before scoring any final job.
+Each edit must beat the incumbent by more than 0.003 bits per byte on every
+one of five paired starts in each of two settings. \AbstractResult{}
+We also compare spending a second interval on continuation or replication,
+and intervene on individual actions in a separate simulation.
+Across 768 simulated decisions, the next experiment changed 405 times.
+Only the set of stopped branches changed in another 41 cases.
+The retained outcome improved 26 times and worsened 30 times.
+This distinction between changing a search and improving its result motivates
+reporting both the attempted and the retained gains.
+\end{abstract}
+
+\section{What should count as an improvement?}
+
+Consider a search over the priority rule for a simulated job shop.
+An edit lowered weighted minutes late from 16.56 to 8.63 on the original
+workload and from 101.33 to 32.40 after changing the workload.
+All ten matched comparisons favored the edit. A target of 20 in each setting
+remained out of reach. Calling the experiment simply a success would obscure
+the difference between a better rule and a solved problem.
+
+The same distinction matters in language modeling. An aggressive learning rate
+can improve an early reading and leave a worse model later. Selecting among many
+such readings creates another source of optimism \cite{cawley}. A useful unit
+of evaluation is a \emph{complete campaign}, starting with a reference recipe
+and ending in a decision to change it or keep it. We ask how much improvement
+survives that decision, how long a confirmed target takes, and whether access
+to earlier trajectories helps allocate the next experiment.
+
+\paragraph{Context.}
+Karpathy's single-device training projects motivate the editable training
+recipe and bits-per-byte metric \cite{auto,nano}. Hyperband allocates resources
+among configurations \cite{hyperband}, BOHB combines allocation with model-based
+search \cite{bohb}, and freeze--thaw optimization models learning curves to
+decide when to resume a run \cite{thaw}. Population methods maintain diverse
+programs for later mutation \cite{oe,shinka}. Here the main comparison varies
+retrieval and scheduling while preserving a separate resource allocation for
+independent evaluation. The experiments are small enough to inspect every job.
+
+\clearpage
+\section{The decision and its cost}
+
+Let $b$ denote the baseline and $c$ the single frozen nomination in a campaign.
+Write $L$ for a quantity to minimize, reversing the sign for accuracy.
+The two settings $e\in\{0,1\}$ denote the original and shifted workloads.
+Within setting $e$ and seed $i$, the two jobs use the same random initialization
+and input stream where the task permits. Neither job inherits search weights.
+With $n=5$ the paired observations and the decision are
+\begin{align}
+ d_{ei} &= L_{ei}(b)-L_{ei}(c),&
+ \bar d_e &= n^{-1}\sum_{i=1}^{n} d_{ei}, \label{eq:gain}\\
+ A &= \ind\!\left\{\min_{e,i}d_{ei}>\delta\right\},&
+ G &= A\,(\bar d_0+\bar d_1)/2. \label{eq:gate}
+\end{align}
+$G$ is the gain of the recipe selected for use. The raw gain omits the factor
+$A$. The selected mean loss is
+\begin{equation}
+ Q=\tfrac12\sum_{e=0}^1 \bigl[\bar L_e(b)-A\bar d_e\bigr].
+\end{equation}
+A tie at the margin keeps the original. Missing confirmation keeps it too,
+with zero realized improvement and no invented quality score. No deployment
+is performed by the evaluator.
+
+\paragraph{What the rule guarantees.}
+For one prespecified setting with independent draws and
+$\Pr(d_{ei}>\delta)\leq 1/2$, the probability that all five exceed the margin is
+at most $2^{-5}$. Requiring both settings to pass also bounds false promotion
+by $2^{-5}$ if either setting satisfies that null. Independence between settings
+is unnecessary for this bound. The assumptions concern draws from the particular
+seed and sampling procedure. They do not extend to arbitrary texts or model
+sizes. There is no family-wise guarantee across the many nominations.
+The same paired observations determine $A$ and estimate $G$, so conditioning
+on promotion alone would favor unusually large estimates.
+
+\paragraph{Time to target.}
+Let $T$ be the active cost to reach the terminal decision and $q$ the target.
+A hit requires $\max_e\{\bar L_e(b)-A\bar d_e\}\le q$.
+A rejected candidate can therefore yield a hit if the baseline qualifies.
+We report hit counts and $T$ conditional on a hit. Misses are censored at
+the last observed cost. An early development crossing never starts the clock
+for a confirmed hit.
+
+\paragraph{Reserved resources.}
+A campaign with ceiling $B$ reserves $R$ for confirmation. The search cannot
+start a new evaluation with more than $B-R$ minus its spending to date.
+For a fixed reservation of $t\le B$ seconds, $m$ proposal slots, hourly cost
+$p$ and per-slot fee $f$, the simulated charge and available gain are
+\begin{equation}
+ C(t)=pt/3600+mf,\qquad G(t)=G\,\ind\{T\le t\}.
+ \label{eq:reservation}
+\end{equation}
+This charges idle time and unused slots. Increasing $t$ reveals completed
+decisions along the observed path. It cannot create new work or change the
+scheduler retrospectively.
+
+\clearpage
+\section{Search policies}
+
+The controller reads a committed file and a finite set of allowed changes.
+A proposal is a vector of literal choices. The trusted evaluator alone chooses
+the data partition, score function and resource limits. A pilot bank contains
+12 development trajectories in the byte study, one at the baseline and 11
+from seeded marginal sweeps. Each has a short score after 32 updates and a
+second score after continuation to 64. All blocks share this bank.
+
+\subsection{Using earlier trajectories}
+We work in utility units $u=-L$. For recipe $x$, let $N(x)$ be the four pilot
+recipes nearest in Hamming distance $h$ over the six fields. Break distance ties
+by the recorded pilot index. With $w_j=2^{-h(x,x_j)}$, define
+\begin{equation}
+ m_s(x)=\frac{\sum_{j\in N(x)}w_j u_{js}}{\sum_{j\in N(x)}w_j},
+ \qquad
+ \widehat u_{64}(x)=m_{64}(x)+0.6\{\bar u_{32}(x)-m_{32}(x)\}.
+ \label{eq:recall}
+\end{equation}
+Before observing $x$ the predictive score is $m_{64}(x)$. Afterward, a short
+observation adjusts it. A completed extension replaces the forecast.
+The coefficient, neighborhood and distance are fixed design choices. They
+give no special treatment to ordered learning rates or to changes in scale.
+
+Each new move presents eight alternatives. Let $z$ center and divide by the
+population standard deviation within a slate, returning zero at negligible
+dispersion. The ranking score of option $j$ is
+$z(\ell)_j+1.5z(v)_j$, where $\ell$ is the proposal model's letter logit.
+$v$ is the prior forecast, the Parzen score, or zero as indicated below.
+
+\begin{datachart}
+\captionof{table}{Comparators on the common task. All see their own development
+measurements. The four lower rows form a two-by-two design.}\label{tab:design}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Policy & New candidate or allocation & Nomination rule\\
+\midrule
+Greedy & Mutate the best short parent & Best short score\\
+Parzen & Global proposals, tuned density ratio & Best short score\\
+Archive & Sample parents from two islands & Best short score\\
+\midrule
+Fixed & Predetermined global and local moves & Best short score\\
+Recall & Fixed allocation with pilot retrieval & Best forecast\\
+Schedule & Adaptive moves, pilot hidden & Best extension if any\\
+Joint & Adaptive moves with pilot retrieval & Best extension if any\\
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+The Parzen control ranks by a product of categorical good-to-bad density
+ratios \cite{tpe}. We choose among three good fractions $(0.25,0.4,0.5)$ and
+three symmetric pseudocounts $(0.25,1,2)$ by holding out pairs of pilot records
+and predicting their order at the second reading. The archive control uses
+OpenEvolve's population database, parent sampling, feature archive and migration
+\cite{oe}. Its proposals and scoring run in the common harness. These are
+component comparisons. They cannot establish a ranking of complete autonomous
+systems.
+
+\clearpage
+\section{A controlled byte-model experiment}
+
+\paragraph{Allocation.}
+A block fixes the search seed, confirmation seed pairs and input schedule.
+Each block assigns all seven policies in shuffled order. Each first reproduces
+the baseline twice at the same seed. Twelve slots follow. A slot buys one
+32-update interval and one model ranking. A repeat uses a fresh seed.
+An extension restores the optimizer and model to continue for 32 more updates.
+The learning-rate decay uses a common 192-update horizon throughout.
+The fixed schedule starts globally and attempts a global move every third slot.
+Local moves can widen when a neighborhood is exhausted.
+
+With at least four unextended alternatives, the adaptive scheduler can stop
+the weakest branch if its gap exceeds 1.5 cross-recipe standard deviations.
+It can repeat a close contender on slots 3 and 8, and preferentially extends
+different contenders on the last three slots. A disagreement between the
+short and forecast leaders can redirect a local move toward exploration.
+When continuation is forced, the comparison still pays for the model pass.
+A standalone campaign can skip these unused calls.
+
+\paragraph{Proposal model and trainer.}
+A local Qwen3-0.6B model \cite{qwen} in Q4\_K\_M format ranks eight alternatives
+by next-token logits for letters A through H. Each prompt is padded to
+384 tokens. The order is seeded, and letter or position biases can affect
+selections. The agent chooses among permitted edits. It never observes the
+protected scores. Each training job fits a 70,656-parameter causal byte decoder
+with two blocks, width 48, three heads, rotary positions \cite{rope}, RMS
+normalization \cite{rms} and AdamW \cite{adamw}. We vary learning rate,
+warmup, activation, decay schedule, weight decay and second-moment coefficient.
+
+\begin{datachart}
+\captionof{table}{Byte offsets in Tiny Shakespeare \cite{text}, with upper
+endpoints excluded. Development uses $[600000,680000)$ throughout.}\label{tab:splits}
+\begin{tabular}{@{}lrrcc@{}}
+\toprule
+Setting & Training bytes & Test bytes & Context & Batch\\
+\midrule
+Original & $[0,600000)$ & $[900000,1000000)$ & 32 & 8\\
+Shifted & $[680000,900000)$ & $[1000000,1115394)$ & 64 & 4\\
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\paragraph{Exposure and measurement.}
+The two byte panels and the compression study shared a text source. We sealed
+all three searches together before the first test. The record binds each study,
+pilot, ordered search history and nomination. Each final role starts at update zero, with alternating role order
+and five seeds per setting. One held-out reading uses 2,048 reproducibly
+sampled targets. For logits $a_{tk}$ and correct byte $y_t$, the scorer checks
+the training reduction against the double-precision value
+\begin{equation}
+ L=\frac{1}{N\log 2}\sum_{t=1}^N
+ \left(\log\sum_{k=0}^{255}\exp a_{tk}-a_{t y_t}\right).
+\end{equation}
+Windows can overlap and the text can repeat. The shift changes training text
+and context simultaneously. Neither change can be isolated here.
+
+\clearpage
+\section{Performance after confirmation}
+
+\PrimarySummary{}
+
+\begin{datachart}
+\captionof{table}{Byte-model decisions. Each policy has six scheduled campaigns.
+$C$ counts complete decisions, $P$ promotions and $H$ hits at 3.5 \bpb{} in both
+settings. Loss $Q$ is lower when better. Gains are in \bpb{} and higher when
+better. Means use complete campaigns. The last column counts harmful transfers among positive original gains.}\label{tab:main}
+\begin{tabular}{@{}lrrr rrrr@{}}
+\toprule
+Policy & $C$ & $P$ & $H$ & $Q$ & Raw gain & Retained $G$ & Harm / source$+$\\
+\midrule
+\PrimaryRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\paragraph{Comparing matched campaigns.}
+We subtract the retained gain of the second policy from that of the first
+within a block. Pairing holds the baseline seeds fixed. Raw gains let us
+distinguish a better nominee from one that survives the decision rule.
+A different nominee is counted by its recipe, even if its score ties.
+The comparison concerns the \emph{entire} policy. Access to the prior can
+change the parent, the move and every later observation.
+
+\begin{datachart}
+\captionof{table}{Matched differences in retained gain. Positive values favor
+the first policy. The interval is a descriptive 95\% block bootstrap interval.
+Win and loss counts exclude ties. The last column counts changed nominations.}\label{tab:effects}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Contrast & Blocks & Difference & Interval & Win / loss & Changed\\
+\midrule
+\ContrastRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\PolicyResult{}
+
+\paragraph{Uncertainty.}
+The resampling unit is a campaign block. For $2\le k\le6$ matched blocks
+we enumerate all $k^k$ bootstrap samples by multinomial weights. For panels with
+more than six blocks we use 10,000 seeded resamples. Percentile intervals
+condition on the shared pilot bank, corpus and evaluation procedure.
+Pairs of seeds, other methods in a block and repeated recipes are dependent.
+With so few blocks the interval can collapse when every observed contrast
+is zero. Neither a narrow interval nor a count of favorable seeds establishes
+a general policy advantage.
+
+\clearpage
+\section{Incomplete measurements and sensitivity}
+
+In block six, Parzen completed its two baseline runs and ten proposals.
+The eleventh ranking request (\tech{s012}) had no recorded reply.
+We did not reissue it. Slot twelve never started. The campaign retained the baseline without
+a final measurement. In Table~\ref{tab:main} it contributes a miss and no
+observed loss. Table~\ref{tab:effects} uses the available matched blocks for
+each pair. Three primary confirmations later stopped in a storage outage
+(Section~\ref{sec:failure}). Excluding hard cases could bias a comparison.
+
+Before any byte tests we recorded the interruption and specified an additional
+block. It uses a new master seed, an independently generated pilot bank and a
+correction to the archive adapter described below. The task, horizons, model,
+machine and per-campaign ceilings stay fixed. Each standalone policy now bears
+a full pilot. This check changes several factors at once. We keep it separate
+from the primary estimates.
+
+\begin{datachart}
+\captionof{table}{Blocks with all policies observed, followed by the extra
+block alone. $Q$ and $G$ have the same units as Table~\ref{tab:main}.
+Counts are promotions and target hits. A dash marks an unavailable result.}\label{tab:sensitivity}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Complete blocks ($k=\CompleteCount$)} &
+\multicolumn{4}{c}{Additional block}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Policy & $Q$ & $G$ & $P$ & $H$ & $Q$ & $G$ & $P$ & $H$\\
+\midrule
+\SensitivityRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\paragraph{Separating retrieval and scheduling.}
+Let $J,S,R,F$ be block outcomes for Joint, Schedule, Recall and Fixed.
+Average the whole-policy effect of retrieval across schedules and the effect
+of scheduling across both levels of retrieval. Their interaction compares
+the retrieval effects between schedules. In each complete block compute
+\begin{equation}
+ M=\tfrac12[(J-S)+(R-F)],\quad
+ D=\tfrac12[(J-R)+(S-F)],\quad
+ I=(J-S)-(R-F).
+\end{equation}
+
+\begin{datachart}
+\captionof{table}{Effects on retained gain in \bpb{}, with 95\% block intervals
+below. The first row requires all seven methods. The two further analyses were
+added after observing the failures. One requires only the four relevant policies.
+The last uses every block, crediting zero gain to an unavailable result at
+3,600 seconds.}\label{tab:factor}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Sample & $k$ & Retrieval $M$ & Scheduling $D$ & Interaction $I$\\
+\midrule
+\FactorRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\SensitivityResult{}
+
+\clearpage
+\section{At which decisions did the prior matter?}
+
+We separate the next move from the outcome of a long sequence of moves.
+On the observed Fixed and Schedule paths, we reveal the pilot at just one
+decision. Earlier choices, observations and random seeds remain unchanged.
+We reconsider 12 positions in each of six blocks per policy.
+
+A move comprises an action, parent and recipe. For unchanged prompts and
+alternatives we reuse the recorded logits. Forced continuations and repeats
+need only their parent. For 39 changed prompts we lack a ranking. In an
+additional check we enumerate all eight choices, treating a repeated recipe
+as a replication from its first appearance. No choice can reproduce the
+observed move in any of these cases. The new recipe remains unknown.
+
+\begin{datachart}
+\captionof{table}{Single uses of retrieval on byte paths. Known denotes
+reconstructed alternatives. Changes among them plus differences forced
+under every possible ranking give total changed moves. Stops denotes changes
+in which branches stop, possibly alongside a move change.}\label{tab:switch}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Control & Action & Slots & Known & Changed & Forced & Total & Stops\\
+\midrule
+\SwitchRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+Retrieval changed 49 of 72 adaptive moves and 53 of 72 fixed moves.
+In seven of 18 extensions, the prior
+changed which model would receive the next 32 updates. This analysis does
+not reveal the later quality of unobserved edits.
+
+\paragraph{Using the pilot only for the final nomination.}
+At the end of each observed path, change only the selection rule.
+All adaptive finalists already had extension measurements, leaving the
+nomination unchanged. On fixed paths the adjusted forecast in
+Eq.~\eqref{eq:recall} changed four choices. We froze all six alternatives
+after examining development paths and before accessing final scores.
+Each received a separate confirmation with the original seeds and budget.
+Even unchanged recipes and all baselines were trained again.
+
+\begin{datachart}
+\captionof{table}{Effect of reranking the fixed search at the last decision.
+The two losses refer to selected recipes. Changes in gains subtract the
+original fixed result. All four quantities are in \bpb{}.}\label{tab:readout}
+\begin{tabular}{@{}rllrrrr@{}}
+\toprule
+Block & Initial & Revised & Initial $Q$ & Revised $Q$ & Raw change & Change in $G$\\
+\midrule
+\RerankRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\SelectionResult{}
+
+\clearpage
+\section{Which early orderings survive?}
+
+A strict reversal requires the signed development difference to change sign
+between steps 32 and 192 of the same fresh jobs. A tie at either endpoint
+does not count. Comparing the candidate to its matched baseline gives
+\BaselineReversals{}. Comparing different nominations from the same block,
+setting and seed gives \PairReversals{}. These comparisons use development
+readings. In contrast, \emph{harmful transfer} requires $\bar d_0>0$
+and $\bar d_1<0$ on the two held-out scores. \TransferCount{}
+
+\begin{datachart}
+\input{scatter}
+\captionof{figure}{Original and shifted held-out gains for frozen byte
+nominations. Each mark is a campaign averaged over five starts per setting.
+The lower right region contains harmful transfers. Repeated nominations can
+coincide. A positive mean on both axes is insufficient for promotion.}\label{fig:transfer}
+\end{datachart}
+
+\paragraph{Continue or repeat?}
+We deduplicate the baseline and nominees within each block. For each ordered
+pair of distinct original-setting seeds $(a,b)$ we compare using 64 updates
+on $a$ with using 32 on each. The target order comes from mean held-out loss
+on the other three original seeds or the five shifted seeds. Forecasts see
+only original-setting development readings. A correct pair earns one, a
+forecast tie one half, and a reversal zero. We omit target ties and average
+within each block before comparing rules.
+
+\begin{datachart}
+\captionof{table}{Ordering accuracy among already selected recipes. The
+20 rotations share seeds. Updates exclude the common pilot cost.}\label{tab:order}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Information & New updates & Original & Shifted\\
+\midrule
+\OrderingRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\OrderingResult{} This diagnostic holds the pool fixed. It cannot recover the
+quality of a recipe that no method nominated.
+
+\clearpage
+\section{What did a decision cost?}
+
+Each complete byte campaign uses 4,288 optimizer updates, 1,097,728 training
+tokens and 168 development or test readings of 2,048 targets each. It
+reserves 12 ranking calls totaling 4,608 input tokens. A pilot adds
+768 training updates once across the study. The common per-campaign ceiling
+is 3,600 active seconds, with 2,400 reserved for confirmation. Different
+activations can still require different arithmetic. \WorkParity{}
+
+\begin{datachart}
+\captionof{table}{Ledger seconds per scheduled campaign, including one sixth
+of a pilot. Selection includes retrieval, slate construction and scheduling.
+Other includes startup, communication, checkpoints and the interruption
+charge. Rounding can affect totals.}\label{tab:cost}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Policy & Training & Scoring & Inference & Selection & Other & Total\\
+\midrule
+\CostRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\CostResult{}
+The primary search used one stream on a shared Apple silicon CPU host.
+Three processes confirmed disjoint blocks, preserving order within each.
+Each trainer used one thread and proposal inference used up to two.
+The first job paid for model startup. Costs sum overlapping worker times
+and exclude the final receipt write, setup outside jobs and offline audits.
+Process memory can reflect earlier jobs and excludes the proposal process.
+Timing depends on host load and offers limited evidence about speed.
+
+\begin{datachart}
+\captionof{table}{Observed seconds to target among hits, with the denominator
+in parentheses. Capped wait charges every miss 3,600 seconds. The last
+columns simulate equal reservation deadlines in seconds
+using Eq.~\eqref{eq:reservation}. A late or failed decision contributes zero
+gain. The denominator in each simulated column is six.}\label{tab:time}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Wait (s)} & \multicolumn{4}{c}{Mean retained gain by deadline (\bpb)}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-7}
+Policy & Time if hit & Capped & 900 & 1,800 & 2,700 & 3,600\\
+\midrule
+\DeadlineRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+There were no external model or compute charges. A measured gain per dollar
+would divide by zero. At an illustrative reservation of one dollar per hour
+and zero per proposal, the last column would also give gain per reserved dollar.
+This is an accounting scenario. It does not estimate the cost of electricity
+or ownership, or the performance of a different device.
+
+\clearpage
+\section{What happens when a measurement stops?}\label{sec:failure}
+
+Of the seven extra searches, three exceeded their search allowance.
+Parzen received its last ranking, but no measurement returned. Schedule and
+Fixed stopped during inference. Archive and Joint each completed 19 of 20
+confirmation jobs. On both final jobs the last durable checkpoint was at
+update 160. Recomputing development loss from those states gave 3.49967
+and 3.49458 \bpb{}, respectively. Despite being below the 3.5 target, neither
+was a completed held-out measurement. Both campaigns count as misses.
+
+\paragraph{A separate interruption.}
+The shared volume filled while writing checkpoints in three primary
+campaigns and one reranking experiment. Their remaining time allowances
+expired. We retained the baseline in all four. After recording the failed
+job identities and original frozen recipes, we specified an additional check.
+It repeats all 20 jobs per affected recipe in the original order with fresh
+weights. Each receives the original 3,600-second limit less the original
+search and calibration share and any reranking cost. The procedures cannot
+replace the original observations.
+
+\begin{datachart}
+\captionof{table}{Additional measurements after storage exhaustion. The
+third column counts scored jobs before interruption. The gains in \bpb{}
+and strict threshold check concern the repeat alone. These results do not
+enter the primary analysis.}\label{tab:storage}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Policy & Block & Prior jobs & Raw gain & Minimum gain & Pass\\
+\midrule
+\StorageRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\StorageOutcome{} All 44 saved states agreed. All four repeats met
+the target, so losing these cases can matter for method comparisons.
+The same outage also interrupted a clean-checkout
+verification of the extra Recall result. Eighteen completed scores and
+their checkpoint hashes agreed. An independent new attempt reproduced
+all 20 scores and states exactly. Both attempts count toward costs.
+
+\paragraph{Interpreting time.}
+The first controller charged the entire interval from the last durable
+record to recovery. This can exceed a campaign ceiling even when the worker
+has stopped. Later code caps carried time at the original authorization.
+We retain gross debits and subtract the overhead of recovered jobs in an
+active estimate. This subtraction can remove real startup time. No missing
+model response is assigned an invented token count.
+
+\AuditCosts{} The sums include overlapping jobs, a single charge per pilot,
+the diagnostic studies and recorded checks. They exclude corpus preparation,
+setup, software development, publication and an interrupted weight audit
+that left no elapsed timer. Some audit timers do
+not separate training, inference and scoring. A worker peak excludes other
+concurrent processes.
+
+\clearpage
+\section{Changing the corpus and the task}
+
+\subsection{A longer cross-corpus test}
+Before byte confirmation began, we specified a second check using the baseline
+and every available nomination from the first block, irrespective of its later
+verdict. We trained from scratch on \emph{Pride and Prejudice} \cite{austen},
+changing the decoder to three blocks of width 64 and 155,648 parameters.
+Training used byte range $[12000,512000)$ and diagnostics used
+$[512000,580000)$. Each job scored 8,192 targets within $[580000,690000)$.
+The context was 64 bytes and the batch contained four sequences.
+The 512-update schedule is sixteen times the original screening horizon.
+We reused identical recipes and paired the same five new seeds across methods.
+
+\begin{datachart}
+\captionof{table}{First-block transfer. Gain and its minimum across seeds
+are measured against the same larger baseline. All five gains must exceed
+0.003 \bpb{} to pass this separate test.}\label{tab:novel}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Source & Mean \bpb & Mean gain & Minimum & Pass\\
+\midrule
+\NovelRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\NovelResult{} Changing corpus, width, depth and horizon together precludes
+attributing any difference to a single factor. This check never revises the
+original decision.
+
+\subsection{Learning a circuit from a trace}
+A second training panel uses a generated three-input lookup-table task.
+A trace gives the output bit at each of eight inputs. A decoder learns to
+emit the eight bits of a synthesizable Verilog lookup table. We split the 256
+Boolean functions by a fixed permutation into 144 training, 32 development,
+40 original test and 40 shifted test functions. The shifted setting also
+reverses the order of the input trace in training and testing. The output
+order stays fixed. A direct permutation can solve this task exactly, making
+it a controlled training and verification exercise.
+
+The greedy, Parzen, archive and joint policies use a common seeded proposer,
+nine 24-update slots, two blocks and a 144-update confirmation horizon.
+The promotion metric is teacher-forced bits per output bit, with margin
+0.0001. At inference, decoding chooses greedily between the two bit tokens.
+We also evaluate the complete truth table for each generated circuit.
+\RtlResult{}
+
+\clearpage
+\section{The effect of remembering one decision}
+
+Comparing full policies mixes the immediate consequences of a move and the
+future paths it makes possible. We therefore run a separate, explicitly
+simulated experiment with learning curves that can cross. In this experiment
+$s$ controls initial speed, $v$ stability, $m$ their interaction and $t$ the
+number of short intervals. The synthetic loss is
+\begin{align}
+ F_e(s,v,m) &= 1.5+\lambda_e s^2+0.17(v-1.5)^2+0.12(m-v/2)^2,\\
+ L_e(t) &= F_e(s,v,m)+2.1\exp[-0.48(s+0.6)t]+\epsilon_0+s\epsilon_1 .
+\end{align}
+Here $\lambda_e$ is 0.08 before the shift and 0.27 after it.
+The two seeded Gaussian terms have standard deviations 0.035 and 0.028.
+This construction deliberately penalizes some fast starts.
+
+\paragraph{Paired interventions.}
+For each of 64 blocks, the scheduler with the pilot hidden generates a path of
+12 moves. At every prefix, we reconsider just the next move with retrieval
+enabled. We then hide the pilot again, re-evaluate the changed trajectory and
+continue to the same slot limit. The random numbers are matched by position.
+A second comparison permutes pilot recipes while keeping each trajectory's
+two readings together. A third suppresses a stop while preserving the current
+move. All resulting paths and nominations are fixed before held-out scoring.
+Repeated nominations in a block share identical evaluations.
+
+\begin{datachart}
+\captionof{table}{Simulated interventions. Move counts changes in the next
+action, parent or recipe. Stop only counts a change to pruning with the move
+held fixed. Remaining columns count changed finalists and better or worse
+retained outcomes. The last two rows are separate contrasts.}\label{tab:interventions}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Comparison & Positions & Move & Stop only & Nominee & Better & Worse\\
+\midrule
+\ActionRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+Of 446 decisions that changed, 348 changed only the move, 41 only pruning
+and 57 both. Across the 768 positions, the mean raw change was
+\InterventionEffect{}. For the deployed result it was
+$-0.000072$ in simulated loss-reduction units.
+The block intervals condition on a single pilot bank. Stopping affected many
+paths but changed the final recipe in only 18 of the 357 stop comparisons.
+The action strata differ in which prefixes they contain, so their differences
+are descriptive. No ranking of training algorithms follows from simulated
+loss. Generating the study took 282 active seconds, with a separate 475-second
+rederivation on the same host.
+
+\clearpage
+\section{Beyond the training loop}
+
+Six additional panels test decisions outside neural training. The proposal
+and evaluation interfaces remain the same. Each panel uses its own scale and
+target. Combining their raw numbers into a single average would be arbitrary.
+
+\begin{datachart}
+\captionof{table}{Mean selected quality over completed campaigns. Lower is better
+except for lookup accuracy. A dash denotes an absent or unmeasured method.
+The simulation row refers to full campaigns, separate from the interventions
+in Table~\ref{tab:interventions}.}\label{tab:other}
+\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Task & Greedy & Parzen & Archive & Fixed & Recall & Schedule & Joint\\
+\midrule
+\OtherRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\paragraph{Dispatch and lookup.}
+A custom agent changed four literal coefficients in a Python priority rule.
+The evaluator simulated jobs with changed arrival rates and weights. The
+opening example used four batches per screen and 24 per final job. Repeating
+all 20 longer jobs from a clean checkout reproduced every score exactly.
+For the lookup task, a pinned application \cite{repair} answered generated
+departure requests. The shift increased the possible number of stale listings
+and irrelevant pages. Across two blocks, the joint policy achieved mean
+accuracy 0.473 against 0.884 for Parzen search. Such a small panel is evidence
+of a failure case, with limited precision about its frequency.
+
+\paragraph{Online packing.}
+The search changed four leaf names and three operators in a small expression
+tree. A separate interpreter checked item count, bin identifiers and capacity.
+A new pilot study supplied development evidence to the six comparison blocks.
+Only one of 42 nominations passed, under scheduling without retrieval. Its
+priority simplifies to the number of items in a bin minus its free space.
+We applied this patch in a disposable repository and reproduced the independent
+interpreter's assignments on 15,000 items. On 300 generated streams it used
+5,817 bins against 5,842 under first fit. An additional best-fit check used
+5,817 as well, with different assignments on 64 streams. The search recovered
+a useful heuristic without establishing an improvement over best fit.
+
+\paragraph{Routing, compression and simulated learning.}
+Routing measures length divided by the square root of the number of stops.
+The evaluator checks a closed tour through every point, changing from 22
+uniformly distributed points to 36 points in two regions. Compression
+minimizes the output-to-input byte ratio under lossless decompression. The
+shift reduces chunk size from 4,096 to 512 bytes and changes the text span.
+The full simulation panel uses 12 blocks. Only four of its 84 campaigns
+promoted, three under scheduling alone and one under archive selection.
+\OtherResult{}
+
+\clearpage
+\section{Reconstructing a training decision}
+
+\paragraph{One complete example.}
+In the first block, the joint policy reproduced a development loss of 4.2564
+twice at 32 updates. The recipe ultimately chosen came from a global
+move, trial
+\tech{s007}. It scored 3.7543 at 32 updates. Trial \tech{s012} resumed this
+state and reached 3.4880 after 64 updates. A development score below 3.5
+did not qualify as a hit.
+
+The nomination used a learning rate of 0.015 with no warmup, squared ReLU,
+annealing strength 0.95, weight decay 0.01 and second-moment coefficient 0.95.
+Each final role started from step zero. For example, the first original pair
+used seed 59511588. The candidate file's SHA-256 starts with \tech{2623b7fc}.
+This identifies the saved state without using the original working directory.
+
+\begin{datachart}
+\captionof{table}{Independent starts at 192 updates for one frozen nomination.
+Columns show baseline and candidate loss, followed by paired gain in \bpb{}.
+Indices across settings refer to different seeds.}\label{tab:worked}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Original} & \multicolumn{3}{c}{Shifted}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Pair & Baseline & Candidate & Gain & Baseline & Candidate & Gain\\
+\midrule
+\WorkedRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+\ColdResult{}
+
+\paragraph{A second implementation.}
+Training again can repeat a bug in the model. We implemented a second decoder
+in double-precision NumPy using complex rotary multiplication, explicit masked
+attention and target log probabilities. It reconstructs the text or truth
+tables separately, sharing the original integer generator for text window
+indices. It reads only the saved tensors and does not call the training model.
+
+\begin{datachart}
+\captionof{table}{Numerical check of every completed neural test job, including
+jobs with a missing partner. Files are distinct states within a panel.
+Checks are complete decisions, including the separate cross-corpus rule.
+Error is the largest absolute loss discrepancy in bits per target. Time covers
+the reference calculation.}\label{tab:replication}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Source & Files & Scores & Checks & Error & Seconds\\
+\midrule
+\CheckRows
+\bottomrule
+\end{tabular}
+\end{datachart}
+
+The numerical tolerance is $3\times10^{-5}$ bits per target. We additionally
+require identical decisions and target classifications. All 1,262 recorded
+scores across 2,553,856 predictions passed. All 64 complete decisions agreed.
+The check is conditional on the recorded inputs and states.
+
+\clearpage
+
+\section{Verification, limitations and implications}
+
+\paragraph{Evidence chain.}
+The controller commits to the inputs, evaluator, objective and environment.
+It records the intended job before execution and chains each receipt to its
+predecessor by hash. Recovery checks for a committed result first. An
+unresolved proposal is never automatically reissued. Replay reconstructs
+selection conditional on observed logits and archive draws, checking trial
+order, work, pairing and the frozen choice. A second check reconstructs
+the rule from final scores and tests the patches. Arithmetic cannot by itself
+authenticate a measurement.
+
+\paragraph{A fresh-search discrepancy.}
+One of 14 lookup nominations differed on relaunch. Both choices passed,
+with accuracies 0.357 and 0.626. The first difference was an archive
+parent. Random identifiers for migrated programs changed set iteration order.
+After fixing insertion order and assigning ordinal migration identifiers,
+two new launches with different Python hash seeds agreed on all 464 jobs.
+We retain the original observations and exclude these checks from the comparison.
+
+\paragraph{Scope of protection.}
+Candidates choose among declared literals. Only the controller and trusted
+workers control data partitions, evaluation, timing and prices. Operators
+must trust their evaluator, compute host and proposal provider. Separate
+directories and timeouts do not contain hostile programs. Hashes only detect
+changes relative to an independently known root.
+
+\paragraph{Coverage.}
+The pinned upstream files \cite{auto} were unchanged when we attempted
+the locked environment. The CUDA wheel was unavailable on macOS and the host
+exposed no CUDA device. We have no upstream accelerator score. In the separate
+public H100 log, 22 of 125 edits were retained. We verified those commits.
+Reported validation loss fell from 0.997900 to 0.969686 on a different task.
+The log lacks paired confirmation and full costs. Our greedy control only
+tests keep-or-discard behavior in the common search space.
+
+Public partitions rely on an operator respecting the split. Repeated use can
+overfit an exposed benchmark \cite{ladder}. Further confirmatory claims
+require fresh data. We specified the cross-corpus and ranking checks during
+search, before byte confirmation. We claim no external preregistration.
+
+\section{Conclusion}
+\ConclusionText{}
+
+\paragraph{Availability.}
+The \href{https://github.com/nazeeh111/AutoResearch-X/tree/v0.1.0}{source and experiment archive}
+contains plans, traces, weights and patches, with separate instructions
+for replay and fresh training.
+
+\clearpage
+\input{references}
+\end{document}

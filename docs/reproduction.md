@@ -73,7 +73,7 @@ python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6
 
 | Question | Check |
 | --- | --- |
-| Do all recorded decisions agree with the raw pairs? | `./reproduce check --tables` checks the public inventory, traces, receipts and tables offline. Add `--diagnostics` for the slower simulator and archive checks. |
+| Do all recorded decisions agree with the raw pairs? | `./reproduce check --tables` checks the public inventory, traces, receipts and tables offline. Add `--diagnostics` for the slower simulator and archive checks from a full Git clone. |
 | Can an independent model reproduce the losses? | [Reimplement the forward calculation](independent.md) from the checkpoint archives. |
 | Does resuming a short run beat repeating it? | [Compare rankings](horizons.md) at the same update count. |
 | Which decision changed? | [Toggle one move](decision-study.md) in a simulation or [change only the final selection](readout.md) in the byte study. |
@@ -83,6 +83,10 @@ python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6
 | How are costs compared? | [Simulate a common reservation](costs.md) with observed completion times. |
 
 See the [project guide](your-project.md) for setup, [protocol](protocol.md) for the decision rule and [adapters](adapters.md) for local and remote workers.
+
+### What identifies the measured ranker?
+
+The [original registration](https://github.com/nazeeh111/AutoResearch-X/blob/f03b17eaa82bf49b82846daf1ee8ab3dca650ee6/evidence/followup-plan.json) and both measured byte panels identify the executable by SHA-256 `482de239a405655c0734ea28b151d739908835770708e8f8c3e8e32f14f4df1f`. We hashed the retained binary separately and checked the result against those records. The release verifier uses the same fixed expected digest. The [source](../integrations/rank.cpp) and [build command](../scripts/build-ranker.sh) are public. The binary is excluded. A fresh build can differ across toolchains. This check verifies identity against a published commitment. It cannot prove which process actually ran.
 
 ## Upstream eligibility
 
@@ -121,6 +125,16 @@ For an individual frozen panel, with the pinned Python environment active, run
 The preflight reads the search prefix and any in-progress confirmation receipts. It never evaluates a candidate. Use the last command again to resume an interrupted run. Changing the worker count or scheduler after confirmation begins is rejected. Use the suite command above when testing multiple studies against the same text.
 
 Concurrent confirmation supports unbilled, local CPU studies with built-in evaluators. The usual sequential command works on other configurations. Historical studies use the exact original trainer and controller. Portable exports are for inspection and independent retraining. Resume needs the private working directory.
+
+## Verify release downloads
+
+Use a trusted checkout of the [v0.1.0 source](https://github.com/nazeeh111/AutoResearch-X/tree/v0.1.0). Download any items you need from [the corresponding release](https://github.com/nazeeh111/AutoResearch-X/releases/tag/v0.1.0). From the checkout, pass the downloaded paths to the offline checker before opening or installing them.
+
+~~~sh
+./reproduce assets ~/Downloads/dashboard.html ~/Downloads/bytes-checkpoints.zip
+~~~
+
+To check the entire set including the downloaded checksum file, use `./reproduce assets --all DIRECTORY`. The [manifest](../release/SHA256SUMS) in Git binds the wheel, dashboard, video, captions, paper, source and six model archives. The checker also compares the archive digests with the experiment inventories and checks the report and video against the copies in Git. Use a checkout you trust independently. A checksum by itself cannot authenticate the publisher.
 
 ## Installing the command offline
 

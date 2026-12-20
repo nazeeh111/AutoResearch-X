@@ -12,5 +12,21 @@ Use the analytic [crossing-curve simulator](../arx/tasks.py), one prior bank, a 
 Each full simulated path is allocated the same number of development and test updates, scoring events and proposal slots. A slot can fund a new edit, a replication or one interval of continued training. The flat simulated allocation abstracts away the real latency of the controller. The release includes actual computation time for generating the paired diagnostic as a whole. It makes no inference about dollar savings.
 
 ```sh
-python3 scripts/interventions.py evidence/interventions --blocks 64 --seed 177044 --verify
+python3 scripts/replay_interventions.py
+python3 scripts/actions.py --verify
 ```
+
+The first command uses a full Git checkout to recover the [original controller and simulator](https://github.com/nazeeh111/AutoResearch-X/tree/f4e978b580175aeec3b52deb44ab2bf50535b9d4). It verifies a fixed digest over the 27 required source and configuration files before starting an isolated interpreter. It checks all 64 paths, per-position alternatives and final scores against the existing seal. Starting a new study with the current controller changes the source fingerprint. The second command checks how the aggregate counts break down, including the [byte-model interventions](readout.md).
+
+## A next move and a branch stop are different decisions
+
+One simulated decision comprises the next experiment and the set of branches to stop. The next experiment is defined by the action, parent and recipe. In the [original totals](../evidence/interventions/outcomes.json), the field `moves_changed` counts changes to either part. The [separated counts](../evidence/analysis/actions.json) keep those original totals intact.
+
+| Outcome when revealing earlier trajectories | Positions |
+| --- | ---: |
+| Different experiment, same stop set | 348 |
+| Same experiment, different stop set | 41 |
+| Both changed | 57 |
+| Neither changed | 322 |
+
+The next experiment changed at 405 of 768 positions. At 446 positions at least one part of the decision changed. The final nomination changed at 195. After confirmation, 26 outcomes improved, 30 worsened and 712 tied. In the separate stop-suppression check all 357 interventions preserved the next experiment. Suppression affected the final nomination in 18 cases. The comparison between retaining and suppressing the stop favored the former four times and the latter four times.

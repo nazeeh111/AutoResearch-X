@@ -166,6 +166,7 @@ def inventory():
         )
     )
     extras = [
+        ("analysis", "movement bounds", "analysis/actions.json", "audit_s"),
         ("analysis", "single-step replay", "readout/timing.json", "ablation_s"),
         ("analysis", "compression controls", "analysis/compression-reference.json", "audit_s"),
         ("simulation", "intervention paths", "interventions/runtime.json", "generation"),

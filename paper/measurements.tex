@@ -1,0 +1,148 @@
+\newcommand{\PrimaryRows}{%
+Greedy & 6 & 6 & 5 & $3.4596$ & $+0.0815$ & $0.0815$ & 0 / 6 \\
+Parzen & 3 & 2 & 2 & $3.4887$ & $+0.0799$ & $0.0688$ & 0 / 3 \\
+Archive & 6 & 2 & 2 & $3.5176$ & $+0.0154$ & $0.0235$ & 1 / 4 \\
+Fixed & 6 & 4 & 4 & $3.4690$ & $+0.0822$ & $0.0721$ & 0 / 6 \\
+Recall & 6 & 6 & 6 & $3.4262$ & $+0.1149$ & $0.1149$ & 0 / 6 \\
+Schedule & 6 & 5 & 3 & $3.4873$ & $+0.0595$ & $0.0538$ & 0 / 6 \\
+Joint & 5 & 5 & 5 & $3.4230$ & $+0.1136$ & $0.1136$ & 0 / 5 \\%
+}
+\newcommand{\CostRows}{%
+Greedy & $1580.2$ & $99.9$ & $441.4$ & $2.13$ & $70.5$ & $2194.1$ \\
+Parzen & $1170.0$ & $73.4$ & $305.5$ & $2.00$ & $4963.6$ & $6514.5$ \\
+Archive & $1285.8$ & $85.2$ & $335.0$ & $2.50$ & $65.0$ & $1773.6$ \\
+Fixed & $1378.0$ & $86.1$ & $293.4$ & $1.96$ & $48.5$ & $1808.0$ \\
+Recall & $1608.6$ & $92.8$ & $385.6$ & $2.31$ & $61.2$ & $2150.5$ \\
+Schedule & $1627.3$ & $99.9$ & $374.5$ & $2.13$ & $59.1$ & $2163.1$ \\
+Joint & $1694.8$ & $100.3$ & $333.1$ & $2.29$ & $2232.9$ & $4363.4$ \\%
+}
+\newcommand{\DeadlineRows}{%
+Greedy & $2187.7$ (5/6) & $2423.1$ & $0.0000$ & $0.0208$ & $0.0722$ & $0.0815$ \\
+Parzen & $1687.2$ (2/6) & $2962.4$ & $0.0000$ & $0.0344$ & $0.0344$ & $0.0344$ \\
+Archive & $1979.0$ (2/6) & $3059.7$ & $0.0000$ & $0.0142$ & $0.0142$ & $0.0235$ \\
+Fixed & $1863.6$ (4/6) & $2442.4$ & $0.0000$ & $0.0377$ & $0.0592$ & $0.0721$ \\
+Recall & $2150.5$ (6/6) & $2150.5$ & $0.0000$ & $0.0000$ & $0.0919$ & $0.1149$ \\
+Schedule & $2163.9$ (3/6) & $2881.9$ & $0.0000$ & $0.0170$ & $0.0479$ & $0.0538$ \\
+Joint & $2312.7$ (5/6) & $2527.3$ & $0.0000$ & $0.0223$ & $0.0761$ & $0.0946$ \\%
+}
+\newcommand{\ContrastRows}{%
+Joint $-$ Schedule & 5 & $+0.0561$ & $[0.0089,0.0997]$ & 4 / 1 & 5 \\
+Recall $-$ Fixed & 6 & $+0.0428$ & $[0.0107,0.0812]$ & 5 / 1 & 6 \\
+Joint $-$ Recall & 5 & $+0.0032$ & $[-0.0268,0.0305]$ & 2 / 2 & 4 \\
+Schedule $-$ Fixed & 6 & $-0.0183$ & $[-0.0609,0.0341]$ & 1 / 4 & 6 \\
+Joint $-$ Greedy & 5 & $+0.0298$ & $[-0.0011,0.0606]$ & 3 / 2 & 5 \\
+Joint $-$ Parzen & 2 & $-0.0007$ & $[-0.0240,0.0226]$ & 1 / 1 & 2 \\
+Joint $-$ Archive & 5 & $+0.0853$ & $[0.0295,0.1304]$ & 4 / 1 & 5 \\%
+}
+\newcommand{\BaselineReversals}{%
+21 reversals in 380 informative pairs (5.5\%)%
+}
+\newcommand{\PairReversals}{%
+289 reversals in 1,010 informative pairs (28.6\%)%
+}
+\newcommand{\TransferCount}{%
+Of 36 positive original nominations, 1 had a negative shifted gain.%
+}
+\newcommand{\SensitivityRows}{%
+Greedy & $3.4886$ & $0.0654$ & 2 & 1 & $3.4268$ & $0.1117$ & 1 & 1 \\
+Parzen & $3.4509$ & $0.1031$ & 2 & 2 & \textemdash & \textemdash & \textemdash & \textemdash \\
+Archive & $3.5113$ & $0.0427$ & 1 & 1 & \textemdash & \textemdash & \textemdash & \textemdash \\
+Fixed & $3.5088$ & $0.0453$ & 1 & 1 & \textemdash & \textemdash & \textemdash & \textemdash \\
+Recall & $3.4397$ & $0.1144$ & 2 & 2 & $3.4333$ & $0.1053$ & 1 & 1 \\
+Schedule & $3.4835$ & $0.0705$ & 2 & 1 & \textemdash & \textemdash & \textemdash & \textemdash \\
+Joint & $3.4516$ & $0.1024$ & 2 & 2 & \textemdash & \textemdash & \textemdash & \textemdash \\%
+}
+\newcommand{\FactorRows}{%
+Seven complete & 2 & $+0.0505$ & $+0.0067$ & $-0.0372$ \\
+ &  & $[0.0449,0.0561]$ & $[-0.0102,0.0235]$ & $[-0.1567,0.0824]$ \\
+Four complete & 5 & $+0.0528$ & $0.0000$ & $+0.0065$ \\
+ &  & $[0.0341,0.0764]$ & $[-0.0159,0.0161]$ & $[-0.0778,0.0623]$ \\
+All scheduled & 6 & $+0.0418$ & $-0.0193$ & $-0.0020$ \\
+ &  & $[0.0149,0.0690]$ & $[-0.0603,0.0115]$ & $[-0.0709,0.0534]$ \\%
+}
+\newcommand{\CompleteCount}{%
+2%
+}
+\newcommand{\SwitchRows}{%
+Adaptive & Explore & 18 & 15 & 13 & 3 & 16 & 1 \\
+Adaptive & Branch & 25 & 19 & 13 & 6 & 19 & 4 \\
+Adaptive & Extend & 18 & 18 & 7 & 0 & 7 & 2 \\
+Adaptive & Replicate & 11 & 10 & 6 & 1 & 7 & 2 \\
+Fixed & Explore & 24 & 14 & 11 & 10 & 21 & 0 \\
+Fixed & Branch & 48 & 29 & 13 & 19 & 32 & 0 \\%
+}
+\newcommand{\RerankRows}{%
+1 & s010 & s011 & $3.5321$ & $3.4731$ & $+0.0210$ & $+0.0590$ \\
+2 & s013 & s013 & $3.4354$ & $3.4354$ & $0.0000$ & $0.0000$ \\
+3 & s013 & s012 & $3.4485$ & $3.5259$ & $-0.0463$ & $-0.0774$ \\
+4 & s011 & s012 & $3.4657$ & $3.4661$ & $-0.0005$ & $-0.0005$ \\
+5 & s013 & s013 & $3.5519$ & $3.5519$ & $0.0000$ & $0.0000$ \\
+6 & s012 & s007 & \textemdash & \textemdash & \textemdash & \textemdash \\%
+}
+\newcommand{\StorageRows}{%
+Parzen & 1 & 12 & $+0.0984$ & $+0.0570$ & Yes \\
+Joint & 2 & 11 & $+0.1359$ & $+0.0970$ & Yes \\
+Parzen & 3 & 12 & $+0.0916$ & $+0.0673$ & Yes \\
+Reranked & 6 & 9 & $+0.0922$ & $+0.0541$ & Yes \\%
+}
+\newcommand{\StorageOutcome}{%
+The repeats took 5,165.9 additional seconds. Of 44 earlier scores with a direct match, 44 repeated exactly.%
+}
+\newcommand{\AuditCosts}{%
+Across the timed studies and checks, gross recorded time was 53.98 hours. Subtracting 12.89 hours of recovery overhead gives an active estimate of 41.09 hours. Phase timers recorded 30.90 hours training, 2.04 evaluating, 5.39 proposing and 104.5 seconds choosing and scheduling. The largest recorded worker peak was 279.0 MiB.%
+}
+\newcommand{\CheckRows}{%
+Byte model & 448 & 795 & 38 & $4.59\times 10^{-8}$ & $731.2$ \\
+Additional block & 48 & 78 & 2 & $3.00\times 10^{-8}$ & $97.2$ \\
+Reranking & 109 & 109 & 5 & $3.75\times 10^{-8}$ & $175.4$ \\
+Recovery & 80 & 80 & 4 & $4.59\times 10^{-8}$ & $130.1$ \\
+Cross-corpus & 40 & 40 & 7 & $2.55\times 10^{-8}$ & $238.3$ \\
+Lookup tables & 100 & 160 & 8 & $3.82\times 10^{-7}$ & $74.2$ \\%
+}
+\newcommand{\WorkedRows}{%
+1 & $3.4983$ & $3.3979$ & $0.1004$ & $3.4895$ & $3.3880$ & $0.1016$ \\
+2 & $3.5421$ & $3.4593$ & $0.0828$ & $3.5685$ & $3.3861$ & $0.1824$ \\
+3 & $3.5471$ & $3.3932$ & $0.1540$ & $3.4604$ & $3.3849$ & $0.0755$ \\
+4 & $3.5378$ & $3.4154$ & $0.1224$ & $3.5419$ & $3.4132$ & $0.1287$ \\
+5 & $3.6150$ & $3.4920$ & $0.1230$ & $3.5201$ & $3.4128$ & $0.1073$ \\%
+}
+\newcommand{\OtherRows}{%
+Dispatch & \textemdash & \textemdash & \textemdash & \textemdash & \textemdash & \textemdash & $19.292$ \\
+Lookup & $0.665$ & $0.884$ & $0.340$ & $0.769$ & $0.769$ & $0.769$ & $0.473$ \\
+Routing & $0.877$ & $0.867$ & $0.890$ & $0.859$ & $0.855$ & $0.856$ & $0.855$ \\
+Packing & $1.194$ & $1.194$ & $1.194$ & $1.194$ & $1.194$ & $1.181$ & $1.194$ \\
+Compression & $0.562$ & $0.562$ & $0.565$ & $0.567$ & $0.562$ & $0.570$ & $0.562$ \\
+Simulation & $1.750$ & $1.750$ & $1.747$ & $1.750$ & $1.750$ & $1.742$ & $1.750$ \\%
+}
+\newcommand{\ActionRows}{%
+Explore & 220 & 151 & 7 & 80 & 11 & 12 \\
+Branch & 265 & 191 & 14 & 101 & 14 & 17 \\
+Extend & 192 & 33 & 17 & 1 & 1 & 0 \\
+Replicate & 91 & 30 & 3 & 13 & 0 & 1 \\
+\midrule
+All positions & 768 & 405 & 41 & 195 & 26 & 30 \\
+\midrule
+Stop vs. preserve & 357 & 0 & 357 & 18 & 4 & 4 \\
+Recall vs. permuted & 768 & 498 & 22 & 236 & 38 & 35 \\%
+}
+\newcommand{\InterventionEffect}{%
+$+0.00041$ with a 95\% block interval $[-0.02052,0.02319]$%
+}
+\newcommand{\OrderingRows}{%
+Prior alone & 0 & $0.717$ & $0.724$ \\
+Short & 32 & $0.749$ & $0.753$ \\
+Prior with residual & 32 & $0.687$ & $0.690$ \\
+Replicate & 64 & $0.760$ & $0.766$ \\
+Extend & 64 & $0.801$ & $0.820$ \\
+Long reference & 192 & $0.913$ & $0.903$ \\%
+}
+\newcommand{\NovelRows}{%
+Baseline & $2.9184$ & \textemdash & \textemdash & \textemdash \\
+Greedy & $2.8303$ & $+0.0881$ & $+0.0479$ & Yes \\
+Parzen & $2.8098$ & $+0.1086$ & $+0.0690$ & Yes \\
+Archive & $2.8316$ & $+0.0868$ & $+0.0468$ & Yes \\
+Fixed & $2.9073$ & $+0.0111$ & $-0.0627$ & No \\
+Recall & $2.8838$ & $+0.0346$ & $-0.0172$ & No \\
+Schedule & $2.9198$ & $-0.0014$ & $-0.0515$ & No \\
+Joint & $2.8492$ & $+0.0692$ & $+0.0397$ & Yes \\%
+}

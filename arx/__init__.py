@@ -2,6 +2,7 @@
 
 from .ablation import ablate
 from .audit import replay, trace
+from .bounds import refine_moves
 from .onboard import calibrate, create_plan, probe
 from .pricing import price
 from .study import run
@@ -14,6 +15,7 @@ __all__ = [
     "probe",
     "price",
     "run",
+    "refine_moves",
     "replay",
     "trace",
     "recompute",
