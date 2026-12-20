@@ -32,3 +32,29 @@ The [development screen](../evidence/advice.json) uses 12 distinct pilot recipes
 The heuristic therefore suggested joint retrieval and scheduling in the primary study and scheduling alone in the follow-up. The 66 pairs share recipes. They are dependent, and these two small banks do not estimate performance on a new corpus. The recorded advice never changes which methods run. All assigned policies remain visible, including any that time out.
 
 The scheduler-only and fixed policies also exhausted their search allowances in the follow-up block. The scheduler stopped during call 11, after 3,840 observed tokens in ten completed replies. The fixed policy stopped during call 10, after 3,456 observed tokens in nine completed replies. The last requests consumed 28.08 and 94.10 seconds of inference respectively. Neither returned a token count. Termination delays of 0.13 and 0.64 seconds are recorded as overruns. Both keep the baseline without a final score. The four eligible nominations are Greedy, Archive, Recall and Joint. There is no fully observed seven-policy contrast in this extra block.
+
+## Incomplete confirmations
+
+The follow-up archive method completed 19 of its 20 required long jobs. In `transfer-04-candidate` the controller encountered an operating-system permission error. Recovery verified the previous receipt, assigned role, seed and checkpoint. The authorized interval had expired. The last durable state was update 160 of 192. The terminal record includes 94.41 s of measured training and 7.38 s of development scoring, with the remaining interval charged as overhead. There was no returned final score. The study therefore keeps the baseline with no measured final quality or time to target for this campaign.
+
+The [partial state](../evidence/partial-work/followup/r000-openevolve/progress.json) accounts for 40,960 training tokens and 10,240 development targets. Loading the tensor file and scoring development data again reproduced 3.4996685330 bits per byte. Treating this as a target hit would replace the protected criterion with a different measurement. These additional token counts appear in the cost table. Time was already charged in the log. Unobserved work between the saved update and the timeout is unknown.
+
+The joint method also expired in the last job of the follow-up, this time without a process interruption. The last saved state was at update 160, with 64.51 seconds in training, 2.52 seconds in development scoring and 15.67 seconds of overhead in this job. The [checkpoint receipt](../evidence/partial-work/followup/r000-arx/progress.json) records 40,960 training tokens and a development score of 3.4945787826. Both partial scores reproduce from their saved states. Neither can establish that the held-out target was reached.
+
+## Results for the additional block
+
+| Policy | Last observed stage | Selected bits per byte | Time to target (s) |
+| --- | --- | ---: | ---: |
+| Greedy | Promoted | 3.42681 | 2,250.28 |
+| Recall | Promoted | 3.43330 | 2,606.61 |
+| Fixed | Search timeout | — | — |
+| Schedule | Search timeout | — | — |
+| Parzen | Search timeout | — | — |
+| Joint | Last confirmation timed out | — | — |
+| Archive | Last confirmation timed out | — | — |
+
+Each standalone time includes the entire pilot cost. Only two of seven policies delivered a terminal score. Their order cannot establish a general advantage. A dash means there was no completed measurement and the incumbent remains selected. The two completed model searches used equal updates, training tokens, scoring reads and ranking calls. The [ledger totals](../evidence/analysis/followup.json) retain 14,800.00 s across all arms with the pilot counted once. The active-time estimate is 14,767.28 s after removing 32.72 s of recovered overhead. There were no external charges.
+
+[All seven decisions](../evidence/followup/decisions.json) · [Campaign details](../evidence/analysis/followup.csv) · [Weight index](../evidence/weights/followup.json)
+
+The standalone archive contains 48 distinct final states for the 78 finished jobs. A double-precision reduction from saved weights reproduced each score with a maximum absolute error below 10⁻¹⁵ bits per byte. This extra check took 121.05 seconds. Both partial states remain separate and never count toward an approval.

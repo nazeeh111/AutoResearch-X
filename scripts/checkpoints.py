@@ -27,20 +27,21 @@ from arx.provenance import engine  # noqa: E402
 EVIDENCE = ROOT / "evidence"
 
 
-def tensors(raw, step):
-    """Check the complete state layout of the released width-48 two-block models."""
-    check(8 < len(raw) < 1_000_000, "checkpoint size")
+def tensors(raw, step, *, width=48, depth=2):
+    """Check the complete state layout for the two released architectures."""
+    check((width, depth) in ((48, 2), (64, 3)), "unregistered shape")
+    check(8 < len(raw) < (1_000_000 if width == 48 else 2_000_000), "checkpoint size")
     size = struct.unpack_from("<Q", raw)[0]
     check(0 < size < 65536, "header size")
     head = decode(raw[8 : 8 + size])
     body = memoryview(raw)[8 + size :]
-    weights = {"embedding.weight": [256, 48], "head.weight": [256, 48]}
-    for i in range(2):
+    weights = {"embedding.weight": [256, width], "head.weight": [256, width]}
+    for i in range(depth):
         for layer, shape in {
-            "qkv": [144, 48],
-            "projection": [48, 48],
-            "up": [144, 48],
-            "down": [48, 144],
+            "qkv": [3 * width, width],
+            "projection": [width, width],
+            "up": [3 * width, width],
+            "down": [width, 3 * width],
         }.items():
             weights[f"layers.{i}.{layer}.weight"] = shape
     spec = {"at": ("I64", [])}
@@ -85,15 +86,17 @@ def jobs(panel, *, checked=False):
         origin = digest(header)
     grouped = defaultdict(list)
     for arm in sorted(reports):
-        if "settings" not in reports[arm]:
-            continue
         log = Ledger(panel, arm, origin)
         check(log.head == reports[arm]["head"], "inconsistent trial head")
         for row in log.rows:
-            if row["phase"] != "confirm":
+            if row["phase"] != "confirm" or "error" in row:
                 continue
+            # Preserve completed roles even if another seed timed out. A usable
+            # measurement is not by itself a complete deployment decision.
             check(
-                row["start"] == 0 and row["split"] in ("final", "transfer") and "error" not in row,
+                row["start"] == 0
+                and row["split"] in ("final", "transfer")
+                and row["end"] == row["horizon"],
                 "expected a complete held-out job",
             )
             grouped[row["checkpoint"]].append((arm, row))

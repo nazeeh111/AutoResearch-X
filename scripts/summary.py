@@ -184,7 +184,7 @@ def summary(names, *, supplemental=False):
             "- Quality averages the selected score over both settings. A rejection selects the baseline. Gains are signed so positive values favor an edit. Raw gain describes the attempted edit. Retained gain is zero after rejection.",
             "- Hit counts use every scheduled campaign as the denominator. Time to target includes only hits at the terminal decision. Non-hits are censored. Missing quality and time are marked with a dash.",
             "- Brackets give 95% percentile intervals resampling campaign blocks. An interval with very few observations has little precision. The contrast tables subtract the second policy from the first within block.",
-            "- Each standalone method bears its amortized pilot cost. The joint totals above count each bank only once. The cost table gives per-campaign means of time components, tokens and process high-water measurements. A zero in a memory column can mean no reading was available.",
+            "- Each standalone method bears its amortized pilot cost. The joint totals above count each bank only once. The cost table gives per-campaign means of time components, tokens and process high-water measurements. A zero in a memory column can mean no reading was available. Documented training tokens include additional progress established by [unfinished checkpoints](partial-work/). No timing is added twice. Token counts omit any unobserved work.",
             "",
         ]
     )
@@ -201,6 +201,8 @@ def summary(names, *, supplemental=False):
             "mean_s_if_hit",
             *COSTS,
             *EXTRA_COSTS,
+            "additional_partial_train_tokens",
+            "documented_train_tokens",
         ]
     )
     extra = {}
@@ -243,6 +245,13 @@ def summary(names, *, supplemental=False):
                 continue
             m = d["methods"][method]
             t = m["target_time_if_hit"]
+            partial = (
+                sum(
+                    read(f)["completed_training_tokens"]
+                    for f in (E / "partial-work" / key).glob(f"r*-{method}/progress.json")
+                )
+                / m["campaigns"]
+            )
             cells = [
                 LABELS[method],
                 estimate(m["quality"]),
@@ -263,6 +272,8 @@ def summary(names, *, supplemental=False):
                     m["hit_target"],
                     t["mean"],
                     *[m["cost"][index] for index in (*COSTS, *EXTRA_COSTS)],
+                    partial,
+                    m["cost"]["train_tokens"] + partial,
                 ]
             )
         if d["effects"]:

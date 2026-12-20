@@ -4,6 +4,7 @@ Each directory holds the exact plan, immutable input blob, history, calibration,
 
 | Panel | Evidence | Scope |
 | --- | --- | --- |
+| [Separate byte follow-up](followup/) | [Campaigns](analysis/followup.csv) | [Four nominations, two confirmations, five incomplete campaigns](../docs/followup.md) and [partial checkpoints](partial-work/followup/) |
 | [Text compression](compression/) | [Campaigns](analysis/compression.csv) | [Default and level-9 zlib](../docs/compression.md) compared on the same 30 streams |
 | [Trace to RTL](rtl/) | [Campaigns](analysis/rtl.csv) | [Trained lookup tables](../docs/trace-rtl.md), [circuit counts](analysis/rtl-circuits.json) and [Icarus simulation](hdl/truth.json) |
 | [Dispatch](dispatch/) | [Campaigns](analysis/dispatch.csv) | Generated job streams, custom agent and trusted external evaluator |

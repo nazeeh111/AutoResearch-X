@@ -153,6 +153,10 @@ def verify_gate(name):
 
         header, groups = jobs(root, checked=True)
         check_index(header, groups, read(EVIDENCE / "weights" / (name + ".json")))
+        if name in ("bytes", "followup"):
+            from partials import verify as verify_partials
+
+            verify_partials(name, root)
         if name == "rtl":
             from rtl_check import check_table
 
@@ -245,14 +249,18 @@ def main():
     if not args.study:
         from checkpoints import check_index, jobs
         from holdout import inspect
+        from novel_weights import check_index as check_large
+        from partials import verify as verify_partials
         from readout_results import generate as selection
         from transfer import run
 
         inspect(EVIDENCE, checked=True)
         selection(EVIDENCE, verify=True, checked=True)
+        verify_partials("readout", EVIDENCE / "readout")
         h, groups = jobs(EVIDENCE / "readout", checked=True)
         check_index(h, groups, read(EVIDENCE / "weights/readout.json"))
         run(EVIDENCE / "bytes", EVIDENCE / "novel", verify=True)
+        check_large(EVIDENCE / "novel", read(EVIDENCE / "weights/novel.json"))
         if args.tables:
             from horizons import run as forecast
             from summary import generate as publish_tables

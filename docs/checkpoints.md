@@ -19,7 +19,7 @@ Scoring and training require the train extra. For the byte decoder, first prepar
 
 ## Release downloads
 
-The Git tree contains the first matched original and shifted pairs for selected campaigns. Optional ZIP archives on the release page contain every distinct final state of the completed campaigns, including rejected candidates for research. A file in a ZIP is not a recommendation to deploy it. Only a recorded promotion yields a standalone patch.
+The Git tree contains the first matched original and shifted pairs for selected campaigns. Optional ZIP archives on the release page contain every distinct state from completed confirmation jobs, including rejected candidates for research. A file in a ZIP is not a recommendation to deploy it. Only a recorded promotion yields a standalone patch.
 
 Each archive contains regular files named `checkpoints/<sha256>.safetensors`. No executable object loader, optimizer pickle, raw text, local paths, feature cache, model prompts or task code is needed to open the tensors. The released width-48 decoder has ten parameter tensors. Each file holds those ten, their two moments and ten counters, plus a global step. The packager checks every expected name, dimension, offset, datatype and step. It rejects a hidden payload, extra member or byte outside the tensor region.
 
@@ -29,9 +29,23 @@ From the release checkout, download an archive to the current directory. Invento
 python3 scripts/checkpoints.py bytes bytes-checkpoints.zip
 python3 scripts/checkpoints.py bytes bytes-checkpoints.zip --rescore
 python3 scripts/checkpoints.py rtl rtl-checkpoints.zip --rescore
+python3 scripts/checkpoints.py followup followup-checkpoints.zip --rescore
+python3 scripts/checkpoints.py readout readout-checkpoints.zip --rescore
 ```
 
 The separate scorer uses double-precision log-softmax, target indexing and a sum of token log probabilities. It also independently generates each output bit for the lookup-table panel. Absolute loss disagreement above one part in a million fails the check. If platform kernels differ, report the discrepancy before relying on a different result.
+
+## Additional selection and transfer runs
+
+The follow-up archive includes all 78 scored roles, even when another job in an arm timed out in the [new pilot block](followup.md). The readout archive covers jobs from [changing the final choice alone](readout.md). Its keys are named after the fixed search paths they reuse. Each entry is bound to the new six-choice freeze. These files are never training inputs to a later selection.
+
+The [cross-corpus study](transfer.md) changes the architecture. Its archive uses a separate shape check for width 64, depth three, 14 parameter tensors, and 512 optimizer updates. To verify the file inventory, use
+
+```sh
+python3 scripts/novel_weights.py novel-checkpoints.zip
+```
+
+With `--rescore`, the checker also fetches the pinned book if absent, reconstructs each 8,192-target sequence and computes a double-precision mean loss from saved parameters. The full corpus is excluded from the archive.
 
 ## Trace to RTL
 
@@ -43,3 +57,13 @@ With Icarus Verilog and vvp available, verify the included Verilog designs and e
 python3 scripts/rtl_check.py evidence/rtl evidence/hdl --verify
 python3 scripts/rtl_check.py evidence/rtl runs/generated-hdl
 ```
+
+## Incomplete work
+
+An expired job can leave a verified checkpoint and a partial learning curve. The [partial-work directory](../evidence/partial-work/) is deliberately separate from the final states in the release archives. The diagnostic requires a failed terminal receipt, checks its hash, resource timings, update count, shapes and file digest, and records the additional training and development tokens. To verify the last development score, use the pinned trainer environment and prepared text.
+
+```sh
+python3 scripts/partials.py followup --rescore-dev work/data
+```
+
+The command never evaluates the missing final score. The deadline and verdict remain unchanged.
