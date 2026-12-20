@@ -36,3 +36,12 @@ python3 scripts/compression_reference.py --data work/data
 ```
 
 The first command uses only public ledgers and byte counts. The other commands obtain the pinned corpus and rerun the measurements with the recorded zlib runtime.
+
+## Clean replay of a promotion
+
+A new clone of [58a948f](https://github.com/nazeeh111/AutoResearch-X/commit/58a948f52010d45d5e20831b47449f41319ed876) traced the first joint decision to trial `s006`. The patch passed `git apply --check`. Re-executing its 20 fresh role measurements reproduced all scores exactly and independently reached the same promotion, while missing the target. The [readback](../evidence/rechecks/compression/r000-arx/readback.json) includes separate costs. Replay the extra record offline or rerun the jobs with the corpus prepared.
+
+```sh
+python3 -m arx verify-recheck evidence/compression r000-arx evidence/rechecks/compression/r000-arx
+python3 -m arx recompute evidence/compression r000-arx --data work/data --out runs/compression-proof
+```
