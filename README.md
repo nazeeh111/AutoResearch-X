@@ -58,7 +58,7 @@ python3 -m arx explain runs/packing r000-arx
 | [Packing](docs/packing.md) | A 512,000-expression family of online policies | Item coverage, capacity and independently executed code |
 | [Dispatch](examples/dispatch/) | Python priority rule, custom agent | New arrivals, weights and deadlines |
 | [Routing](examples/routing/) | Tour construction and improvement | Closed tours through unseen points |
-| [Compression](examples/compression/) | Codec options | Byte-for-byte decompression of different text and chunk sizes |
+| [Compression](docs/compression.md) | Codec options | Byte-for-byte decompression of different text and chunk sizes |
 | [Repair Loop](examples/repair/) | Search and page depth, ranking and arguments | A pinned lookup application on generated requests |
 | [Crossing curves](docs/decision-study.md) | Simulated learning dynamics | Matched interventions on one decision at a time |
 

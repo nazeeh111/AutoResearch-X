@@ -201,6 +201,10 @@ def verify_gate(name):
             connections["campaign"] == case and connections["head"] == outcomes[case]["head"],
             "unexpected adapter campaign",
         )
+    if name == "compression":
+        from compression_reference import audit
+
+        audit(verify=True, checked=True)
     if name == "packing":
         from check_packing import check_deployment
 

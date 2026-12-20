@@ -1,0 +1,12 @@
+--- a/examples/compression/recipe.json
++++ b/examples/compression/recipe.json
+@@ -1,6 +1,6 @@
+ {
+-  "level": 1,
+-  "memory": 5,
++  "level": 6,
++  "memory": 7,
+   "strategy": 0,
+-  "window": 12
++  "window": 15
+ }
