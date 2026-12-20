@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="760" viewBox="0 0 1680 760" role="img" aria-labelledby="title desc">
+  <title id="title">AutoResearch-X paired-seed promotion gate</title>
+  <desc id="desc">A baseline is reproduced, search stays inside a declared scope, the nomination is frozen, then every seed in the original and shifted settings must beat the baseline. A failed or incomplete confirmation keeps the original.</desc>
+  <rect width="1680" height="760" fill="#F7F9F6"/>
+  <text x="56" y="52" fill="#52696A" font-family="Inter, Helvetica, Arial, sans-serif" font-size="18" letter-spacing="1.6">AUTORESEARCH-X  /  PAIRED-SEED PROMOTION GATE</text>
+  <text x="56" y="98" fill="#142B2A" font-family="Inter, Helvetica, Arial, sans-serif" font-size="36" font-weight="700">A patch ships only after every seed holds</text>
+  <text x="56" y="132" fill="#52696A" font-family="Inter, Helvetica, Arial, sans-serif" font-size="20">Search stays inside a declared scope. Confirmation uses fresh paired starts. The original stays if any pair fails.</text>
+
+  <!-- stages -->
+  <g font-family="Inter, Helvetica, Arial, sans-serif">
+    <rect x="56" y="168" width="340" height="132" rx="16" fill="#FFFFFF" stroke="#DCE3DF"/>
+    <text x="80" y="204" fill="#007364" font-size="16" font-weight="600">1  BASELINE</text>
+    <text x="80" y="238" fill="#142B2A" font-size="24" font-weight="700">Reproduce the start</text>
+    <text x="80" y="270" fill="#52696A" font-size="16">Pin the Git revision and score</text>
+    <text x="80" y="292" fill="#52696A" font-size="16">the original recipe first.</text>
+
+    <rect x="456" y="168" width="340" height="132" rx="16" fill="#FFFFFF" stroke="#DCE3DF"/>
+    <text x="480" y="204" fill="#007364" font-size="16" font-weight="600">2  SEARCH</text>
+    <text x="480" y="238" fill="#142B2A" font-size="24" font-weight="700">Edit a declared scope</text>
+    <text x="480" y="270" fill="#52696A" font-size="16">The agent chooses allowed</text>
+    <text x="480" y="292" fill="#52696A" font-size="16">values. Part of the budget waits.</text>
+
+    <rect x="856" y="168" width="340" height="132" rx="16" fill="#FFFFFF" stroke="#DCE3DF"/>
+    <text x="880" y="204" fill="#007364" font-size="16" font-weight="600">3  FREEZE</text>
+    <text x="880" y="238" fill="#142B2A" font-size="24" font-weight="700">Lock the nomination</text>
+    <text x="880" y="270" fill="#52696A" font-size="16">All searches stop before any</text>
+    <text x="880" y="292" fill="#52696A" font-size="16">test worker starts.</text>
+
+    <rect x="1256" y="168" width="368" height="132" rx="16" fill="#FFFFFF" stroke="#DCE3DF"/>
+    <text x="1280" y="204" fill="#007364" font-size="16" font-weight="600">4  CONFIRM</text>
+    <text x="1280" y="238" fill="#142B2A" font-size="24" font-weight="700">Fresh paired starts</text>
+    <text x="1280" y="270" fill="#52696A" font-size="16">Matched seeds in the original</text>
+    <text x="1280" y="292" fill="#52696A" font-size="16">and shifted settings.</text>
+  </g>
+
+  <g fill="none" stroke="#8AA09A" stroke-width="2">
+    <path d="M396 234 H456"/>
+    <path d="M796 234 H856"/>
+    <path d="M1196 234 H1256"/>
+  </g>
+  <g fill="#8AA09A">
+    <polygon points="448,228 460,234 448,240"/>
+    <polygon points="848,228 860,234 848,240"/>
+    <polygon points="1248,228 1260,234 1248,240"/>
+  </g>
+
+  <!-- confirmation panel -->
+  <rect x="56" y="332" width="1568" height="228" rx="18" fill="#FFFFFF" stroke="#DCE3DF"/>
+  <text x="80" y="372" fill="#142B2A" font-family="Inter, Helvetica, Arial, sans-serif" font-size="22" font-weight="700">Held-out pairs, five seeds per setting</text>
+  <text x="80" y="400" fill="#52696A" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16">Each candidate score is compared with the baseline on the same seed. No test score is returned to the proposer.</text>
+
+  <text x="80" y="444" fill="#007364" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" font-weight="600">ORIGINAL</text>
+  <g font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
+    <rect x="80" y="460" width="118" height="64" rx="12" fill="#E7F4F1"/>
+    <text x="139" y="498" fill="#007364" text-anchor="middle">seed 1</text>
+    <rect x="214" y="460" width="118" height="64" rx="12" fill="#E7F4F1"/>
+    <text x="273" y="498" fill="#007364" text-anchor="middle">seed 2</text>
+    <rect x="348" y="460" width="118" height="64" rx="12" fill="#E7F4F1"/>
+    <text x="407" y="498" fill="#007364" text-anchor="middle">seed 3</text>
+    <rect x="482" y="460" width="118" height="64" rx="12" fill="#E7F4F1"/>
+    <text x="541" y="498" fill="#007364" text-anchor="middle">seed 4</text>
+    <rect x="616" y="460" width="118" height="64" rx="12" fill="#E7F4F1"/>
+    <text x="675" y="498" fill="#007364" text-anchor="middle">seed 5</text>
+  </g>
+
+  <text x="860" y="444" fill="#4865A4" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" font-weight="600">SHIFTED</text>
+  <g font-family="Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
+    <rect x="860" y="460" width="118" height="64" rx="12" fill="#E8EDF7"/>
+    <text x="919" y="498" fill="#4865A4" text-anchor="middle">seed 1</text>
+    <rect x="994" y="460" width="118" height="64" rx="12" fill="#E8EDF7"/>
+    <text x="1053" y="498" fill="#4865A4" text-anchor="middle">seed 2</text>
+    <rect x="1128" y="460" width="118" height="64" rx="12" fill="#E8EDF7"/>
+    <text x="1187" y="498" fill="#4865A4" text-anchor="middle">seed 3</text>
+    <rect x="1262" y="460" width="118" height="64" rx="12" fill="#E8EDF7"/>
+    <text x="1321" y="498" fill="#4865A4" text-anchor="middle">seed 4</text>
+    <rect x="1396" y="460" width="118" height="64" rx="12" fill="#E8EDF7"/>
+    <text x="1455" y="498" fill="#4865A4" text-anchor="middle">seed 5</text>
+  </g>
+
+  <!-- outcomes -->
+  <rect x="56" y="588" width="760" height="124" rx="18" fill="#007364"/>
+  <text x="84" y="636" fill="#D7F3EC" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" font-weight="600">ALL PAIRS CLEAR THE MARGIN</text>
+  <text x="84" y="676" fill="#FFFFFF" font-family="Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="700">Promote the edit</text>
+
+  <rect x="864" y="588" width="760" height="124" rx="18" fill="#FFFFFF" stroke="#DCE3DF"/>
+  <text x="892" y="636" fill="#A54825" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" font-weight="600">ANY MISS OR INCOMPLETE CHECK</text>
+  <text x="892" y="676" fill="#142B2A" font-family="Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="700">Keep the original</text>
+</svg>
