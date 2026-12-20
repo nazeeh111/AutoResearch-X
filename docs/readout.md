@@ -54,3 +54,16 @@ python3 scripts/readout.py evidence/bytes runs/readout --confirm --data work/dat
 ```
 
 Use a new output directory for the copy. Resume with the last command only. This is a named diagnostic tied to the published primary freeze. Timings and the new ledger heads will differ. For other studies, the general-purpose command is `arx ablate`.
+
+## What changed after confirmation
+
+Revealing the pilot only for the last choice changed four of the six fixed nominations. Five comparisons reached a complete decision on both paths. The sixth stopped in the [storage interruption](storage.md). It contributes no estimated difference.
+
+| Reranked minus original gain | Mean change in bits per byte | 95% block interval |
+| --- | ---: | ---: |
+| Raw nominated change | −0.00515 | [−0.02776, +0.01251] |
+| Change after applying the promotion rule | −0.00378 | [−0.04644, +0.03530] |
+
+A positive change would favor the reranked path. One deployed result improved, two worsened and two tied. All 70 roles that should repeat an identical calculation did so exactly. See the [per-block calculations](../evidence/analysis/readout.json) and [fresh role measurements](../evidence/readout/traces/).
+
+By comparison, giving the fixed search access to the bank throughout the campaign increased mean retained gain by 0.04284 bits per byte across six paired blocks. The [whole-policy comparison](../evidence/analysis/bytes.json) lets the prior change which recipes get tried. The two comparisons have different samples and paths. Their difference cannot identify the effect of any particular earlier action.

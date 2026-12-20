@@ -28,3 +28,20 @@ The contrasts are corrected minus short, extend minus replicate, extend minus sh
 ```sh
 python3 scripts/horizons.py evidence/bytes evidence/horizons --verify
 ```
+
+## Measurements on the frozen byte study
+
+The [six-block estimates](../evidence/horizons/outcomes.json) use the [same saved predictions](../evidence/horizons/predictions.json) for both tests. Higher accuracy indicates better agreement with the held-out order.
+
+| Predictor | Original | Shifted |
+| --- | ---: | ---: |
+| Pilot alone | 71.75% | 72.38% |
+| Short run | 74.85% | 75.29% |
+| Pilot with short residual | 68.67% | 69.04% |
+| Repeat | 76.04% | 76.60% |
+| Continue | 80.12% | 81.96% |
+| Long reference | 91.29% | 90.30% |
+
+With the same 64 updates, continuation led replication by 4.08 percentage points on the original setting (95% block interval 0.28 to 8.31) and 5.37 on the shift (1.60 to 8.86). Adding the pilot correction to the short observation *lowered* accuracy by 6.19 and 6.25 points, respectively.
+
+The calibration bank can steer the search to a more promising region and still give poor estimates within the selected group. These retrospective comparisons do not show that every short run should be continued. The [fixed-path test](readout.md) isolates the separate question of what happens if we change the final nomination.

@@ -26,3 +26,16 @@ python3 scripts/score_archives.py bytes --archive bytes-checkpoints.zip
 ```
 
 Other panels are `followup`, `readout`, `outage` and `novel`, with matching archive names. For the novel, first run the novel weight check with `--rescore` to fetch the pinned book. An inventory comparison verifies a released calculation. Supplying `--archive` calculates the forward pass again and compares the result to the recorded double-precision scores. Timing covers the original reference evaluation for each panel and is additional to the campaigns.
+
+## Numerical results
+
+Across six archives the independent implementation evaluated 2,553,856 prediction targets in 1,262 scored jobs. The largest discrepancy was 0.000000382 bits per predicted symbol. All 64 complete decisions agreed. The counts include repeated baselines, the separate recovery study and seven cross-corpus threshold tests. They are checks of the implementation, not independent estimates of policy quality.
+
+| Panel | Distinct files within archive | Job scores | Complete decisions | Largest absolute difference |
+| --- | ---: | ---: | ---: | ---: |
+| [Byte model](../evidence/reference/bytes.json) | 448 | 795 | 38 | 4.59 × 10⁻⁸ |
+| [Separate block](../evidence/reference/followup.json) | 48 | 78 | 2 | 3.00 × 10⁻⁸ |
+| [Final selection](../evidence/reference/readout.json) | 109 | 109 | 5 | 3.75 × 10⁻⁸ |
+| [Recovery](../evidence/reference/outage.json) | 80 | 80 | 4 | 4.59 × 10⁻⁸ |
+| [New book](../evidence/reference/novel.json) | 40 | 40 | 7 | 2.55 × 10⁻⁸ |
+| [Trace to RTL](../evidence/reference/rtl.json) | 100 | 160 | 8 | 3.82 × 10⁻⁷ |
