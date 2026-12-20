@@ -49,6 +49,8 @@ python3 scripts/checkpoints.py outage outage-checkpoints.zip --rescore
 
 The separate scorer uses double-precision log-softmax, target indexing and a sum of token log probabilities. It also independently generates each output bit for the lookup-table panel. Absolute loss disagreement above one part in a million fails the check. If platform kernels differ, report the discrepancy before relying on a different result.
 
+To check the model computation itself, use the [independent NumPy decoder](independent.md). It reads the same files and reconstructs attention and rotary positions independently. Its published double-precision scores and decision checks are available [by panel](../evidence/reference/).
+
 ## Additional selection and transfer runs
 
 The follow-up archive includes all 78 scored roles, even when another job in an arm timed out in the [new pilot block](followup.md). The readout archive covers jobs from [changing the final choice alone](readout.md). Its keys are named after the fixed search paths they reuse. Each entry is bound to the new six-choice freeze. These files are never training inputs to a later selection.

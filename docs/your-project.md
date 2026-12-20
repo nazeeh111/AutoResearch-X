@@ -43,6 +43,16 @@ python3 -m arx explain runs/experiment r000-arx
 
 The pilot stops before searching or testing. It reports a development-only suggestion for using or withholding memory. Use `--policies schedule` to run without recall. For a controlled comparison, use `--policies fixed memory schedule arx` in advance and omit the example's direct-edit agent. Direct proposals can override slate ranking. Review the [evidence boundary](../SECURITY.md) before connecting any external task.
 
+When the application lives in another Git repository, use the same `--repo PATH` on `init`, `inspect`, `probe`, `calibrate`, `run` and `resume`. The examples assume that the trusted evaluator and proposal program live in this checkout. They can also be absolute paths. Pass the application repository again when checking a promoted patch.
+
+```sh
+application=.  # Set this to the same Git root passed to --repo.
+python3 -m arx patch runs/experiment r000-arx --repo "$application" --out runs/verified.patch
+git -C "$application" apply --check "$PWD/runs/verified.patch"
+```
+
+This verifies that Git would accept the change and leaves the working tree untouched. If the paired confirmation failed, the controller refuses to export a patch.
+
 ## Python
 
 ```python

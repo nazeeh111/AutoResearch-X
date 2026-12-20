@@ -71,20 +71,22 @@ python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6
 
 ## Additional checks
 
-- Use `./reproduce bridges` to exercise X Factor and Repair Loop on the dispatch promotion.
-- Use `python3 -m arx verify-recheck evidence/dispatch r000-arx evidence/rechecks/dispatch/r000-arx` for an offline verification of all 20 independently reproduced role scores.
-- [Early rankings](horizons.md) tests whether extension or replication better predicts a longer result for the same training cost.
+| Question | Check |
+| --- | --- |
+| Do all recorded decisions agree with the raw pairs? | `./reproduce check --tables` checks the public inventory, traces, receipts and tables offline. Add `--diagnostics` for the slower simulator and archive checks. |
+| Can an independent model reproduce the losses? | [Reimplement the forward calculation](independent.md) from the checkpoint archives. |
+| Does resuming a short run beat repeating it? | [Compare rankings](horizons.md) at the same update count. |
+| Which decision changed? | [Toggle one move](decision-study.md) in a simulation or [change only the final selection](readout.md) in the byte study. |
+| Does an edit travel? | [Change the corpus, model and horizon](transfer.md) together. |
+| Can the patch be used? | [Apply a packing rule](packing.md) and compare its output against a separate interpreter. |
+| Can another tool check the decision? | `./reproduce bridges` runs X Factor and Repair Loop on the dispatch promotion. |
+| How are costs compared? | [Simulate a common reservation](costs.md) with observed completion times. |
 
-- [Bring a Git project](your-project.md) walks through contract checks, calibration and a live run.
-- [Programming example](packing.md) tests the applied Python algorithm against a separate interpreter.
-- [Cost comparison](costs.md) simulates an equal reservation using observed completion times.
-
-- [Decision interventions](decision-study.md) change one move in a simulation and compare the remaining trajectories after it.
-- [Cross-corpus transfer](transfer.md) changes the model size, text and training horizon simultaneously.
-- [Protocol](protocol.md) defines exposure, measurement, costs, uncertainty and the primary rule.
-- [Connections](adapters.md) covers the research certificate, live file feed, prior inputs and operator interfaces.
+See the [project guide](your-project.md) for setup, [protocol](protocol.md) for the decision rule and [adapters](adapters.md) for local and remote workers.
 
 ## Upstream eligibility
+
+Use `./reproduce history` to reconcile the [published upstream H100 history](upstream.md) with its retained training commits. The results of that archival check are excluded from the measured CPU panels.
 
 `python3 scripts/upstream.py --out runs/eligibility.json` verifies the exact pinned upstream files and reports hardware availability. On macOS the offline test also tries the frozen CUDA environment. [The recorded check](../evidence/karpathy.json) failed before training. It contributes no quality observation. To run the unmodified baseline on compatible NVIDIA hardware, first follow [upstream data preparation](https://github.com/karpathy/autoresearch/tree/228791fb499afffb54b46200aca536f79142f117) on that machine. Use the launcher with `--run` and a new output path for one bounded measurement. The upstream environment, kernels, training data and a separate agent session for its open-ended loop are outside the CPU panel.
 
