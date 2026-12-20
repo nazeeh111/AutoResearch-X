@@ -32,11 +32,11 @@ The live terminal updates the remaining estimate from committed work and warns i
 
 ## Release downloads
 
-The Git tree contains the first matched original and shifted pairs for selected campaigns. Optional ZIP archives on the release page contain every distinct state from completed confirmation jobs, including rejected candidates for research. A file in a ZIP is not a recommendation to deploy it. Only a recorded promotion yields a standalone patch.
+The Git tree contains the first matched original and shifted pairs for selected campaigns. The [optional archives](../release/) contain every distinct state from completed confirmation jobs, including rejected candidates for research. A file in a ZIP is not a recommendation to deploy it. Only a recorded promotion yields a standalone patch.
 
 Each archive contains regular files named `checkpoints/<sha256>.safetensors`. No executable object loader, optimizer pickle, raw text, local paths, feature cache, model prompts or task code is needed to open the tensors. The released width-48 decoder has ten parameter tensors. Each file holds those ten, their two moments and ten counters, plus a global step. The packager checks every expected name, dimension, offset, datatype and step. It rejects a hidden payload, extra member or byte outside the tensor region.
 
-From the release checkout, download an archive to the current directory. Inventory checks require the standard library. Add `--rescore` for a fresh CPU evaluation from each set of weights.
+From the release checkout, use `./reproduce checkpoints bytes --out .` to fetch the byte-model states and rebuild their archive. Replace `bytes` with a study name below for other weights. The default output is `runs/assets` when `--out` is omitted. Inventory checks require the standard library. Add `--rescore` for a fresh CPU evaluation from each set of weights.
 
 ```sh
 python3 scripts/checkpoints.py bytes bytes-checkpoints.zip

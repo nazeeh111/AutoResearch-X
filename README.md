@@ -2,7 +2,7 @@
 
 Search a Git project for an improvement, then make it survive a longer test. Inspired by [Andrej Karpathy’s autoresearch](https://github.com/karpathy/autoresearch), AutoResearch-X reproduces a baseline, lets an agent choose edits within a declared scope, and saves part of the budget for fresh comparisons. A patch must beat the baseline on **every seed in both settings**. A failed or incomplete confirmation keeps the original.
 
-[Watch the 92-second demo](https://github.com/nazeeh111/AutoResearch-X/releases/download/v0.1.0/demo.mp4) · [Captions](media/demo.vtt) · [Download the offline dashboard](https://github.com/nazeeh111/AutoResearch-X/releases/download/v0.1.0/dashboard.html) · [Report](output/pdf/confirmation.pdf) · [LaTeX](paper/) · [Release files](https://github.com/nazeeh111/AutoResearch-X/releases/tag/v0.1.0)
+[Watch the 92-second demo](https://github.com/nazeeh111/AutoResearch-X/raw/refs/tags/v0.1.0/media/demo.mp4) · [Captions](media/demo.vtt) · [Download the offline dashboard](https://github.com/nazeeh111/AutoResearch-X/raw/refs/tags/v0.1.0/release/dashboard.html) · [Report](output/pdf/confirmation.pdf) · [LaTeX](paper/) · [Downloads](release/) · [Release notes](https://github.com/nazeeh111/AutoResearch-X/releases/tag/v0.1.0)
 
 ## Try it in one command
 
@@ -13,6 +13,8 @@ In a Git clone with Python 3.12+ on macOS or Linux, run
 ```
 
 This runs an offline simulation and explains two decisions. The simulation keeps its baseline. A [scheduling change](evidence/dispatch/patches/r000-arx.patch) qualifies for a patch but misses the harder workload's target. Run it again to check the stored results. The demo needs Python and Git. No package installation, keys or accelerator are required.
+
+For a small checkout, use `git clone --single-branch --branch v0.1.0 https://github.com/nazeeh111/AutoResearch-X.git`. This keeps the optional [checkpoint snapshot](release/) separate. To follow this page locally, open `release/dashboard.html` after cloning.
 
 ## Trace a training result
 

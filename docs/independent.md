@@ -16,7 +16,7 @@ For each archive, examine every completed job, including successful jobs in camp
 
 ## Reproduce
 
-The [published scores](../evidence/reference/) are sufficient for the offline decision check. For a fresh forward pass, install the pinned training dependencies, prepare the public input and download the corresponding [checkpoint archive](checkpoints.md) to the current directory.
+The [published scores](../evidence/reference/) are sufficient for the offline decision check. For a fresh forward pass, install the pinned training dependencies, prepare the public input and use `./reproduce checkpoints rtl bytes --out .` to fetch the two [checkpoint archives](checkpoints.md) for this example.
 
 ```sh
 python3 scripts/score_archives.py rtl

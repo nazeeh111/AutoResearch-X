@@ -128,10 +128,12 @@ Concurrent confirmation supports unbilled, local CPU studies with built-in evalu
 
 ## Verify release downloads
 
-Use a trusted checkout of the [v0.1.0 source](https://github.com/nazeeh111/AutoResearch-X/tree/v0.1.0). Download any items you need from [the corresponding release](https://github.com/nazeeh111/AutoResearch-X/releases/tag/v0.1.0). From the checkout, pass the downloaded paths to the offline checker before opening or installing them.
+Use a trusted checkout of the [v0.1.0 source](https://github.com/nazeeh111/AutoResearch-X/tree/v0.1.0). Choose the items you need from [the download guide](../release/). The wheel, dashboard, report, source and video are already in the checkout. The larger models live in a separate data snapshot. From the checkout, pass the downloaded paths to the offline checker before opening or installing them.
 
 ~~~sh
-./reproduce assets ~/Downloads/dashboard.html ~/Downloads/bytes-checkpoints.zip
+./reproduce assets release/dashboard.html media/demo.mp4
+./reproduce checkpoints bytes
+./reproduce assets runs/assets/bytes-checkpoints.zip
 ~~~
 
 To check the entire set including the downloaded checksum file, use `./reproduce assets --all DIRECTORY`. The [manifest](../release/SHA256SUMS) in Git binds the wheel, dashboard, video, captions, paper, source and six model archives. The checker also compares the archive digests with the experiment inventories and checks the report and video against the copies in Git. Use a checkout you trust independently. A checksum by itself cannot authenticate the publisher.
@@ -141,7 +143,7 @@ To check the entire set including the downloaded checksum file, use `./reproduce
 A built wheel includes the CLI, Python API and dashboard assets. Use the matching release files after verifying their SHA-256 digests. In a virtual environment, install the dependency-free core without a package index.
 
 ```sh
-python3 -m pip install --no-index --no-deps autoresearch_x-0.1.0-py3-none-any.whl
+python3 -m pip install --no-index --no-deps release/autoresearch_x-0.1.0-py3-none-any.whl
 arx --help
 arx status evidence/dispatch r000-arx --job final-00-candidate
 ```

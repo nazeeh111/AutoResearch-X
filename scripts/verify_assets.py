@@ -51,6 +51,7 @@ def inventory():
     for folder, files in (
         ("output/pdf", ("confirmation.pdf", "confirmation-source.tar.gz")),
         ("media", ("demo.mp4", "demo.vtt")),
+        ("release", ("dashboard.html", "autoresearch_x-0.1.0-py3-none-any.whl")),
     ):
         for name in files:
             if sha(ROOT / folder / name) != entries[name]:
