@@ -58,3 +58,13 @@ Each standalone time includes the entire pilot cost. Only two of seven policies 
 [All seven decisions](../evidence/followup/decisions.json) · [Campaign details](../evidence/analysis/followup.csv) · [Weight index](../evidence/weights/followup.json)
 
 The standalone archive contains 48 distinct final states for the 78 finished jobs. A double-precision reduction from saved weights reproduced each score with a maximum absolute error below 10⁻¹⁵ bits per byte. This extra check took 121.05 seconds. Both partial states remain separate and never count toward an approval.
+
+## Independent training check
+
+After the [interrupted attempt](../evidence/interrupted-recheck/record.json), a new public checkout at [b466bcd](https://github.com/nazeeh111/AutoResearch-X/commit/b466bcd47268a8c375398fa1368cf7d233eeaada) started the 20 jobs again for `r000-memory`. This separate [complete verification](../evidence/rechecks/followup/r000-memory/readback.json) used 983,040 training tokens and took 886.04 seconds. Every final score, recorded point on the development curves and final state hash matched exactly. Both setting means met the target, at 3.43720 and 3.42940 bits per byte. The [patch](../evidence/followup/patches/r000-memory.patch) passed a clean application check. Neither verification changes the original comparison.
+
+```sh
+python3 -m arx replay evidence/followup --trace r000-memory
+python3 -m arx verify-recheck evidence/followup r000-memory evidence/rechecks/followup/r000-memory
+python3 -m arx recompute evidence/followup r000-memory --data work/data --out runs/repeat
+```

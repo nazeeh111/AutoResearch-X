@@ -270,12 +270,14 @@ def main():
         run(EVIDENCE / "bytes", EVIDENCE / "novel", verify=True)
         check_large(EVIDENCE / "novel", read(EVIDENCE / "weights/novel.json"))
         if args.tables:
+            from accounting import generate as costs
             from horizons import run as forecast
             from summary import generate as publish_tables
 
             from paper import render
 
             forecast(EVIDENCE / "bytes", EVIDENCE / "horizons", verify=True)
+            costs(verify=True)
             publish_tables(verify=True)
             render(verify=True)
     print("Ledger verification complete. Use recompute to train anew.")

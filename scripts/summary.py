@@ -219,7 +219,7 @@ def summary(names, *, supplemental=False):
         "",
         f"{complete} of {total} scheduled campaigns completed. Across these panels, active job time plus one copy of each calibration bank totaled {hours:.3f} hours. This is a sum over jobs on a shared CPU host. Jobs can overlap. External charges were $0, so measured gain per dollar is undefined.",
         "",
-        "[Full method costs](costs.csv) · [Campaign files](README.md) · [Study design](../docs/protocol.md) · [Cost assumptions](../docs/costs.md)",
+        "[Method costs](costs.csv) · [One-time charges](accounting.csv) · [Campaign files](README.md) · [Study design](../docs/protocol.md) · [Cost assumptions](../docs/costs.md)",
         "",
         "Each block evaluates all policies selected for the panel. Joint uses both retrieval and adaptive scheduling. Recall uses retrieval on a fixed schedule. Schedule allocates trials without earlier pilot trajectories. Archive uses the OpenEvolve population library. Greedy applies keep-or-discard behavior to the same task. The [unchanged upstream baseline](karpathy.json) was ineligible and contributes no score.",
         "",
@@ -266,6 +266,15 @@ def summary(names, *, supplemental=False):
     )
     extra = {}
     if supplemental:
+        totals = read(E / "analysis/accounting.json")["totals"]
+        lines.extend(
+            [
+                "### Cost of all timed work",
+                "",
+                f"The [cost inventory](accounting.csv) includes the scheduled studies above, extra training, the separate sensitivity block, recorded cold checks, failures, repeatability experiments and timed audits. These receipts total {totals['ledger_s'] / 3600:.3f} ledger hours. Removing {totals['recovered_overhead_s'] / 3600:.3f} hours of overhead on recovered jobs leaves an estimated {totals['estimated_active_s'] / 3600:.3f} hours of activity. This is summed job time on a shared CPU. [Scope and exclusions](../docs/costs.md#which-timers-enter-the-total) · [Totals](analysis/accounting.json)",
+                "",
+            ]
+        )
         data["followup"] = read(E / "analysis/followup.json")
     for key, d in data.items():
         if key == "followup":

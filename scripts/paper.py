@@ -322,9 +322,50 @@ def selection(preview):
     return out + cmd("RerankRows", rows)
 
 
+def recovery(preview):
+    cases = read(E / "outage/freeze.json")["campaigns"]
+    outcomes = {} if preview else read(E / "outage/summary.json")
+    totals = {} if preview else analysis("accounting")["totals"]
+    rows = []
+    for label, case in sorted(cases.items()):
+        title = METHOD[label.split("-")[1]] if case["original_panel"] == "bytes" else "Reranked"
+        result = outcomes.get("arms", {}).get(label, {})
+        fields = [DASH] * 3
+        if result.get("complete"):
+            fields = [
+                fmt(result["raw_gain"], 4, True),
+                fmt(result["minimum_gain"], 4, True),
+                "Yes" if result["clears_margin"] else "No",
+            ]
+        rows.append(row(title, case["block"] + 1, case["successful_roles"], *fields))
+    out = cmd("StorageRows", rows)
+    if preview:
+        return out + cmd("StorageOutcome", "Pending.") + cmd("AuditCosts", "Pending.")
+    out += cmd(
+        "StorageOutcome",
+        f"The repeats took {outcomes['additional_s']:,.1f} additional seconds. "
+        f"Of {outcomes['matched_roles']} earlier scores with a direct match, "
+        f"{outcomes['exact_scores']} repeated exactly.",
+    )
+    out += cmd(
+        "AuditCosts",
+        (
+            f"Across the timed studies and checks, gross recorded time was {totals['ledger_s'] / 3600:.2f} hours. "
+            f"Subtracting {totals['recovered_overhead_s'] / 3600:.2f} hours of recovery overhead gives an "
+            f"active estimate of {totals['estimated_active_s'] / 3600:.2f} hours. "
+            f"Phase timers recorded {totals['training_s'] / 3600:.2f} hours training, "
+            f"{totals['evaluation_s'] / 3600:.2f} evaluating, "
+            f"{totals['inference_s'] / 3600:.2f} proposing and "
+            f"{totals['selection_s']:.1f} seconds choosing and scheduling. "
+            f"The largest recorded worker peak was {totals['max_recorded_worker_peak_bytes'] / 2**20:,.1f} MiB."
+        ),
+    )
+    return out
+
+
 def numbers(preview):
     data = analysis("bytes") if not preview else {}
-    out = primary(data) + sensitivity(preview) + selection(preview)
+    out = primary(data) + sensitivity(preview) + selection(preview) + recovery(preview)
     other = []
     for key, name in OTHER.items():
         d = (

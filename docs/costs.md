@@ -33,3 +33,15 @@ mean gain per reserved dollar = sum of deployed gains / sum of fixed reservation
 ```
 
 Use `--seconds` at or below the original ceiling. The simulation truncates delivery, holding the measured work path fixed. It does not reoptimize a scheduler for a new budget or impute faster hardware. Paired intervals resample campaign blocks. In the effect table a positive gain or hit-rate difference favors the first method. A negative wait difference favors the first method.
+
+## Which timers enter the total?
+
+The per-policy cost table estimates what each policy would pay on its own. Summing those rows would count a shared pilot several times. The separate accounting inventory counts each job once, including each calibration bank once. The imported packing pilot enters through its matching history. A new search bank in a repeat is new work. Each interrupted attempt remains visible alongside any separate repetition.
+
+The inventory includes the eight scheduled panels, the additional byte block, reranking, the cross-corpus experiment, storage recovery tests, three repeatability launches, recorded independent checks, the unchanged training environment probe, and the specified diagnostic and checkpoint audit timers. Later reruns of verification commands do not change this historical count. The sum excludes preparing datasets, exploratory setup checks, software development, publication, external review, and any computation for which the recorded tools produced no timer.
+
+- `ledger_s` is the gross timer debit. `estimated_active_s` subtracts `recovered_overhead_s`. This is the entire overhead on recovered jobs, including any real work during an unobserved interval. It cannot distinguish actual downtime from unobserved setup or computation.
+- Training, scoring, inference, memory and scheduling are separated where available. The `unsplit_s` column holds timers for activities without a component breakdown. These seconds enter the total once. Phase clocks may have different resolution and may overlap.
+- Known training tokens include documented partial steps. Known proposal tokens count replies with measured token counts. An outstanding call can consume its slot without returning a token count. A seeded proposal can cost time without using any model tokens.
+- Worker memory is a per-process peak in bytes where available. The aggregate peak is the largest reading. It cannot estimate simultaneous resident memory across processes. Neither external hardware rental nor paid proposal service was used.
+- A fixed reservation is a separate simulation. The recorded execution prices are zero. The dollar scenario in the report fixes a price of $1 per hour without a proposal fee to make missed deadlines and unused time comparable.
