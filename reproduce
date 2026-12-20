@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
 case "${1:-demo}" in
+  decoders) shift; exec sh study/decoders.sh "$@" ;;
+  second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;
   exchange) shift; exec sh study/run.sh "$@" ;;
   history) shift; exec "$python" -B scripts/history.py "$@" ;;
   checkpoints) shift; exec "$python" -B scripts/fetch_checkpoints.py "$@" ;;
