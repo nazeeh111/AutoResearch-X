@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from arx.audit import replay  # noqa: E402
 from arx.common import atomic, check, digest, read  # noqa: E402
 from arx.ledger import Ledger  # noqa: E402
-from arx.metrics import interval, spend  # noqa: E402
+from arx.metrics import interval, recovery_overhead, spend  # noqa: E402
 
 
 def compare(header, before, after, original, reranked, unchanged):
@@ -104,6 +104,7 @@ def analyze(base, *, checked=False):
             "observed": arm["observed"],
             "alternative": arm["candidate"],
             "completion_cost": charged,
+            "recovered_overhead_s": recovery_overhead(after),
             "reranking_s": selection,
             "shared_s": shared,
             "fixed_s": shared + spend(before)["wall_s"],
@@ -116,12 +117,15 @@ def analyze(base, *, checked=False):
         else:
             row["incomplete"] = True
     matched = [v for v in results.values() if not v.get("incomplete")]
+    unobserved = math.fsum(v["recovered_overhead_s"] for v in results.values())
     return {
         "arms": results,
         "scheduled": len(results),
         "complete_pairs": len(matched),
         "different": sum(r["changed"] for r in results.values()),
         "additional_worker_and_selection_s": elapsed,
+        "recovered_overhead_s": unobserved,
+        "additional_active_s": elapsed - unobserved,
         "ablation_audit_s": timing["ablation_s"],
         "repeated_roles": sum(v["repeated_roles"] for v in matched),
         "exact_scores": sum(v["exact_scores"] for v in matched),

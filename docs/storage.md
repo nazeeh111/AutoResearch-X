@@ -14,6 +14,8 @@ The unobserved interval exceeded every affected campaign's remaining time. The m
 | Selection only | `r005-fixed` | `final-04-baseline` | 9 | 128 |
 | Independent follow-up verification | `r000-memory` | `transfer-04-baseline` | 18 | 128 |
 
+The [first clean recheck](../evidence/interrupted-recheck/record.json) matched all 18 completed scores and all 18 final state hashes. Its partial state matches the first 128 updates of the original role. Run `python3 scripts/interrupted.py` to check that prefix. The reader requires both the recorded ledger and its exact relationship to the original follow-up study.
+
 All four incomplete decision runs keep the original baseline. No score or target time is imputed for any of them. The interrupted verification was of an already measured result. It provides no new completed verdict. The partial states are separated from completed performance measurements.
 
 ## Fixed recovery comparison

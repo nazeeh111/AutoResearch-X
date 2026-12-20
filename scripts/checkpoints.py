@@ -76,8 +76,11 @@ def tensors(raw, step, *, width=48, depth=2):
 def jobs(panel, *, checked=False):
     header = read(panel / "study.json")
     check(header["plan"]["evaluator"] in NEURAL, "use a neural panel")
-    if panel.name == "readout":
-        from readout import verify_records
+    if panel.name in ("readout", "outage"):
+        if panel.name == "outage":
+            from outage import verify_records
+        else:
+            from readout import verify_records
 
         reports = verify_records(panel)
         origin = digest(read(panel / "freeze.json"))
@@ -247,7 +250,7 @@ def run(panel, archive, source, receipt, data, rescore=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("panel", choices=["bytes", "rtl", "followup", "readout"])
+    p.add_argument("panel", choices=["bytes", "rtl", "followup", "readout", "outage"])
     p.add_argument("archive", type=Path)
     p.add_argument(
         "--build-from", type=Path, help="operator-owned private study with the published jobs"

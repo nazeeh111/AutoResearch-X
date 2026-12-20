@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from arx.common import atomic, check, encode, read  # noqa: E402
 from arx.contract import POLICIES  # noqa: E402
 from arx.metrics import COSTS  # noqa: E402
+from arx.pricing import scenario  # noqa: E402
 
 E = ROOT / "evidence"
 TITLES = {
@@ -52,6 +53,64 @@ def estimate(d, digits=4):
     if d.get("lo") is None:
         return f"{d['mean']:.{digits}f}"
     return f"{d['mean']:.{digits}f} [{d['lo']:.{digits}f}, {d['hi']:.{digits}f}]"
+
+
+def reservations(plan, data):
+    """Charge the same slot even on failure, isolating the availability of a result."""
+    import math
+
+    result = {}
+    for pct in (25, 50, 75, 100):
+        limit = plan["budget"]["seconds"] * pct / 100
+        slot = scenario(plan, data, seconds=limit, hourly_usd=1.0, proposal_usd=0.0)
+        for method, m in slot["methods"].items():
+            earlier = data["resources"]["by_method"][method]["common_deadlines"][str(pct)]
+            check(
+                m["hits"] == earlier["target_hits"]
+                and m["verified"] == earlier["decisions"]
+                and math.isclose(
+                    m["deployed_gain"]["mean"], earlier["mean_deployed_gain"], abs_tol=1e-12
+                ),
+                "different common deadline results",
+            )
+        result[str(pct)] = slot
+    return result
+
+
+def reservation_table(lines, booked):
+    slot = booked["100"]
+    lines.extend(
+        [
+            "## What was available by the deadline?",
+            "",
+            "All six primary blocks enter each estimate. A missed target, failure or late result consumes the full simulated 3,600 s slot. For a hit, capped wait uses measured completion time. The reserved price is hypothetical at $1 per hour with no fee per proposal. It charges idle time. The disposition of a job and the time recorded in its trace stay unchanged.",
+            "",
+            "| Policy | Deliveries | Hits | Mean capped wait (s) | Gain per simulated reserved dollar |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for key in POLICIES:
+        v = slot["methods"][key]
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    LABELS[key],
+                    f"{v['verified']}/{v['campaigns']}",
+                    f"{v['hits']}/{v['campaigns']}",
+                    estimate(v["capped_wait_s"], 1),
+                    estimate(v["gain_per_reserved_usd"]),
+                ]
+            )
+            + " |"
+        )
+    lines.extend(
+        [
+            "",
+            "[Paired estimates at four equal deadlines](analysis/reservations.json) include changes in gain, capped wait and hit rate. All intervals condition on the same pilot bank. The six-block estimates measure delivery in the observed environment. The next table restricts the analysis to blocks with no missing outcome.",
+            "",
+        ]
+    )
 
 
 def complete_table(lines, result):
@@ -112,7 +171,7 @@ def readout_table(lines, result):
         [
             "## Using retrieval only to choose the finalist",
             "",
-            f"The [one-step diagnostic](../docs/readout.md) kept all six fixed searches exactly as run. Retrieval changed {result['different']} finalists. Each alternative received a new set of 20 confirmations. This diagnostic adds {result['additional_worker_and_selection_s']:.2f} seconds of confirmation and selection plus {result['ablation_audit_s']:.2f} seconds of offline analysis. Both are outside the principal study costs.",
+            f"The [one-step diagnostic](../docs/readout.md) kept all six fixed searches exactly as run. Retrieval changed {result['different']} finalists. Each alternative was allocated 20 additional jobs. This diagnostic adds an estimated {result['additional_active_s']:.2f} seconds of confirmation and selection plus {result['ablation_audit_s']:.2f} seconds of offline analysis. Its ledger also includes {result['recovered_overhead_s']:.2f} seconds of overhead during an outage. Both are outside the principal study costs.",
             "",
             "| Control | Original | With prior | Selected quality before | After | Change in raw gain | Change in retained gain |",
             "| --- | --- | --- | ---: | ---: | ---: | ---: |",
@@ -214,8 +273,34 @@ def summary(names, *, supplemental=False):
 
             shared = balanced(data["bytes"], read(E / "bytes/study.json"))
             extra["analysis/complete-blocks.json"] = (encode(shared) + "\n").encode()
+            paid = reservations(read(E / "bytes/study.json")["plan"], data["bytes"])
+            extra["analysis/reservations.json"] = (encode(paid) + "\n").encode()
+            reservation_table(lines, paid)
             complete_table(lines, shared)
             readout_table(lines, read(E / "analysis/readout.json"))
+            outage = read(E / "outage/summary.json")
+            lines.extend(
+                [
+                    "## After the storage outage",
+                    "",
+                    f"One [separate diagnostic](../docs/storage.md) repeated the four interrupted paired tests from step zero. It took {outage['additional_s']:.2f} additional seconds. Of {outage['matched_roles']} jobs observed twice, {outage['exact_scores']} had exactly equal scores. These checks do not replace the original failures.",
+                    "",
+                    "| Original campaign | Experiment | Independent result | Weakest gain |",
+                    "| --- | --- | --- | ---: |",
+                ]
+            )
+            for name, r in outage["arms"].items():
+                what = "Selection only" if name == "r005-fixed" else "Primary"
+                outcome = (
+                    ("Clears margin" if r["clears_margin"] else "Misses margin")
+                    if r["complete"]
+                    else "Incomplete"
+                )
+                weak = f"{r['minimum_gain']:+.5f}" if r["complete"] else "—"
+                lines.append(
+                    f"| [{name}](outage/traces/{name}.json) | {what} | {outcome} | {weak} |"
+                )
+            lines.append("")
             lines.extend(
                 [
                     "## Separate seven-policy byte study",

@@ -50,3 +50,26 @@ def test_actual_deadline_sensitivity_matches_verified_panel():
         case = sim["methods"]["arx"]
         assert case["hits"] == original["target_hits"]
         assert case["deployed_gain"]["mean"] == pytest.approx(original["mean_deployed_gain"])
+
+
+def test_equal_reservations_from_the_measured_incomplete_panel():
+    from scripts.interrupted import TARGET, check_attempt
+    from scripts.summary import reservations
+
+    root = Path(__file__).resolve().parents[1] / "evidence"
+    plan = read(root / "followup/study.json")["plan"]
+    outcome = read(root / "analysis/followup.json")
+    levels = reservations(plan, outcome)
+    assert set(levels) == {"25", "50", "75", "100"}
+    full = levels["100"]
+    assert full["reservation_usd"] == 1
+    for k, r in full["methods"].items():
+        assert r["campaigns"] == 1
+        assert r["hits"] == int(k in ("greedy", "memory"))
+        if not r["hits"]:
+            assert r["capped_wait_s"]["mean"] == 3600
+            assert r["gain_per_reserved_usd"]["mean"] == 0
+    assert all(not r["hits"] for r in levels["50"]["methods"].values())
+    old = check_attempt(TARGET)
+    assert old["completed"] == old["exact_scores"] == 18 and old["required"] == 20
+    assert old["observed_active_s"] < old["cost"]["wall_s"]

@@ -205,6 +205,10 @@ def verify_gate(name):
             connections["campaign"] == case and connections["head"] == outcomes[case]["head"],
             "unexpected adapter campaign",
         )
+    if name == "followup":
+        from interrupted import TARGET, check_attempt
+
+        check_attempt(TARGET)
     if name == "compression":
         from compression_reference import audit
 
@@ -250,6 +254,7 @@ def main():
         from checkpoints import check_index, jobs
         from holdout import inspect
         from novel_weights import check_index as check_large
+        from outage import audit as audit_outage
         from partials import verify as verify_partials
         from readout_results import generate as selection
         from transfer import run
@@ -259,6 +264,9 @@ def main():
         verify_partials("readout", EVIDENCE / "readout")
         h, groups = jobs(EVIDENCE / "readout", checked=True)
         check_index(h, groups, read(EVIDENCE / "weights/readout.json"))
+        audit_outage(EVIDENCE / "bytes", EVIDENCE / "outage", checked=True)
+        h, groups = jobs(EVIDENCE / "outage", checked=True)
+        check_index(h, groups, read(EVIDENCE / "weights/outage.json"))
         run(EVIDENCE / "bytes", EVIDENCE / "novel", verify=True)
         check_large(EVIDENCE / "novel", read(EVIDENCE / "weights/novel.json"))
         if args.tables:

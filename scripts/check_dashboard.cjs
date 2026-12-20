@@ -55,6 +55,6 @@ for (const [study, data] of list.entries()) {
       if (r.error_type) assert.ok(state.details.includes(r.error_type));
     }
   }
-  console.log(data.plan.name, data.repeats, "blocks checked");
+  console.log(data.plan.name, data.repeats, data.repeats===1?"block checked":"blocks checked");
 }
 console.log(JSON.stringify({studies:list.length, campaigns:arms, incomplete:errors, receipts:jobs, verifiedPatchLinks:links}));

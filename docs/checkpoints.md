@@ -17,6 +17,19 @@ python3 -m arx verify-recheck evidence/rtl r000-arx runs/new-rtl
 
 Scoring and training require the train extra. For the byte decoder, first prepare the pinned text with `python3 scripts/prepare.py text`. Do not provide another book or a different tokenizer.
 
+## Plan for retained states
+
+For a new study, check the filesystem that will hold the controller directory. The path must already exist.
+
+```sh
+python3 -m arx inspect examples/nanochat/plan.json --policies all --repeats 6 --storage-at .
+python3 -m arx status runs/bytes --follow
+```
+
+The two standard decoders use 851,624 bytes per recorded SafeTensors state in the pinned environment. With a pilot of 12 two-interval trajectories, 42 campaigns, two baseline screens, 12 search intervals and 20 six-interval confirmation jobs per campaign, the estimate is 5,652 states or 4,813,378,848 bytes. Identical states in one campaign can share storage. Model files, the corpus, temporary writes, logs and exports need additional space. In Python, `arx.storage.checkpoint_space(plan, campaigns, directory=path)` returns the same estimate.
+
+The live terminal updates the remaining estimate from committed work and warns if free space falls below it. An in-flight job counts at its full allocation. The estimate is advisory. It reserves no space and never deletes files. Other work on a shared volume can consume available capacity, as in the [recorded interruption](storage.md).
+
 ## Release downloads
 
 The Git tree contains the first matched original and shifted pairs for selected campaigns. Optional ZIP archives on the release page contain every distinct state from completed confirmation jobs, including rejected candidates for research. A file in a ZIP is not a recommendation to deploy it. Only a recorded promotion yields a standalone patch.
@@ -31,6 +44,7 @@ python3 scripts/checkpoints.py bytes bytes-checkpoints.zip --rescore
 python3 scripts/checkpoints.py rtl rtl-checkpoints.zip --rescore
 python3 scripts/checkpoints.py followup followup-checkpoints.zip --rescore
 python3 scripts/checkpoints.py readout readout-checkpoints.zip --rescore
+python3 scripts/checkpoints.py outage outage-checkpoints.zip --rescore
 ```
 
 The separate scorer uses double-precision log-softmax, target indexing and a sum of token log probabilities. It also independently generates each output bit for the lookup-table panel. Absolute loss disagreement above one part in a million fails the check. If platform kernels differ, report the discrepancy before relying on a different result.

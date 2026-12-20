@@ -81,6 +81,7 @@ def analysis(panel):
 
 
 def primary(data):
+    reserved = analysis("reservations")["100"]["methods"] if data else {}
     tables = {k: [] for k in ("PrimaryRows", "CostRows", "DeadlineRows", "ContrastRows")}
     for key, name in METHOD.items():
         x = data["methods"][key] if data else None
@@ -120,11 +121,12 @@ def primary(data):
                 row(
                     name,
                     hits,
+                    fmt(reserved[key]["capped_wait_s"]["mean"], 1),
                     *(fmt(times[k]["mean_deployed_gain"]) for k in ("25", "50", "75", "100")),
                 )
             )
         else:
-            for k, n in (("PrimaryRows", 7), ("CostRows", 6), ("DeadlineRows", 5)):
+            for k, n in (("PrimaryRows", 7), ("CostRows", 6), ("DeadlineRows", 6)):
                 tables[k].append(row(name, *[DASH] * n))
     for k in (
         "arx-schedule",

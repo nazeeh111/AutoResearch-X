@@ -8,6 +8,7 @@ import time
 
 from .common import check, decode
 from .dashboard import Snapshot
+from .storage import notice, remaining_space
 
 
 def printable(text):
@@ -17,13 +18,23 @@ def printable(text):
 
 def trial_lines(row, nomination):
     cost = row["cost"]
+    tokens = (
+        f"{row['tokens']:,}"
+        if not (row.get("error_type") and cost["calls"] and not row["tokens"])
+        else "unknown"
+    )
+    samples = (
+        f"{row['samples']:,}"
+        if not (row.get("error_type") and cost["training_s"] and not row["samples"])
+        else "unknown"
+    )
     lines = [
         f"Trial {row['id']}    {row.get('action', row['phase'])}    "
         f"parent {row.get('parent') or '-'}    seed {row.get('seed', '-')}",
         f"  {cost['wall_s']:.2f}s charged    training {cost['training_s']:.2f}s    "
         f"scoring {cost['evaluation_s']:.2f}s    inference {cost['inference_s']:.2f}s",
         f"  selection {cost['memory_s']:.3f}s    overhead {cost['overhead_s']:.2f}s    "
-        f"{row['tokens']:,} proposal tokens    {row['samples']:,} training tokens",
+        f"{tokens} proposal tokens    {samples} training tokens",
     ]
     if row.get("error_type"):
         lines.append("  Stopped    " + row["error_type"])
@@ -43,7 +54,7 @@ def trial_lines(row, nomination):
     return lines
 
 
-def present(data, campaign=None, job=None, *, study="STUDY"):
+def present(data, campaign=None, job=None, *, study="STUDY", space=None):
     check(not job or campaign, "choose a campaign for --job")
     plan = data["plan"]
     arms = data["campaigns"]
@@ -61,6 +72,7 @@ def present(data, campaign=None, job=None, *, study="STUDY"):
         f"Pilot {len(data['history'])} jobs    Search {early}/{len(arms) * search}    "
         f"Confirmation {late}/{len(arms) * confirm}    {charged:.1f}s charged",
         "Freeze " + (data["freeze"] or "pending"),
+        *([notice(space)] if space else []),
         "",
         f"{'Campaign':<20}  Search  Tests*  Choice   Seconds  Result",
     ]
@@ -85,7 +97,7 @@ def present(data, campaign=None, job=None, *, study="STUDY"):
     lines.extend(
         (
             "",
-            f"* Counts are individual jobs, including failures. Ledger seconds include {prior:.1f}s of pilot work once in the total.",
+            f"* Counts include failed jobs. Denominators are planned capacities. Ledger seconds include {prior:.1f}s of pilot work once in the total.",
         )
     )
     if campaign:
@@ -104,18 +116,22 @@ def present(data, campaign=None, job=None, *, study="STUDY"):
 
 
 def updates(root, campaign=None, job=None, *, follow=False, interval=5):
-    """Yield committed changes only. A completed, independently replayed study ends the stream."""
+    """Emit on committed changes and when available disk crosses the checkpoint estimate."""
     check(1 <= interval <= 3600, "refresh interval must be 1 to 3600 seconds")
     snapshot = Snapshot(root)
     last = None
+    was_low = False
     while True:
         tag, raw, _ = snapshot.current()
         if tag != last:
             data = decode(raw)
-            yield present(data, campaign, job, study=root)
+        space = remaining_space(data, root)
+        low = bool(space and space["below_estimate"])
+        if tag != last or low != was_low:
+            yield present(data, campaign, job, study=root, space=space)
             if data["verified"] or not follow:
                 return
-            last = tag
+            last, was_low = tag, low
         time.sleep(interval)
 
 

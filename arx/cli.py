@@ -156,6 +156,12 @@ def parser():
     inspect.add_argument("--repo", default=".")
     inspect.add_argument("--policies", nargs="+", choices=(*POLICIES, "all"), default=["arx"])
     inspect.add_argument("--repeats", type=int, default=1)
+    inspect.add_argument(
+        "--storage-at",
+        type=Path,
+        default=Path("."),
+        help="check free space at an existing output volume directory",
+    )
     status = commands.add_parser(
         "status", help="inspect committed jobs in a live or finished study"
     )
@@ -236,6 +242,7 @@ def execute(args):
     if args.command == "inspect":
         from .common import check
         from .contract import ceiling, snapshot
+        from .storage import checkpoint_space
 
         plan = read(args.plan)
         snap = snapshot(plan, args.repo)
@@ -247,6 +254,7 @@ def execute(args):
         )
         n = len(pol) * args.repeats
         check(n * ceiling(plan) <= b["max_usd"], "study would exceed maximum cost")
+        estimate = checkpoint_space(plan, n, directory=args.storage_at)
         return {
             "commit": snap["commit"],
             "input_sha256": snap["sha256"],
@@ -254,6 +262,7 @@ def execute(args):
             "file": plan["scope"]["file"],
             "mutable": sorted(plan["scope"]["fields"]),
             "campaigns": n,
+            **({"checkpoint_storage": estimate} if estimate is not None else {}),
             "proposal_calls": n * b["search"],
             "confirmation_jobs": n * 4 * p["seeds"],
             "max_units": p["quantum"]
