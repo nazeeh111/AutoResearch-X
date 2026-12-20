@@ -32,3 +32,18 @@ python3 scripts/outage.py evidence/bytes --confirm --out runs/outage --data work
 ```
 
 The first command checks the published diagnostic. The second repeats the work, requiring the pinned training environment and prepared data. Rerunning the second command verifies the existing progress before continuing.
+
+## What the independent repetitions found
+
+The [four repeats](../evidence/outage/summary.json) completed all 80 jobs in 5,165.87 additional seconds. All 44 earlier scores and all 44 checkpoint digests matched exactly. Each repeated recipe passed the ten-pair rule and reached 3.5 bits per byte in both settings. Positive gains below mean the candidate reduced loss.
+
+| Interrupted choice | Matched prior jobs | Mean gain | Smallest gain | Additional seconds |
+| --- | ---: | ---: | ---: | ---: |
+| [Parzen, first block](../evidence/outage/traces/r000-tpe.json) | 12 | 0.09836 | 0.05702 | 895.75 |
+| [Joint, second block](../evidence/outage/traces/r001-arx.json) | 11 | 0.13595 | 0.09697 | 1,396.42 |
+| [Parzen, third block](../evidence/outage/traces/r002-tpe.json) | 12 | 0.09163 | 0.06733 | 1,639.55 |
+| [Reranked, sixth block](../evidence/outage/traces/r005-fixed.json) | 9 | 0.09218 | 0.05415 | 1,234.16 |
+
+These were additional measurements selected because jobs had stopped. The primary and reranking tables still count those failures. Their original decisions authorize no patch. The recovered scores show why conditioning only on complete cases can change the apparent policy comparison. They cannot recover the original time to target or say what the host would have done without an outage.
+
+For a new study, `arx inspect` estimates checkpoint volume before launch and `arx status` estimates the remaining tensor payload. Both report free space at the time of the command. They cannot reserve storage or predict other users' writes. Allow additional capacity for the proposal model, datasets, logs, temporary writes, test repeats and release archives.
