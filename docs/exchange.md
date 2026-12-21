@@ -33,7 +33,7 @@ streams used for the baseline and the three qualifying programs.
 ```sh
 python3 -m arx search examples/packing/exchange.json \
   --repo . --evaluator examples/packing/evaluate.py \
-  --out runs/packing --audit
+  --out runs/packing --audit --reclaim
 ```
 
 Run the identical command to resume. To pause at nomination, add
@@ -110,6 +110,24 @@ freeze. It uses the [one-slot rule](../study/census.md). The reported
 randomized slates. It can be negative or exceed one. Avoid treating it
 as a probability for a single campaign. Without the flag, all test slots
 follow the scheduler's ranking.
+
+The optional `--reclaim` flag freezes a backup order with the nominations.
+Buy both baseline panels first. For each trial, alternate fresh original
+and shifted pairs. One gain at or below the margin already rules out an
+edit. The trusted assessor can spend unneeded pairs on a backup, starting
+only when it can afford all remaining evidence even if the backup passes.
+Unused comparisons measure rejected trials for diagnosis. A partial
+rejection reports its first failing pair and cannot emit a certificate.
+No rejected candidate can return to the proposer with a test score.
+
+With both flags the drawn candidate has the same protection as the other
+original nominees. In the example, the last draw failed immediately.
+Nine remaining comparisons could not cover the ten required for a backup.
+Every candidate that would pass the original rule still completes, assuming
+deterministic measurements, equal comparison cost and sufficient wall time.
+The [queue experiment](../study/refill.md) adds a separately reserved,
+double-length replication step for its regression panel. The general CLI
+uses the margin in the supplied plan and its original two settings.
 
 The controller never applies a patch. It lists all passing edits and
 selects the first passing nominee in the original frozen order. Failure

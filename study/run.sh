@@ -54,6 +54,7 @@ run_confirmations() {
     exchange_python -m study.option score
     exchange_python -m study.census confirm
     exchange_python -m study.tables --local
+    exchange_python -m study.clock_budget --local
 }
 
 run_refill() {
@@ -84,6 +85,7 @@ case "$1" in
         exchange_python -m study.gate verify
         exchange_python -m study.census verify
         exchange_python -m study.tables --verify
+        exchange_python -m study.clock_budget
         exchange_python -m study.refill_runs verify
         ;;
     *) exchange_python -m study.check "$@" ;;
