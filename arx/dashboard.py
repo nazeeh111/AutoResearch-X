@@ -90,7 +90,8 @@ def exchange_summary(root, verified):
         totals["overhead_s"] += overhead
         totals["wall_s"] += overhead
         totals["usd"] += overhead * header["plan"]["budget"]["hourly_usd"] / 3600
-    nominees = seal["selected"] if seal else []
+    original = seal["selected"] if seal else []
+    nominees = report["queue"]["started"] if report else original
     outcomes = report["outcomes"] if report else {}
     chosen = (report["promoted"] if report else []) or nominees or [None]
     c = {
@@ -104,6 +105,8 @@ def exchange_summary(root, verified):
         "head": digest(jobs),
         "decision": outcomes.get(str(chosen[0])),
         "nominees": nominees,
+        "original": original,
+        "queue": report["queue"] if report else None,
         "outcomes": outcomes,
         "primary": chosen[0],
         "audit": seal["audit"]["chosen"] if seal and seal["audit"] else None,

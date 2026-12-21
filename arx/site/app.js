@@ -116,7 +116,11 @@
     const decision = stat("Decision",mode,!current.candidate && current.seal ? "No nomination" : done ? `${n} paired comparisons` : current.seal?
                 `${n} of ${2*plan.protocol.seeds} pairs logged` : current.nominees?`${current.paid} search units`:`${Math.max(0,trials.length-2)} of ${plan.budget.search} proposals`,mode==="Promote edit"?"good":mode==="Failed"?"bad":"");
     let evidence;
-    if (done) {
+    if (report?.failure) {
+      evidence=stat("Selected quality",fmt(report.selected_mean),"Baseline retained") +
+        stat("Failed comparison",signed(report.failure.gain),
+          `${report.failure.split==="final"?"Original":"Shifted"} · seed ${Number(report.failure.seed)}`,"bad");
+    } else if (done) {
       const quality = report.selected_mean;
       evidence = stat("Selected quality",fmt(quality),escapeHTML(obj.metric)+" · both settings") +
       stat("Weakest paired gain",signed(Math.min(...Object.values(done).map(x=>x.lower_median))),
@@ -128,7 +132,7 @@
                  stat("Best short score",fmt(best),escapeHTML(obj.metric),gain(base,best)>0?"good":"");
     }
     const cost = current.cost.wall_s+prior;
-    return `<section class="band" aria-label="Run summary">${decision}${evidence}${stat(recovered(current)?"Ledger time":"Active time",seconds(cost),recovered(current)?"Includes a recovery interval":report?.target_met?`Target ${fmt(obj.target)} met`:done?`Target ${fmt(obj.target)} missed`:`${seconds(plan.budget.reserve_seconds)} reserved for tests`)}</section>`;
+    return `<section class="band" aria-label="Run summary">${decision}${evidence}${stat(recovered(current)?"Ledger time":"Active time",seconds(cost),recovered(current)?"Includes a recovery interval":report?.target_met?`Target ${fmt(obj.target)} met`:report?`Target ${fmt(obj.target)} missed`:`${seconds(plan.budget.reserve_seconds)} reserved for tests`)}</section>`;
   }
   function costPanel(){
     const c=current.cost;
@@ -245,6 +249,7 @@
     if(!current.seal) return "";
     if(!current.candidate) return '<section class="panel more"><h2>Paired confirmation</h2><p class="minor">Search closed without a nomination. No test was run. Baseline retained.</p></section>';
     const title=setting==="final"?"Original setting":"Shifted setting";
+    const empty=report?.failure?"Stopped after a failed pair. No score was imputed.":"Waiting for a complete pair";
     const cutoff = plan.objective.margin;
     return `<section class="panel more"><div class="row"><h2>Paired confirmation</h2><div class="key">
       ${["final","transfer"].map(s=>`<button aria-pressed="${s===setting}" data-setting="${s}">${s==="final"?"Original":"Shifted"}</button>`).join("")}</div></div>
@@ -254,7 +259,7 @@
       <td>${link("trial",a.id,fmt(a.score))}</td><td>${link("trial",b.id,fmt(b.score))}</td>
       <td class="${gain(a.score,b.score)>cutoff?"win":"loss"}">${signed(gain(a.score,b.score))}</td>
       <td>${b.end}</td><td>${seconds(a.cost.wall_s+b.cost.wall_s)}</td><td class="monospace">${b.checkpoint?.slice(0,10) || b.id}</td></tr>`).join("")}
-      </tbody></table></div>${pairs.length?"":'<div class="empty">Waiting for a complete pair</div>'}</section>`;
+      </tbody></table></div>${pairs.length?"":`<div class="empty">${empty}</div>`}</section>`;
   }
   function details(){
     if(!focus) return "";
@@ -288,7 +293,7 @@
       </div>${patchHtml(f)}</div>
       <details class="audit"><summary>Provenance &amp; replay</summary><div>
       ${references.map(([k,v])=>`<span>${k}</span><code>${escapeHTML(v)}</code>`).join("")}
-      <span>Verify</span><code>python3 -m arx replay STUDY --trace ${current.name}</code></div></details>
+      <span>Verify</span><code>python3 -m arx replay STUDY --trace ${current.choice??current.name}</code></div></details>
       </section>`;
   }
   function booking(){
@@ -353,17 +358,18 @@
     const formatted=planned.map(i=>{
       const run=trials.findLast(r=>r.trial===i) || current.rows.find(r=>r.trial===i);
       const result=current.outcomes[i];
-      const title=`T${i}${current.audit===i?" · audit":""}`;
+      const extra=current.original && !current.original.includes(i);
+      const title=`T${i}${current.audit===i?" · audit":extra?" · backup":""}`;
       return `<tr><td>${run?link("trial",run.id,title):title}</td>
-        <td>${result?cap(result.verdict):"Pending"}</td><td>${signed(result?.settings.final.mean_gain)}</td>
-        <td>${signed(result?.settings.transfer.mean_gain)}</td><td>${fmt(result?.selected_mean)}</td></tr>`;
+        <td>${result?.failure?`Stopped · ${result.pairs}/${2*plan.protocol.seeds}`:result?cap(result.verdict):"Pending"}</td><td>${signed(result?.settings?.final.mean_gain)}</td>
+        <td>${signed(result?.settings?.transfer.mean_gain)}</td><td>${fmt(result?.selected_mean)}</td></tr>`;
     }).join("");
     return `<section class="panel"><div class="row"><h2>Frozen nominations</h2>
-      <span class="hint">${planned.length} finalists · ${seconds(current.cost.wall_s)} total</span></div>
+      <span class="hint">${current.original?.length??planned.length} finalists${current.original && planned.length>current.original.length?` + ${planned.length-current.original.length} backups`:""} · ${seconds(current.cost.wall_s)} total</span></div>
       <p class="minor">${planned.length?"Choose a trial to inspect its evidence. The first passing recipe in this order is selected.":"The search is still in progress. Confirmation starts after every nomination is frozen."}</p>
       <div class="table-wrap"><table><thead><tr><th>Trial</th><th>Decision</th><th>Original gain</th><th>Shifted gain</th><th>Selected score</th></tr></thead>
       <tbody>${formatted}</tbody></table></div>
-      <p class="minor">The total includes all finalists and their shared baseline. Scores for rejected recipes retain the baseline.</p></section>`;
+      <p class="minor">The total includes all finalists and their shared baseline. Scores for rejected recipes retain the baseline.${current.queue?.diagnostics?` ${current.queue.diagnostics} leftover comparisons were spent on diagnostics.`:""}</p></section>`;
   }
   function methods(){
     if(current.nominees) return nominations();

@@ -82,3 +82,37 @@ def test_out_of_scope_or_unfunded_proposals_never_start(tmp_path):
             slate=[{"changes": {"split": "final"}, "hypothesis": "no"}] * 6,
         )
     assert not (tmp_path / "traces").exists()
+
+
+def test_failed_prefixes_release_attempts_but_never_release_a_patch(tmp_path):
+    from arx.bridges import exports
+
+    plan, model = tiny()
+    plan["objective"]["margin"] = 1e6
+    folder = tmp_path / "queue"
+    kwargs = dict(model=model, reclaim=True)
+    waiting = run_exchange(plan, ROOT, folder, freeze_only=True, **kwargs)
+    freeze = read(folder / "freeze.json")
+    original = waiting["selected"]
+    assert freeze["priority"][:2] == original and sorted(freeze["priority"]) == list(range(6))
+    assert not any((folder / "traces").glob("confirm-*.json"))
+    with pytest.raises(ValueError, match="inputs changed"):
+        run_exchange(plan, ROOT, folder, model=model)
+    verdict = run_exchange(plan, ROOT, folder, **kwargs)
+    assert verdict["units"] == 118 and verdict["verdict"] == "retain"
+    assert verdict["queue"]["started"] == freeze["priority"]
+    assert verdict["queue"]["diagnostics"] == 14
+    assert verdict["comparisons"] == 20 and verdict["promoted"] == []
+    trial = freeze["priority"][-1]
+    decision = verdict["outcomes"][str(trial)]
+    assert decision["pairs"] == 1 and decision["failure"]["gain"] <= 1e6
+    assert not list((folder / "patches").glob("*.patch"))
+    assert replay_exchange(folder) == verdict
+    assert summary(folder, verified=True)["campaigns"][0]["original"] == original
+    with pytest.raises(ValueError, match="partial confirmations"):
+        exports(folder, str(trial), tmp_path / "certificate")
+    bad = read(folder / "freeze.json")
+    bad["priority"][-2:] = reversed(bad["priority"][-2:])
+    (folder / "freeze.json").write_text(json.dumps(bad))
+    with pytest.raises(ValueError, match="changed record"):
+        replay_exchange(folder)

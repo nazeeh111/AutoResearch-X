@@ -8,7 +8,8 @@ from statistics import fmean
 
 from .challenge import audit_weights, missed_fraction
 from .common import atomic, check, digest, encode, number, read, seed_of, source_id
-from .contract import NEURAL, decision, enforce, patch, validate
+from .confirmation import confirmation_queue
+from .contract import NEURAL, decision, enforce, gain, patch, target_met, validate
 from .exchange import plan_of
 from .ledger import Ledger
 from .study import assignment, exclusive, paired_rows, setup
@@ -22,7 +23,13 @@ def implementation():
             source_id(),
             *[
                 digest(Path(__file__).with_name(f).read_bytes())
-                for f in ("campaign.py", "tickets.py", "exchange.py", "challenge.py")
+                for f in (
+                    "campaign.py",
+                    "tickets.py",
+                    "exchange.py",
+                    "challenge.py",
+                    "confirmation.py",
+                )
             ],
         ]
     )
@@ -290,7 +297,12 @@ class Campaign:
         audit = draw(act, self.seed) if self.header["audit"] else None
         if audit:
             selected[-1] = audit["chosen"]
+        priority = selected.copy()
+        if self.header["reclaim"]:
+            for event in reversed(act["events"]):
+                priority.extend(i for i in event["ranked"] if i not in priority)
         return {
+            "priority": priority,
             "history": history,
             "action": act,
             "selected": selected,
@@ -303,15 +315,51 @@ class Campaign:
 
     def confirm(self, freeze):
         nominees = freeze["selected"]
-        pairs = {i: [] for i in nominees}
-        for split in ("final", "transfer"):
-            for lane in range(self.profile.restarts):
-                base = self.perform(-1, lane, 0, self.profile.horizon, split)
-                for i in nominees:
-                    row = self.perform(i, lane, 0, self.profile.horizon, split)
-                    pairs[i].extend((base, row))
-        outcomes = {str(i): decision(self.plan, paired_rows(pairs[i])) for i in nominees}
-        passed = [i for i in nominees if outcomes[str(i)]["verdict"] == "promote"]
+        settings = ("final", "transfer")
+        k = self.profile.restarts
+        order = freeze["priority"]
+        slots = len(nominees)
+        # Every baseline starts from zero. Only a necessary condition of the
+        # sealed promotion rule may release the rest of a candidate's tests.
+        baseline = [
+            self.perform(-1, j // 2, 0, self.profile.horizon, settings[j % 2]) for j in range(2 * k)
+        ]
+        results = {}
+        failures = {}
+        margin = self.plan["objective"]["margin"]
+
+        def compare(i, j):
+            row = self.perform(i, j // 2, 0, self.profile.horizon, settings[j % 2])
+            base = baseline[j]
+            results.setdefault(i, []).extend((base, row))
+            delta = gain(self.plan, base["score"], row["score"])
+            if delta <= margin:
+                failures.setdefault(
+                    i, dict(split=row["split"], seed=row["seed"], gain=delta, receipt=row["id"])
+                )
+                return False
+            return True
+
+        path = confirmation_queue(
+            order, slots, range(2 * k), compare, minimum=1 if self.header["reclaim"] else 2 * k
+        )
+        means = [fmean(a["score"] for a in baseline if a["split"] == s) for s in settings]
+        outcomes = {}
+        for i, raw in results.items():
+            if len(raw) == 4 * k:
+                result = decision(self.plan, paired_rows(raw))
+            else:
+                check(i in failures, "insufficient evidence to stop")
+                result = {
+                    "verdict": "retain",
+                    "failure": failures[i],
+                    "pairs": len(raw) // 2,
+                    "selected_mean": fmean(means),
+                    "target_met": all(target_met(self.plan, v) for v in means),
+                }
+            outcomes[str(i)] = result
+        passed = [i for i in path["started"] if outcomes[str(i)]["verdict"] == "promote"]
+        check(passed == path["survivors"], "inconsistent decision rule")
         check(
             self.units
             == 2 * (self.profile.total + self.profile.restarts * self.profile.horizon) + 8,
@@ -329,6 +377,8 @@ class Campaign:
         report = {
             "freeze": digest(freeze),
             "outcomes": outcomes,
+            "queue": {key: path[key] for key in ("seal", "started", "diagnostics")},
+            "comparisons": len(path["jobs"]),
             "promoted": passed,
             "verdict": "promote" if passed else "retain",
             "selected": passed[0] if passed else -1,
@@ -395,6 +445,7 @@ class Campaign:
 
 def validate_header(header):
     check(header["engine"] == implementation(), "changed execution code")
+    check(header["schema"] == "exchange-2" and type(header["reclaim"]) is bool, "unknown assessor")
     plan = header["plan"]
     base = header["base"]["recipe"]
     validate(plan, base)
@@ -438,6 +489,7 @@ def run_exchange(
     slate=None,
     attributes=None,
     audit=False,
+    reclaim=False,
     freeze_only=False,
 ):
     """Run or resume a repository campaign. The editable inputs are typed scalar changes."""
@@ -461,7 +513,8 @@ def run_exchange(
         check(b.size <= plan["budget"]["search"], "insufficient proposal budget")
         edits = proposals(plan, header["base"]["recipe"], b.size, seed, slate)
         header.update(
-            schema="exchange-1",
+            schema="exchange-2",
+            reclaim=reclaim,
             policies=["exchange"],
             engine=implementation(),
             model=model,

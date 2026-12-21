@@ -201,6 +201,11 @@ def parser():
     campaign.add_argument(
         "--audit", action="store_true", help="randomize the last test for a rejection audit"
     )
+    campaign.add_argument(
+        "--reclaim",
+        action="store_true",
+        help="reassign tests after a failed pair to the next frozen backup",
+    )
     campaign.add_argument("--freeze-only", action="store_true")
     runtime_flags(campaign, search=False)
     request = commands.add_parser(
@@ -251,6 +256,7 @@ def execute(args):
             attributes=read(args.attributes) if args.attributes else None,
             model=read(args.model) if args.model else None,
             audit=args.audit,
+            reclaim=args.reclaim,
             freeze_only=args.freeze_only,
         )
     if args.command == "exchange":

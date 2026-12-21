@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Spend one training budget two ways. Replay real CPU experiments, compare the finalists and inspect five fresh starts.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Would you keep training? · AutoResearch-X</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="brand" data-act="play" href="#play" aria-label="AutoResearch-X decision replay">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M3 6 13 6 23 25 29 25" stroke="#92a49f" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M3 25 10 25 21 6 28 6" stroke="#006a5e" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="27" cy="6" r="4.5" fill="#006a5e"/>
+      </svg>AutoResearch-X
+    </a>
+    <nav aria-label="Views">
+      <button data-act="play">Replay</button>
+      <button data-act="audit">Audit rejects</button>
+      <button data-act="study">Compare methods</button>
+    </nav>
+    <a class="source" href="https://github.com/nazeeh111/AutoResearch-X" rel="noreferrer" target="_blank">GitHub
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8"/></svg>
+    </a>
+  </div>
+</header>
+<main class="wrap" id="screen">
+  <noscript>This offline replay uses JavaScript. The same records can be checked with <code>./reproduce exchange</code> in the repository.</noscript>
+</main>
+<div class="sr" role="status" id="notice"></div>
+<footer class="wrap">
+  <a href="https://github.com/nazeeh111/AutoResearch-X/blob/main/study/protocol.md" target="_blank" rel="noreferrer">Study protocol</a>
+  <a href="campaign.html">View a campaign snapshot</a>
+  <span id="proof"></span>
+  <button data-act="export">Save case data ↓</button>
+</footer>
+<script type="application/json" id="records">/*DATA*/</script>
+<script>/*CODE*/</script>
+</body>
+</html>

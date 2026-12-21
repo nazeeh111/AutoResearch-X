@@ -140,3 +140,30 @@ test("portable patch URL contains the exact bytes of a quoted Python edit",()=>{
   assert.equal(decodeURIComponent(raw),patch);
   assert.doesNotMatch(raw,/[#&'<>]/);
 });
+
+test("the shipped exchange snapshot traces the selected trial and any conclusive early rejection",()=>{
+  const html=require("node:fs").readFileSync("demo/campaign.html","utf8");
+  const record=JSON.parse(html.match(/id="record" type="application\/json">(.+?)<\/script>/s)[1]);
+  const campaign=record.campaigns[0];
+  assert.ok(record.verified);
+  assert.equal(campaign.rows.length,1188);
+  const primary=project(record);
+  assert.match(primary.details,/--trace 0<\/code>/);
+  assert.match(primary.details,/Save patch/);
+  assert.match(primary.methods,/9 leftover comparisons/);
+  const id=campaign.rows.findLast(r=>r.trial===44 && r.phase==="search").id;
+  const failed=project(record,{trial:id});
+  assert.match(failed.details,/--trace 44<\/code>/);
+  assert.doesNotMatch(failed.details,/Save patch/);
+  assert.equal(failed.mode,"Keep baseline");
+  const partial=structuredClone(record),c=partial.campaigns[0];
+  c.original=c.original.slice(0,3);
+  c.audit=null;
+  c.outcomes[44]={verdict:"retain",failure:{gain:-1,split:"transfer",seed:50},pairs:2,
+    selected_mean:c.outcomes[44].selected_mean,target_met:false};
+  const state=project(partial,{trial:id});
+  assert.match(state.band,/Failed comparison/);
+  assert.match(state.methods,/T44 · backup/);
+  assert.match(state.methods,/Stopped · 2\/10/);
+  assert.doesNotMatch(state.methods,/undefined|NaN/);
+});

@@ -17,6 +17,7 @@ def exports(root, campaign, output):
         check(str(campaign) in report.get("outcomes", {}), "trial needs complete paired scores")
         header = read(root / "exchange.json")
         verdict = report["outcomes"][str(campaign)]
+        check("settings" in verdict, "partial confirmations cannot supply a paired certificate")
         head = report["head"]
         rows = [r for path in (root / "traces").glob("*.json") for r in read(path)["rows"]]
         rows.sort(key=lambda r: int(r["id"][1:]))
