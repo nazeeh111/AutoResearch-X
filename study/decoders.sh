@@ -31,7 +31,9 @@ fi
 if [ "$1" != --confirm ]; then
     trainer scripts/prepare.py text
     trainer -m study.decoders search
+    trainer -m study.decoder_check replay
 fi
 if [ "$1" != --search ]; then
+    trainer -m study.decoder_check targets
     trainer -m study.decoders confirm
 fi

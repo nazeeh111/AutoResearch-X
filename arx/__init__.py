@@ -7,6 +7,7 @@ from .calibration import History
 from .calibration import fit as fit_exchange
 from .campaign import replay_exchange, run_exchange
 from .challenge import audit_weights, missed_fraction
+from .confirmation import confirmation_queue
 from .exchange import Budget, Observation, race
 from .onboard import calibrate, create_plan, probe
 from .pricing import price
@@ -19,6 +20,7 @@ __all__ = [
     "replay_exchange",
     "audit_weights",
     "missed_fraction",
+    "confirmation_queue",
     "Budget",
     "History",
     "Observation",

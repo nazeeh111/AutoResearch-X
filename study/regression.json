@@ -1,0 +1,164 @@
+{
+  "1027_ESL": {
+    "bytes": 1489,
+    "columns": 4,
+    "family": "ordinal",
+    "header": "in1\tin2\tin3\tin4\ttarget",
+    "metadata": "77f58223909675d26c603aa8e6528ba4aa65d6e805451f6bc7549698c413d274",
+    "n": 488,
+    "sha256": "cb678bbf79f2daf10d64ecbafab7019ead486dad2e925ba4bdab445a4886fc79"
+  },
+  "1028_SWD": {
+    "bytes": 3096,
+    "columns": 10,
+    "family": "ordinal",
+    "header": "In1\tIn2\tIn3\tIn4\tIn5\tIn6\tIn7\tIn8\tIn9\tIn10\ttarget",
+    "metadata": "85d00092948b6514446cc503db0410e6f0ea63ad97adbfdcbe4b48c66f091188",
+    "n": 1000,
+    "sha256": "b0526495039ad62169c52a9cf34a957f16b1d02cab995746d3098bbdbfa951cc"
+  },
+  "1029_LEV": {
+    "bytes": 2490,
+    "columns": 4,
+    "family": "ordinal",
+    "header": "In1\tIn2\tIn3\tIn4\ttarget",
+    "metadata": "6eb16aadf9c3cd168bb446ad35b07a5f040fd9b79d95d072a2c27f29818dbd65",
+    "n": 1000,
+    "sha256": "3964b6b6cff54dc436705f70389b6adb12f28c2af43cba666498fda2daf2a1eb"
+  },
+  "1030_ERA": {
+    "bytes": 2589,
+    "columns": 4,
+    "family": "ordinal",
+    "header": "in1\tin2\tin3\tin4\ttarget",
+    "metadata": "8e0bcdf4a0dca5c654866f812ac5ba3c4be53320292accb3d71db8c8e88358d4",
+    "n": 1000,
+    "sha256": "cc5b7c9f04e56da7063b1162ec057f6e777634b73d4cd0e3a4b253ba330bce91"
+  },
+  "197_cpu_act": {
+    "bytes": 381809,
+    "columns": 21,
+    "family": "cpu",
+    "header": "lread\tlwrite\tscall\tsread\tswrite\tfork\texec\trchar\twchar\tpgout\tppgout\tpgfree\tpgscan\tatch\tpgin\tppgin\tpflt\tvflt\trunqsz\tfreemem\tfreeswap\ttarget",
+    "metadata": "b638a86b7559a80f7e797e81804fa61d2b467996628d53a512dfffd2a590ac40",
+    "n": 8192,
+    "sha256": "d00fd6bac2eda0821a04ff10277663d211127745a19a474c0feee41a16914fdc"
+  },
+  "201_pol": {
+    "bytes": 231185,
+    "columns": 48,
+    "family": "201_pol",
+    "header": "f1\tf2\tf3\tf4\tf5\tf6\tf7\tf8\tf9\tf10\tf11\tf12\tf13\tf14\tf15\tf16\tf17\tf18\tf19\tf20\tf21\tf22\tf23\tf24\tf25\tf26\tf27\tf28\tf29\tf30\tf31\tf32\tf33\tf34\tf35\tf36\tf37\tf38\tf39\tf40\tf41\tf42\tf43\tf44\tf45\tf46\tf47\tf48\ttarget",
+    "metadata": "24201a335f75413029e02048b52222369e04733185a506cf0cd7c02c7b724e65",
+    "n": 15000,
+    "sha256": "bfd1b9c6e5f6314f6ddfc285ace11381570ad688c6c857562c3155a4e478530d"
+  },
+  "215_2dplanes": {
+    "bytes": 577413,
+    "columns": 10,
+    "family": "synthetic",
+    "header": "x1\tx2\tx3\tx4\tx5\tx6\tx7\tx8\tx9\tx10\ttarget",
+    "metadata": "55abae925facf17760fa45f8fd0ec6866b3dc9b3ee73e62f7c0a04e7dc04caad",
+    "n": 40768,
+    "sha256": "ae5fc47c8b6d2aa8022890876e7f5f29fbc0220857cf6e38fe484c71a4ca108d"
+  },
+  "225_puma8NH": {
+    "bytes": 657333,
+    "columns": 8,
+    "family": "225_puma8NH",
+    "header": "theta1\ttheta2\ttheta3\tthetad1\tthetad2\tthetad3\ttau1\ttau2\ttarget",
+    "metadata": "44aee9524943138b8288fb35c50b6f4c22bd54c88108004d6f7643835f3083db",
+    "n": 8192,
+    "sha256": "0be6203e167cc5e7b038368dbfe0a7790d5dc423c9d7e42887907c5c03f81c27"
+  },
+  "229_pwLinear": {
+    "bytes": 2118,
+    "columns": 10,
+    "family": "synthetic",
+    "header": "a1\ta2\ta3\ta4\ta5\ta6\ta7\ta8\ta9\ta10\ttarget",
+    "metadata": "533ba554e5464ee7c299a6578ea8861b1f9ac11a7f79e271aafa00b6432715a9",
+    "n": 200,
+    "sha256": "b815690f48bb9680c2c997c9190b826099d93178f6d948c2b525b44b3672f0c1"
+  },
+  "230_machine_cpu": {
+    "bytes": 1628,
+    "columns": 6,
+    "family": "cpu",
+    "header": "MYCT\tMMIN\tMMAX\tCACH\tCHMIN\tCHMAX\ttarget",
+    "metadata": "5cbb85a5f4730c896b201f1e3c4d9726a0d2826193ed4c93fbc302dc35c3837e",
+    "n": 209,
+    "sha256": "937b0a23076f948343b8b7ac005bc70ea7080c391218fb4896462699b8cb59c4"
+  },
+  "4544_GeographicalOriginalofMusic": {
+    "bytes": 730076,
+    "columns": 117,
+    "family": "4544_GeographicalOriginalofMusic",
+    "header": "V1\tV2\tV3\tV4\tV5\tV6\tV7\tV8\tV9\tV10\tV11\tV12\tV13\tV14\tV15\tV16\tV17\tV18\tV19\tV20\tV21\tV22\tV23\tV24\tV25\tV26\tV27\tV28\tV29\tV30\tV31\tV32\tV33\tV34\tV35\tV36\tV37\tV38\tV39\tV40\tV41\tV42\tV43\tV44\tV45\tV46\tV47\tV48\tV49\tV50\tV51\tV52\tV53\tV54\tV55\tV56\tV57\tV58\tV59\tV60\tV61\tV62\tV63\tV64\tV65\tV66\tV67\tV68\tV69\tV70\tV71\tV72\tV73\tV74\tV75\tV76\tV77\tV78\tV79\tV80\tV81\tV82\tV83\tV84\tV85\tV86\tV87\tV88\tV89\tV90\tV91\tV92\tV93\tV94\tV95\tV96\tV97\tV98\tV99\tV101\tV102\tV103\tV104\tV105\tV106\tV107\tV108\tV109\tV110\tV111\tV112\tV113\tV114\tV115\tV116\tV117\tV118\ttarget",
+    "metadata": "31e125a8481e66f350fb527ced721d8faba44a8639f3d2ab39c311bf5567a0db",
+    "n": 1059,
+    "sha256": "5b20048751e68b6dd76a7b66ada790fb90f9dd41bd8c82d448fe439f8d038969"
+  },
+  "503_wind": {
+    "bytes": 198141,
+    "columns": 14,
+    "family": "503_wind",
+    "header": "year\tmonth\tday\tRPT\tVAL\tROS\tKIL\tSHA\tBIR\tDUB\tCLA\tMUL\tCLO\tBEL\ttarget",
+    "metadata": "78d241ac304e379514690b84fff8cf43eafe25efaa5c4fd931cd8db0efc4aa39",
+    "n": 6574,
+    "sha256": "2cc1e040bdc20737674a00039cd80e16758c511e697e524ed17e4335ec93e9a6"
+  },
+  "505_tecator": {
+    "bytes": 224993,
+    "columns": 124,
+    "family": "505_tecator",
+    "header": "absorbance_1\tabsorbance_2\tabsorbance_3\tabsorbance_4\tabsorbance_5\tabsorbance_6\tabsorbance_7\tabsorbance_8\tabsorbance_9\tabsorbance_10\tabsorbance_11\tabsorbance_12\tabsorbance_13\tabsorbance_14\tabsorbance_15\tabsorbance_16\tabsorbance_17\tabsorbance_18\tabsorbance_19\tabsorbance_20\tabsorbance_21\tabsorbance_22\tabsorbance_23\tabsorbance_24\tabsorbance_25\tabsorbance_26\tabsorbance_27\tabsorbance_28\tabsorbance_29\tabsorbance_30\tabsorbance_31\tabsorbance_32\tabsorbance_33\tabsorbance_34\tabsorbance_35\tabsorbance_36\tabsorbance_37\tabsorbance_38\tabsorbance_39\tabsorbance_40\tabsorbance_41\tabsorbance_42\tabsorbance_43\tabsorbance_44\tabsorbance_45\tabsorbance_46\tabsorbance_47\tabsorbance_48\tabsorbance_49\tabsorbance_50\tabsorbance_51\tabsorbance_52\tabsorbance_53\tabsorbance_54\tabsorbance_55\tabsorbance_56\tabsorbance_57\tabsorbance_58\tabsorbance_59\tabsorbance_60\tabsorbance_61\tabsorbance_62\tabsorbance_63\tabsorbance_64\tabsorbance_65\tabsorbance_66\tabsorbance_67\tabsorbance_68\tabsorbance_69\tabsorbance_70\tabsorbance_71\tabsorbance_72\tabsorbance_73\tabsorbance_74\tabsorbance_75\tabsorbance_76\tabsorbance_77\tabsorbance_78\tabsorbance_79\tabsorbance_80\tabsorbance_81\tabsorbance_82\tabsorbance_83\tabsorbance_84\tabsorbance_85\tabsorbance_86\tabsorbance_87\tabsorbance_88\tabsorbance_89\tabsorbance_90\tabsorbance_91\tabsorbance_92\tabsorbance_93\tabsorbance_94\tabsorbance_95\tabsorbance_96\tabsorbance_97\tabsorbance_98\tabsorbance_99\tabsorbance_100\tprincipal_component_1\tprincipal_component_2\tprincipal_component_3\tprincipal_component_4\tprincipal_component_5\tprincipal_component_6\tprincipal_component_7\tprincipal_component_8\tprincipal_component_9\tprincipal_component_10\tprincipal_component_11\tprincipal_component_12\tprincipal_component_13\tprincipal_component_14\tprincipal_component_15\tprincipal_component_16\tprincipal_component_17\tprincipal_component_18\tprincipal_component_19\tprincipal_component_20\tprincipal_component_21\tprincipal_component_22\tmoisture\tprotein\ttarget",
+    "metadata": "ea2c6caee76665a62607ffd4702b1fea65fbe2fa116153d636411e7f5fbe8190",
+    "n": 240,
+    "sha256": "4a2bfb8dd7b1b617c1d7ffe8ae85a3dade9178e5d5dd6aa049189843321e1ff3"
+  },
+  "522_pm10": {
+    "bytes": 13373,
+    "columns": 7,
+    "family": "522_pm10",
+    "header": "cars_per_hour\ttemperature_at_2m\twind_speed\ttemperature_diff_2m_25m\twind_direction\thour_of_day\tday\ttarget",
+    "metadata": "850e474a2097a71da4013cb43bc9eeda6b5f4b72c50a65420cea17656054aa57",
+    "n": 500,
+    "sha256": "ecbabaa5a989a8c11f5a57e874c135f386da5379d6689ae6d5d4264a652fa5e0"
+  },
+  "529_pollen": {
+    "bytes": 134956,
+    "columns": 4,
+    "family": "529_pollen",
+    "header": "RIDGE\tNUB\tCRACK\tWEIGHT\ttarget",
+    "metadata": "80b276f2bf2b8e810964e89505ecb1315665ff71a4f93ef32d552235ab163137",
+    "n": 3848,
+    "sha256": "2e9414f0216e75296ba4211c567dd8a60d269273b38f8e00bd8fea3a37d2e654"
+  },
+  "537_houses": {
+    "bytes": 504222,
+    "columns": 8,
+    "family": "537_houses",
+    "header": "median_income\thousing_median_age\ttotal_rooms\ttotal_bedrooms\tpopulation\thouseholds\tlatitude\tlongitude\ttarget",
+    "metadata": "d5f491536af1163bf2aaf4d95ab0946f54c9d62155254c0617aa9e4d1f62b7bd",
+    "n": 20640,
+    "sha256": "d383fd58bb79760ffaf0b615942fd47d926a19e75a8f980b79fbe9ad479d9cbf"
+  },
+  "564_fried": {
+    "bytes": 1484936,
+    "columns": 10,
+    "family": "synthetic",
+    "header": "X1\tX2\tX3\tX4\tX5\tX6\tX7\tX8\tX9\tX10\ttarget",
+    "metadata": "a4a6383b701810cbf208f904159cb9f0a87a71fcb04c4730b20662b9aa582225",
+    "n": 40768,
+    "sha256": "f64bb4a6d214a59a50b70b0f3270e334725b6cc010443a484cc751b595a46fe9"
+  },
+  "690_visualizing_galaxy": {
+    "bytes": 8764,
+    "columns": 4,
+    "family": "690_visualizing_galaxy",
+    "header": "eastwest\tnorthsouth\tangle\tradialposition\ttarget",
+    "metadata": "7bce078e4f8f26ed5a36274640cdd2e446a325e33212c74c806096339cbd2f28",
+    "n": 323,
+    "sha256": "5fe909e08a622224135a2dcfd409bbe10abab4919f917a07b771c3fb00580852"
+  }
+}

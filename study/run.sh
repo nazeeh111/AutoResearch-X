@@ -5,7 +5,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
 case "$*" in
-    *--train*|--full|--prepare|--search|--confirm) ;;
+    *--train*|--full|--refill|--refill-search|--refill-confirm|--refill-long|--refit|--prepare|--search|--confirm|--verify) ;;
     *) exec "$python" -B -m study.check "$@" ;;
 esac
 
@@ -39,14 +39,52 @@ exchange_python() {
     fi
 }
 
+run_search() {
+    if [ ! -f work/v2/run/freeze.json ]; then
+        exchange_python -m study.experiment search
+    fi
+    exchange_python -m study.gate search
+}
+
+run_confirmations() {
+    if [ ! -f work/v2/run/complete.json ]; then
+        exchange_python -m study.gate primary
+    fi
+    exchange_python -m study.statistics --local
+    exchange_python -m study.option score
+    exchange_python -m study.census confirm
+    exchange_python -m study.tables --local
+}
+
+run_refill() {
+    exchange_python -m study.refill_runs search
+    exchange_python -m study.refill_runs confirm
+    exchange_python -m study.refill_runs long
+}
+
 case "$1" in
     --full)
-        for phase in prepare search confirm; do
-            exchange_python -m study.experiment "$phase"
-        done
-        exchange_python -m study.statistics --local
+        if [ ! -f work/v2/run/freeze.json ]; then
+            exchange_python -m study.experiment prepare
+        fi
+        run_search
+        run_confirmations
+        run_refill
         ;;
-    --prepare|--search|--confirm)
-        exchange_python -m study.experiment "${1#--}" ;;
+    --refill-search) exchange_python -m study.refill_runs search ;;
+    --refill-confirm) exchange_python -m study.refill_runs confirm ;;
+    --refill-long) exchange_python -m study.refill_runs long ;;
+    --refit) exchange_python -m study.refill_runs refit ;;
+    --refill) run_refill ;;
+    --prepare) exchange_python -m study.experiment prepare ;;
+    --search) run_search ;;
+    --confirm) run_confirmations ;;
+    --verify)
+        exchange_python -m study.check --all
+        exchange_python -m study.gate verify
+        exchange_python -m study.census verify
+        exchange_python -m study.tables --verify
+        exchange_python -m study.refill_runs verify
+        ;;
     *) exchange_python -m study.check "$@" ;;
 esac
