@@ -5,7 +5,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
 case "$*" in
-    *--train*|--full|--refill|--refill-search|--refill-confirm|--refill-long|--refit|--prepare|--search|--confirm|--verify) ;;
+    *--train*|--compare*|--full|--refill|--refill-search|--refill-confirm|--refill-long|--refit|--prepare|--search|--confirm|--verify) ;;
     *) exec "$python" -B -m study.check "$@" ;;
 esac
 
@@ -73,6 +73,7 @@ case "$1" in
         run_confirmations
         run_refill
         ;;
+    --compare) shift; exchange_python -m study.repeat "$@" ;;
     --proof) shift; exchange_python -m study.showcase "$@" ;;
     --refill-search) exchange_python -m study.refill_runs search ;;
     --refill-confirm) exchange_python -m study.refill_runs confirm ;;
