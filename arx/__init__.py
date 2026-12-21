@@ -11,6 +11,7 @@ from .confirmation import confirmation_queue
 from .exchange import Budget, Observation, race
 from .onboard import calibrate, create_plan, probe
 from .pricing import price
+from .reserve import reserve_tests
 from .study import run
 from .tickets import next_action
 from .verify import recompute, verify_recheck
@@ -21,6 +22,7 @@ __all__ = [
     "audit_weights",
     "missed_fraction",
     "confirmation_queue",
+    "reserve_tests",
     "Budget",
     "History",
     "Observation",

@@ -61,6 +61,7 @@ run_refill() {
     exchange_python -m study.refill_runs search
     exchange_python -m study.refill_runs confirm
     exchange_python -m study.refill_runs long
+    exchange_python -m study.reservations --local
 }
 
 case "$1" in
@@ -75,7 +76,10 @@ case "$1" in
     --proof) shift; exchange_python -m study.showcase "$@" ;;
     --refill-search) exchange_python -m study.refill_runs search ;;
     --refill-confirm) exchange_python -m study.refill_runs confirm ;;
-    --refill-long) exchange_python -m study.refill_runs long ;;
+    --refill-long)
+        exchange_python -m study.refill_runs long
+        exchange_python -m study.reservations --local
+        ;;
     --refit) exchange_python -m study.refill_runs refit ;;
     --refill) run_refill ;;
     --prepare) exchange_python -m study.experiment prepare ;;
@@ -88,6 +92,7 @@ case "$1" in
         exchange_python -m study.tables --verify
         exchange_python -m study.clock_budget
         exchange_python -m study.refill_runs verify
+        exchange_python -m study.reservations
         ;;
     *) exchange_python -m study.check "$@" ;;
 esac
