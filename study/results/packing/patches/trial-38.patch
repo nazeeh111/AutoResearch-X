@@ -1,0 +1,19 @@
+--- a/examples/packing/program.py
++++ b/examples/packing/program.py
+@@ -3,12 +3,12 @@
+ import operator
+ 
+ # The initial expression is (0 - index) + (0 + 0), which implements first fit.
+-A = "zero"
+-B = "index"
+-C = "zero"
++A = 'exact'
++B = 'gap'
++C = 'small'
+ D = "zero"
+ LEFT = "sub"
+-RIGHT = "add"
++RIGHT = 'min'
+ ROOT = "add"
+ 
+ OPS = {"add": operator.add, "sub": operator.sub, "mul": operator.mul, "min": min, "max": max}

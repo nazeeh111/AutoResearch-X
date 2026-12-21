@@ -10,19 +10,34 @@ from .study import paired_rows
 
 def exports(root, campaign, output):
     root, output = Path(root), Path(output)
-    verdict = replay(root, campaign)[campaign]
-    check("settings" in verdict, "requires a complete paired outcome")
-    header = read(root / "study.json")
-    seal = read(root / "freeze.json")["campaigns"][campaign]
-    log = Ledger(root, campaign, digest(header))
+    if (root / "exchange.json").is_file():
+        from .campaign import replay_exchange
+
+        report = replay_exchange(root)
+        check(str(campaign) in report.get("outcomes", {}), "trial needs complete paired scores")
+        header = read(root / "exchange.json")
+        verdict = report["outcomes"][str(campaign)]
+        head = report["head"]
+        rows = [r for path in (root / "traces").glob("*.json") for r in read(path)["rows"]]
+        rows.sort(key=lambda r: int(r["id"][1:]))
+        check(digest(rows) == head, "wrong campaign head")
+        pairs = [r for r in rows if r["phase"] == "confirm" and r["trial"] in (-1, int(campaign))]
+    else:
+        verdict = replay(root, campaign)[campaign]
+        check("settings" in verdict, "requires a complete paired outcome")
+        header = read(root / "study.json")
+        seal = read(root / "freeze.json")["campaigns"][campaign]
+        log = Ledger(root, campaign, digest(header))
+        head, rows = log.head, log.rows
+        pairs = rows[seal["count"] :]
     obj = header["plan"]["objective"]
     output.mkdir(parents=True, exist_ok=False)
     proof = {
-        "head": log.head,
+        "head": head,
         "seeds": header["plan"]["protocol"]["seeds"],
         "direction": obj["direction"],
         "margin": obj["margin"],
-        "pairs": paired_rows(log.rows[seal["count"] :]),
+        "pairs": paired_rows(pairs),
     }
     atomic(output / "pairs.json", proof)
     fingerprint = digest((output / "pairs.json").read_bytes())
@@ -33,7 +48,7 @@ def exports(root, campaign, output):
         "research_check": {
             "local_calculation": "The claim concerns only the registered score file."
         },
-        "certificate": {"sha256": fingerprint, "head": log.head, "verdict": verdict["verdict"]},
+        "certificate": {"sha256": fingerprint, "head": head, "verdict": verdict["verdict"]},
     }
     atomic(output / "objective.txt", question.encode())
     atomic(output / "answer.json", answer)
@@ -49,8 +64,8 @@ def exports(root, campaign, output):
     )
     # Content-minimal export to Repair Loop's generic OTLP summary reader.
     spans = []
-    for row in log.rows:
-        span_id = digest([log.head, row["id"]])[:16]
+    for row in rows:
+        span_id = digest([head, row["id"]])[:16]
         category = "tool"
         attrs = [
             ("gen_ai.operation.name", category),
@@ -60,7 +75,7 @@ def exports(root, campaign, output):
         ]
         spans.append(
             {
-                "traceId": log.head[:32],
+                "traceId": head[:32],
                 "spanId": span_id,
                 "kind": 1,
                 "name": "arx." + row["phase"],

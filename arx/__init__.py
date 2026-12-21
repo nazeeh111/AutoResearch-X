@@ -5,6 +5,7 @@ from .audit import replay, trace
 from .bounds import refine_moves
 from .calibration import History
 from .calibration import fit as fit_exchange
+from .campaign import replay_exchange, run_exchange
 from .challenge import audit_weights, missed_fraction
 from .exchange import Budget, Observation, race
 from .onboard import calibrate, create_plan, probe
@@ -14,6 +15,8 @@ from .tickets import next_action
 from .verify import recompute, verify_recheck
 
 __all__ = [
+    "run_exchange",
+    "replay_exchange",
     "audit_weights",
     "missed_fraction",
     "Budget",

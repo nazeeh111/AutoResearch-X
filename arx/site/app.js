@@ -3,7 +3,7 @@
   const byId = id => document.getElementById(id);
   const browserView = typeof document !== "undefined";
   const saved = browserView ? byId("record") : null;
-  const names = {arx:"AutoResearch-X", fixed:"Fixed allocation", memory:"Memory only", schedule:"Scheduler only", greedy:"Greedy control", tpe:"Tuned Parzen search", openevolve:"OpenEvolve archive"};
+  const names = {exchange:"Confirmation exchange", arx:"AutoResearch-X", fixed:"Fixed allocation", memory:"Memory only", schedule:"Scheduler only", greedy:"Greedy control", tpe:"Tuned Parzen search", openevolve:"OpenEvolve archive"};
   const escapeHTML = val => String(val ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt = (n,d=4) => Number.isFinite(n) ? n.toFixed(d) : "—";
   const signed = n => Number.isFinite(n) ? (n > 0 ? "+" : "") + fmt(n) : "—";
@@ -76,6 +76,12 @@
               available.find(c=>c.policy==="arx") || available.at(-1) || data.campaigns[0];
     key = current.name;
     trials = current.rows.filter(r=>r.phase==="search");
+    if(current.nominees?.length){
+      const inspected=current.rows.find(r=>r.id===selected)?.trial;
+      const choice=current.nominees.includes(inspected)?inspected:current.primary;
+      const job=trials.findLast(r=>r.trial===choice) || current.rows.find(r=>r.trial===choice);
+      current={...current,choice,candidate:job?.id,decision:current.outcomes[choice]};
+    }
     focus = current.rows.find(r=>r.id===selected) || trials.find(r=>r.id===current.candidate) || trials.at(-1);
     pairs = pairList(current,setting);
     report = current.decision;
@@ -88,7 +94,7 @@
   }
   function pairList(c,split) {
     const rows = c.rows.filter(r=>r.split===split && Number.isFinite(r.score));
-    return rows.filter(r=>r.role==="baseline").map(a=>[a,rows.find(b=>b.role==="candidate"&&b.seed===a.seed)]).filter(p=>p[1]);
+    return rows.filter(r=>r.role==="baseline").map(a=>[a,rows.find(b=>b.role==="candidate"&&b.seed===a.seed&&(c.choice==null||b.trial===c.choice))]).filter(p=>p[1]);
   }
   function picker(label,id,items,active) {
     return `<label>${label}<select id="${id}">${items.map(([v,t])=>`<option value="${escapeHTML(v)}" ${v===active?"selected":""}>${escapeHTML(t)}</option>`).join("")}</select></label>`;
@@ -108,7 +114,7 @@
     const n = ["final","transfer"].map(s=>pairList(current,s).length).reduce((a,b)=>a+b,0);
     const base = trials[0]?.score;
     const decision = stat("Decision",mode,!current.candidate && current.seal ? "No nomination" : done ? `${n} paired comparisons` : current.seal?
-                `${n} of ${2*plan.protocol.seeds} pairs logged` : `${Math.max(0,trials.length-2)} of ${plan.budget.search} proposals`,mode==="Promote edit"?"good":mode==="Failed"?"bad":"");
+                `${n} of ${2*plan.protocol.seeds} pairs logged` : current.nominees?`${current.paid} search units`:`${Math.max(0,trials.length-2)} of ${plan.budget.search} proposals`,mode==="Promote edit"?"good":mode==="Failed"?"bad":"");
     let evidence;
     if (done) {
       const quality = report.selected_mean;
@@ -137,7 +143,7 @@
       <div class="stack" aria-hidden="true">${buckets.filter(([,v])=>v>0).map(([k,v,color])=>`<span title="${k}" style="background:${color};flex:${v/sum}"></span>`).join("")}</div>
       ${buckets.map(([k,v,color])=>`<div class="money"><span class="label"><i style="background:${color}"></i>${k}</span><strong>${seconds(v)}</strong></div>`).join("")}
       ${gap?'<p class="minor">The ledger includes an unobserved interval after interruption. Actual compute during that interval is unknown.</p>':""}
-      <small>${count(c.calls)} proposals · ${count(c.model_tokens)} model tokens<br>${c.peak_worker_bytes?fmt(c.peak_worker_bytes/(1024*1024),1)+" MiB peak worker RSS":"No worker memory reading"}</small></section>`;
+      <small>${current.nominees?`${new Set(trials.filter(r=>r.trial>=0).map(r=>r.trial)).size} trials started`:`${count(c.calls)} proposals · ${count(c.model_tokens)} model tokens`}<br>${c.peak_worker_bytes?fmt(c.peak_worker_bytes/(1024*1024),1)+" MiB peak worker RSS":"No worker memory reading"}</small></section>`;
   }
 
   function chartPanel(){
@@ -253,7 +259,9 @@
   function details(){
     if(!focus) return "";
     const r = focus;
-    const f = r.phase==="search" ? r : trials.find(x=>x.id===(r.role==="candidate"?current.candidate:"s000"));
+    const f = r.phase==="search" ? r : current.nominees ?
+      (trials.findLast(x=>x.trial===r.trial) || r) :
+      trials.find(x=>x.id===(r.role==="candidate"?current.candidate:"s000"));
     const parent = f?.parent && trials.find(x=>x.id===f.parent);
     const trail = [`<b>${data.commit.slice(0,8)}</b>`];
     if(parent) trail.push(link("trial",parent.id,parent.id));
@@ -340,7 +348,25 @@
         <button type="button" class="codebtn" data-reset-prices="true">Reset</button>
       </div><div id="bookings">${timeGrid()}</div></section>`;
   }
+  function nominations(){
+    const planned=current.nominees;
+    const formatted=planned.map(i=>{
+      const run=trials.findLast(r=>r.trial===i) || current.rows.find(r=>r.trial===i);
+      const result=current.outcomes[i];
+      const title=`T${i}${current.audit===i?" · audit":""}`;
+      return `<tr><td>${run?link("trial",run.id,title):title}</td>
+        <td>${result?cap(result.verdict):"Pending"}</td><td>${signed(result?.settings.final.mean_gain)}</td>
+        <td>${signed(result?.settings.transfer.mean_gain)}</td><td>${fmt(result?.selected_mean)}</td></tr>`;
+    }).join("");
+    return `<section class="panel"><div class="row"><h2>Frozen nominations</h2>
+      <span class="hint">${planned.length} finalists · ${seconds(current.cost.wall_s)} total</span></div>
+      <p class="minor">${planned.length?"Choose a trial to inspect its evidence. The first passing recipe in this order is selected.":"The search is still in progress. Confirmation starts after every nomination is frozen."}</p>
+      <div class="table-wrap"><table><thead><tr><th>Trial</th><th>Decision</th><th>Original gain</th><th>Shifted gain</th><th>Selected score</th></tr></thead>
+      <tbody>${formatted}</tbody></table></div>
+      <p class="minor">The total includes all finalists and their shared baseline. Scores for rejected recipes retain the baseline.</p></section>`;
+  }
   function methods(){
+    if(current.nominees) return nominations();
     const rows=data.campaigns.filter(c=>c.block===current.block);
     const get=c=>c.decision?.selected_mean;
     rows.sort((a,b)=>Number.isFinite(get(a))&&Number.isFinite(get(b))?gain(get(a),get(b)):a.policy.localeCompare(b.policy));
@@ -407,7 +433,7 @@
     });
     byId("controls").innerHTML=controls();
     byId("view").innerHTML=view==="methods"?methods():view==="ledger"?ledger():
-      band()+`<div class="split">${chartPanel()}${costPanel()}</div>`+details()+pairsTable();
+      band()+`<div class="split">${chartPanel()}${costPanel()}</div>`+(current.nominees?.length?nominations():"")+details()+pairsTable();
     if(byId("trial")) byId("trial").setAttribute("aria-label","Inspect trial");
     document.querySelectorAll("details").forEach(d=>d.open=opened.includes(d.querySelector("summary").textContent));
     if(active) byId(active)?.focus({preventScroll:true});

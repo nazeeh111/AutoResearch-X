@@ -15,16 +15,25 @@ from .study import campaign_names
 
 def promotion(root, campaign, out, repo=None):
     root, out = Path(root), Path(out)
-    verdict = replay(root, campaign)[campaign]
+    if (root / "exchange.json").is_file():
+        from .campaign import replay_exchange
+
+        result = replay_exchange(root)
+        check(str(campaign) in result.get("outcomes", {}), "no such confirmed trial")
+        verdict = result["outcomes"][str(campaign)]
+        header = read(root / "exchange.json")
+        candidate = header["proposals"][int(campaign)]["recipe"]
+    else:
+        verdict = replay(root, campaign)[campaign]
+        header = read(root / "study.json")
+        candidate = read(root / "freeze.json")["campaigns"][campaign]["recipe"]
     check(verdict["verdict"] == "promote", "candidate did not pass paired confirmation")
-    header = read(root / "study.json")
     if repo is not None:
         current = snapshot(header["plan"], repo)
         check(
             current["blob"] == header["base"]["blob"],
             "the target file has changed since confirmation",
         )
-    candidate = read(root / "freeze.json")["campaigns"][campaign]["recipe"]
     raw = patch(header["plan"], header["base"], candidate).encode()
     check(raw and out.suffix == ".patch" and not out.exists(), "choose an unused .patch file")
     atomic(out, raw)

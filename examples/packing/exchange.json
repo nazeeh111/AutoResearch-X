@@ -1,0 +1,23 @@
+{
+  "name": "Online bin packing",
+  "evaluator": "external",
+  "scope": {
+    "file": "examples/packing/program.py",
+    "fields": {
+      "A": ["zero", "index", "free", "gap", "size", "count", "exact", "small"],
+      "B": ["zero", "index", "free", "gap", "size", "count", "exact", "small"],
+      "C": ["zero", "index", "free", "gap", "size", "count", "exact", "small"],
+      "D": ["zero", "index", "free", "gap", "size", "count", "exact", "small"],
+      "LEFT": ["add", "sub", "mul", "min", "max"],
+      "RIGHT": ["add", "sub", "mul", "min", "max"],
+      "ROOT": ["add", "sub", "mul", "min", "max"]
+    }
+  },
+  "objective": {"metric": "excess bins", "direction": "min", "target": 1.1, "margin": 0.01},
+  "hardware": {"device": "cpu", "threads": 1},
+  "protocol": {"quantum": 1, "long": 48, "seeds": 5, "history": 0},
+  "budget": {
+    "search": 1622, "seconds": 1200, "reserve_seconds": 480,
+    "hourly_usd": 0, "proposal_usd": 0, "max_usd": 0
+  }
+}

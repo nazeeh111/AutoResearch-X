@@ -18,12 +18,17 @@ from arx.bridges import exports  # noqa: E402
 from arx.common import check, digest, read  # noqa: E402
 
 
-def check_tools(factor=None, repair=None):
+def check_tools(factor=None, repair=None, exchange=False):
     WORK.mkdir(parents=True, exist_ok=True)
     case = Path(tempfile.mkdtemp(prefix="adapters-", dir=WORK))
-    panel = ROOT / "evidence/dispatch"
-    name = "r000-arx"
-    expectation = read(panel / "decisions.json")[name]
+    if exchange:
+        panel = ROOT / "study/results/packing"
+        expectation = read(panel / "verdict.json")
+        name = str(expectation["selected"])
+    else:
+        panel = ROOT / "evidence/dispatch"
+        name = "r000-arx"
+        expectation = read(panel / "decisions.json")[name]
     packet = case / "packet"
     info = exports(panel, name, packet)
     extract(
@@ -118,7 +123,7 @@ def check_tools(factor=None, repair=None):
         "unexpected span meaning",
     )
     return {
-        "study": "dispatch",
+        "study": panel.name,
         "campaign": name,
         "head": expectation["head"],
         "pairs_sha256": info["pairs_sha256"],
@@ -149,14 +154,16 @@ if __name__ == "__main__":
     p.add_argument(
         "--out", type=Path, help="create a new receipt instead of comparing the published one"
     )
+    p.add_argument("--exchange", action="store_true", help="verify the new packing campaign")
     args = p.parse_args()
     if args.out and args.out.exists():
         p.error("choose an unused output file")
-    result = check_tools(args.factor, args.repair)
+    result = check_tools(args.factor, args.repair, args.exchange)
     content = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.out:
         with args.out.open("x") as f:
             f.write(content)
     else:
-        check(result == read(ROOT / "evidence/connections.json"), "adapter receipt differs")
+        proof = "study/results/connections.json" if args.exchange else "evidence/connections.json"
+        check(result == read(ROOT / proof), "adapter receipt differs")
     print(content, end="")

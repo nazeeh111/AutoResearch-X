@@ -187,6 +187,22 @@ def parser():
         "advise", help="measure prior ordering skill on development pairs only"
     )
     diagnostic.add_argument("study", type=Path)
+    campaign = commands.add_parser("search", help="run confirmation exchange on a Git recipe")
+    campaign.add_argument("plan", type=Path)
+    campaign.add_argument("--repo", default=".")
+    campaign.add_argument("--out", type=Path, required=True)
+    campaign.add_argument("--revision", default="HEAD")
+    campaign.add_argument("--seed", type=int, default=17)
+    campaign.add_argument("--slate", type=Path, help="JSON array of scoped changes and hypotheses")
+    campaign.add_argument(
+        "--model", type=Path, help="fitted scheduler, defaults to the curve prior"
+    )
+    campaign.add_argument("--attributes", type=Path, help="proposal attributes used by this prior")
+    campaign.add_argument(
+        "--audit", action="store_true", help="randomize the last test for a rejection audit"
+    )
+    campaign.add_argument("--freeze-only", action="store_true")
+    runtime_flags(campaign, search=False)
     request = commands.add_parser(
         "exchange", help="price the next batch or freeze the funded shortlist"
     )
@@ -221,6 +237,22 @@ def execute(args):
         )
         and v
     }
+    if args.command == "search":
+        from .campaign import run_exchange
+
+        return run_exchange(
+            read(args.plan),
+            args.repo,
+            args.out,
+            revision=args.revision,
+            seed=args.seed,
+            options=opts,
+            slate=read(args.slate) if args.slate else None,
+            attributes=read(args.attributes) if args.attributes else None,
+            model=read(args.model) if args.model else None,
+            audit=args.audit,
+            freeze_only=args.freeze_only,
+        )
     if args.command == "exchange":
         from .tickets import next_action
 
@@ -351,6 +383,24 @@ def execute(args):
 
         return serve(args.data, args.phase)
     if args.command == "replay":
+        if (args.study / "exchange.json").is_file():
+            from .campaign import replay_exchange
+
+            report = replay_exchange(args.study)
+            if args.trace:
+                trial = str(int(args.trace))
+                if trial not in report.get("outcomes", {}):
+                    raise ValueError("trial was not confirmed")
+                return {
+                    "result": report["outcomes"][trial],
+                    "freeze": report["freeze"],
+                    "jobs": [
+                        r
+                        for name in ("-1", trial)
+                        for r in read(args.study / "traces" / ("confirm-" + name + ".json"))["rows"]
+                    ],
+                }
+            return report
         if args.trace:
             return trace(args.study, args.trace)
         return {

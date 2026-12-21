@@ -19,8 +19,117 @@ SITE = Path(__file__).with_name("site")
 ASSETS = {"index.html": "text/html", "app.js": "text/javascript", "app.css": "text/css"}
 
 
+def exchange_summary(root, verified):
+    """Project the whole campaign once. Every nomination shares the search and baseline."""
+    from .campaign import replay_exchange, validate_header
+
+    header = read(root / "exchange.json")
+    validate_header(header)
+    seal = read(root / "freeze.json") if (root / "freeze.json").is_file() else None
+    freeze = digest(seal) if seal else None
+    report = None
+    if (root / "verdict.json").is_file():
+        report = replay_exchange(root) if verified else read(root / "verdict.json")
+        check(report["freeze"] == freeze, "wrong release")
+    jobs = []
+    for phase, origin in (("search", digest(header)), ("confirm", freeze)):
+        if origin:
+            part = [
+                r
+                for path in sorted((root / "traces").glob(phase + "-*.json"))
+                for r in Ledger(root, path.stem, origin).rows
+            ]
+            jobs.extend(sorted(part, key=lambda r: r["id"]))
+    clean = []
+    for r in jobs:
+        row = {
+            k: r[k]
+            for k in (
+                "id",
+                "phase",
+                "trial",
+                "action",
+                "parent",
+                "role",
+                "split",
+                "seed",
+                "score",
+                "start",
+                "end",
+                "cost",
+                "curve",
+                "checkpoint",
+                "hypothesis",
+                "patch",
+                "peak_rss_bytes",
+                "error_type",
+            )
+            if k in r
+        }
+        row.update(tokens=0, samples=r.get("details", {}).get("tokens", 0))
+        clean.append(row)
+    totals = spend(jobs)
+    policy_s = sum(read(p)["wall_s"] for p in (root / "policy").glob("*.json"))
+    totals["wall_s"] += policy_s
+    totals["memory_s"] += policy_s
+    totals["usd"] += (
+        header["proposal_usd"] + policy_s * header["plan"]["budget"]["hourly_usd"] / 3600
+    )
+    # Overlay orchestration time only once. The baseline is shared across finalists.
+    if seal:
+        value = report if report else seal
+        overhead = max(
+            0.0,
+            value["wall_s"]
+            - (
+                totals["wall_s"]
+                if report
+                else sum(r["cost"]["wall_s"] for r in jobs if r["phase"] == "search") + policy_s
+            ),
+        )
+        totals["overhead_s"] += overhead
+        totals["wall_s"] += overhead
+        totals["usd"] += overhead * header["plan"]["budget"]["hourly_usd"] / 3600
+    nominees = seal["selected"] if seal else []
+    outcomes = report["outcomes"] if report else {}
+    chosen = (report["promoted"] if report else []) or nominees or [None]
+    c = {
+        "name": "r000-exchange",
+        "policy": "exchange",
+        "block": 0,
+        "rows": clean,
+        "cost": totals,
+        "seal": freeze,
+        "candidate": None,
+        "head": digest(jobs),
+        "decision": outcomes.get(str(chosen[0])),
+        "nominees": nominees,
+        "outcomes": outcomes,
+        "primary": chosen[0],
+        "audit": seal["audit"]["chosen"] if seal and seal["audit"] else None,
+        "paid": sum(
+            (r["end"] - r["start"]) // header["plan"]["protocol"]["quantum"]
+            for r in clean
+            if r["phase"] == "search" and "end" in r
+        ),
+    }
+    return {
+        "plan": header["plan"],
+        "commit": header["base"]["commit"],
+        "history": [],
+        "repeats": 1,
+        "prior": spend([]),
+        "campaigns": [c],
+        "freeze": freeze,
+        "verified": verified and bool(report),
+        "model": "Supplied proposals" if header["supplied"] else "Seeded proposals",
+    }
+
+
 def summary(root, *, verified=False):
     root = Path(root)
+    if (root / "exchange.json").is_file():
+        return exchange_summary(root, verified)
     header = read(root / "study.json")
     validate(header["plan"], header["base"]["recipe"])
     origin = digest(header)
@@ -236,7 +345,8 @@ def watch(root, destination, interval=4):
         atomic(target / "updates.js", script)
 
     write(raw)
-    while not (root / "decisions.json").exists():
+    closing = "verdict.json" if (root / "exchange.json").is_file() else "decisions.json"
+    while not (root / closing).exists():
         time.sleep(interval)
         new, raw, _ = snap.current()
         if new != tag:

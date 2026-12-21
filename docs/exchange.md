@@ -1,0 +1,138 @@
+# Run a search with a protected final test
+
+The controller can screen small edits to a Git repository, continue the
+promising ones, fund another look at an early rejection and return a diff
+only after it survives longer runs.
+
+## Inspect a completed example offline
+
+With Python 3.12 or newer in the repository root, run
+
+```sh
+python3 -m arx replay study/results/packing
+python3 -m arx replay study/results/packing --trace 0
+python3 -m arx export study/results/packing --out packing.html
+```
+
+The [saved example](../study/results/packing/) optimizes a rule for placing
+items in bins without seeing the future. Open the HTML file to inspect
+the development curve, cost breakdown, hypotheses, exact edits, and ten
+paired outcomes per nominee. Choose a trial in **Frozen nominations**.
+The dollar rate in this example is zero.
+
+The first passing [edit](../study/results/packing/patches/trial-0.patch)
+lowered mean excess bins from 1.100 to 1.017 on the original streams and
+from 1.317 to 1.233 on a shifted size distribution. It missed the target of
+1.1 in the second setting. Three of four finalists passed the improvement
+rule. The drawn challenge, trial 44, did not. An [independent test](../tests/test_packing_proof.py)
+applies each qualifying diff to the actual packer and checks all 1,920
+streams used for the baseline and the three qualifying programs.
+
+## Try the same experiment
+
+```sh
+python3 -m arx search examples/packing/exchange.json \
+  --repo . --evaluator examples/packing/evaluate.py \
+  --out runs/packing --audit
+```
+
+Run the identical command to resume. To pause at nomination, add
+`--freeze-only` on the first invocation and omit it on the second. To
+follow a run, use `python3 -m arx serve runs/packing` on a host with
+loopback available or `python3 -m arx watch runs/packing --out runs/view`
+to write a local dashboard. Keep the run directory private. Publishing
+it can expose recipes, agent text, and source code.
+
+## Bring a repository
+
+1. Commit a JSON configuration or a small program with editable scalar
+   constants. Copy [the plan](../examples/packing/exchange.json) and set
+   the relative file path, allowed values, metric, direction, threshold,
+   hardware, training quantum and limits. Include the baseline value of
+   every editable field. Use `--revision` with a full commit ID to pin a
+   specific version. Resume pins the original commit.
+2. Provide a trusted operator-owned [evaluator](../examples/packing/evaluate.py).
+   The evaluator reads one JSON job per line and writes `{"score":1.0}`
+   followed by a newline. Flush after each job. It owns the data and splits.
+   For continuations, `start` is exclusive, `end` is inclusive and
+   `previous_score` is the cumulative score through `start`. A fresh
+   confirmation starts at zero. Return the complete score through `end`.
+   Never import untrusted candidate code. The sample interpreter first
+   checks the feasibility of every assignment.
+3. Optionally pass `--slate proposals.json` to consume an agent's proposed
+   edits in order. The default model needs 48 distinct nonbaseline entries.
+   Each entry has the shape
+   `{"changes":{"A":"gap"},"hypothesis":"Favor small remaining gaps."}`.
+   The controller rejects any undeclared field, out-of-scope value or
+   duplicate. Without a file it samples uniformly without replacement.
+   Use `--model` for a fitted scheduler and `--attributes` for numeric
+   proposal descriptors if that model requires them.
+4. Use a new output directory and run `arx search` with the new paths.
+   Search and confirmation run in separate worker processes. The built-in
+   evaluators also accept `--ssh HOST` for a trusted runner with the same
+   package and pinned data. A local custom evaluator and `--ssh` cannot be
+   combined. A trusted Python worker is not a security sandbox.
+
+The [original campaign engine](protocol.md) also supports a proposer
+called after each trial. The exchange experiment holds the proposals
+constant so it can measure allocation decisions separately.
+
+## Understand the bill
+
+The shipped model was trained on past tabular validation trajectories.
+Its forecasts may fail on your workload. Use `history=0` in the plan
+and supply your own fitted model when you have complete, disjoint prior
+slates. The [Python API](../study/README.md) can issue individual
+measurement requests to another trusted execution system.
+
+In `arx search` the search limit counts training quanta including both
+development seeds. A profile with total paired budget B, horizon H,
+s starts per setting and minimum reserve R requires a search cap of at
+least 8 + 2(B − R). The default uses B = 1,527, H = 48, s = 5 and
+R = 720. This needs at most 1,622 search units. It spends eight on baseline
+reproduction and always leaves at least three full candidate tests.
+The complete campaign costs 8 + 2(B + sH) = 3,542 units, including
+confirmation of the shared baseline.
+
+Time limits also apply. A fixed number of seconds is protected from
+search. The clock accounts for active controller work, worker calls,
+evaluation, policy inference and durable receipts up to the decision.
+Process startup, final export and later read-only replay are separate.
+A supplied roster is charged its declared per-proposal price. The
+controller cannot observe the external agent's actual cost. No inference
+fee is assigned to the seeded sampler. An interrupted dispatch can incur a
+conservative recovery charge. A timeout or invalid result cannot qualify
+a change.
+
+The optional `--audit` flag randomizes only the last test, before the
+freeze. It uses the [one-slot rule](../study/census.md). The reported
+`audit_estimate` is a contribution to an average over independently
+randomized slates. It can be negative or exceed one. Avoid treating it
+as a probability for a single campaign. Without the flag, all test slots
+follow the scheduler's ranking.
+
+The controller never applies a patch. It lists all passing edits and
+selects the first passing nominee in the original frozen order. Failure
+on even one pair disqualifies an edit. Code identity, model, ledger and
+receipt checks assume a trusted operator. Pin the freeze in an independent
+store before evaluation for a public study.
+
+## Verify a handoff
+
+To recover a confirmed patch without changing the working tree, run
+
+```sh
+python3 -m arx patch study/results/packing 0 --repo . --out packing.patch
+python3 -m arx bridge study/results/packing 0 --out runs/packing-packet
+./reproduce bridges --exchange
+```
+
+The first command checks the original Git blob. Trial 44 fails the gate,
+so the same command with 44 refuses to write a patch. The second exports
+only the paired evidence for trial 0 and a minimal timing trace of the
+whole campaign. The third fetches the two pinned public tools, checks
+the X Factor verdict and trace, rejects a reversed verdict, and imports
+all 1,188 job spans into Repair Loop. The [receipt](../study/results/connections.json)
+records both revisions. Neither tool can promote an edit. The certificate
+checks the decision given the scores. Applying the three patches to
+the bundled program and running the streams tests the scores themselves.
