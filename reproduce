@@ -3,7 +3,14 @@ set -eu
 cd "$(dirname "$0")"
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
-case "${1:-demo}" in
+case "${1:-proof}" in
+  proof)
+    if [ "$#" -gt 0 ]; then shift; fi
+    if [ "${1:-}" = --train ]; then exec sh study/run.sh --proof "$@"; fi
+    exec "$python" -B -m study.showcase "$@" ;;
+  all)
+    sh study/run.sh --full
+    exec sh study/decoders.sh --full ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
   second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;
   exchange) shift; exec sh study/run.sh "$@" ;;

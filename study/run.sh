@@ -72,6 +72,7 @@ case "$1" in
         run_confirmations
         run_refill
         ;;
+    --proof) shift; exchange_python -m study.showcase "$@" ;;
     --refill-search) exchange_python -m study.refill_runs search ;;
     --refill-confirm) exchange_python -m study.refill_runs confirm ;;
     --refill-long) exchange_python -m study.refill_runs long ;;
