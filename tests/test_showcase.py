@@ -19,3 +19,15 @@ def test_replay_both_real_reversals_and_detect_edits():
         with pytest.raises(ValueError, match="loss"):
             inspect(key, cases[key], corrupted, trial)
     assert counts == [([0, 1], 10), ([3, 2], 20)]
+
+
+def test_a_backup_must_pass_the_last_three_pairs():
+    from study.recovery import evidence, read_backup
+
+    items, seals = read_backup()
+    path, _, _, gains = evidence(items)
+    assert len(set(seals)) == 3 and path["started"][5] == 7 and len(path["jobs"]) == 40
+    assert min(gains) > 0.01
+    items[-1]["fits"]["7"][2]["reference"] = items[-1]["fits"]["-1"][2]["reference"]
+    with pytest.raises(ValueError, match="lost paired"):
+        evidence(items)

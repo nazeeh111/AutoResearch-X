@@ -1,4 +1,4 @@
-"""Replay two observed decisions, including the case where the scheduler was wrong."""
+"""Replay a lost winner, a late improvement and a fully replicated backup."""
 
 import argparse
 import gzip
@@ -108,6 +108,11 @@ def retrain(key, case, outcome, trial):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--train", action="store_true")
+    p.add_argument(
+        "--trace",
+        action="store_true",
+        help="show all thirteen paired backup measurements and state hashes",
+    )
     args = p.parse_args()
     cases, results = read_examples()
     print("Would you spend one of five final tests on more training?")
@@ -126,10 +131,15 @@ def main():
             )
         if args.train:
             retrain(key, cases[key], results[key], i)
+    from study.recovery import show
+
+    show(args.train, args.trace)
     print("\nThese cases illustrate both outcomes. They were selected after scoring.")
     print("Explore 100 searches at https://nazeeh111.github.io/AutoResearch-X/")
     if not args.train:
-        print("Retrain both comparisons with ./reproduce proof --train")
+        print(
+            "Inspect the 13 pairs with ./reproduce proof --trace or refit all three examples with --train."
+        )
 
 
 if __name__ == "__main__":

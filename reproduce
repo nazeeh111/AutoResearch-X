@@ -3,10 +3,26 @@ set -eu
 cd "$(dirname "$0")"
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
+# The offline replay can use an existing managed interpreter without resolving packages.
+if [ -z "${PYTHON:-}" ] && ! "$python" -B -c 'import sys; sys.exit(sys.version_info < (3,12))' 2>/dev/null; then
+    if command -v uv >/dev/null && candidate=$(uv python find --offline --no-cache --no-python-downloads "$(cat .python-version)" 2>/dev/null); then
+        python=$candidate
+        export PYTHON="$python"
+    elif command -v python3.12 >/dev/null; then
+        python=python3.12
+        export PYTHON="$python"
+    fi
+fi
 case "${1:-proof}" in
   proof)
     if [ "$#" -gt 0 ]; then shift; fi
-    if [ "${1:-}" = --train ]; then exec sh study/run.sh --proof "$@"; fi
+    case "$*" in
+      *--train*) exec sh study/run.sh --proof "$@" ;;
+    esac
+    if ! "$python" -B -c 'import sys; sys.exit(sys.version_info < (3,12))' 2>/dev/null; then
+        echo "The offline replay needs Python 3.12 or later. Set PYTHON to its path." >&2
+        exit 2
+    fi
     exec "$python" -B -m study.showcase "$@" ;;
   all)
     sh study/run.sh --full
