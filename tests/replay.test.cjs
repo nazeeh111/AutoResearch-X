@@ -11,7 +11,7 @@ const input = html.match(/id="records">(.+?)<\/script>/s)[1]
 const data = JSON.parse(input)
 const code = html.match(/<script>([\s\S]+?)<\/script>/)[1]
 
-function replay() {
+function replay(hash="") {
   const api = {}
   const listeners = {}
   const screen = { innerHTML: "" }
@@ -22,7 +22,12 @@ function replay() {
     querySelector: () => node,
     addEventListener: (k, f) => { listeners[k] = f },
   }
-  const window = { innerWidth: 1200, scrollTo() {} }
+  const window = {
+    innerWidth: 1200, scrollTo() {}, location: {hash},
+    addEventListener: (k, f) => { listeners[k] = f },
+  }
+  api.link = ()=>window.location.hash
+  api.follow = h => { window.location.hash=h; listeners.hashchange() }
   const context = vm.createContext({document, window})
   vm.runInContext(code, context)
   api.click = (act, value) => {
@@ -175,4 +180,18 @@ test("the backup queue reconciles every credit with the 13 independently checked
   }
   assert.match(ui.click("swap",1),/failed test buy/)
   assert.match(ui.click("play"),/Validation loss/)
+})
+
+test("direct links open the named view and ignore unrecognized addresses", () => {
+  if(!data.backups)return
+  const ui=replay("#backups")
+  assert.match(ui.state(), /Can a failed test/)
+  assert.doesNotMatch(ui.state(), /\b1 extra recipes/)
+  ui.click("study")
+  assert.equal(ui.link(),"#study")
+  ui.follow("#backups")
+  assert.match(ui.state(), /5,558/)
+  ui.follow("#<injected>")
+  assert.match(ui.state(), /Validation loss/)
+  assert.doesNotMatch(ui.state(), /injected/)
 })

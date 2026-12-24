@@ -357,7 +357,7 @@
          button("mode",v,"",k,`aria-pressed="${reservation===k}"`)).join("")}</div></div>
        <div class="split"><section class="readout">
          <h2>${wins.length} confirmed from ${used.length} attempts</h2>
-         <p class="hint">${arm.slots} original nominees · ${many(more.length,"backup")} · ${path.leftover} comparisons for diagnostics</p>
+         <p class="hint">${arm.slots} original nominees · ${many(more.length,"backup")} · ${many(path.leftover,"comparison")} for diagnostics</p>
          <div class="checks checkhead"><span>Trial</span><span>48 units</span><span>96</span><span>Outcome</span></div>
          ${used.map(row).join("")}
          <p class="hint q-note">+ Backup &nbsp; ✓ Win &nbsp; × Loss or tie &nbsp; Empty = no decision evidence</p>
@@ -371,8 +371,8 @@
          <tr><td>${costs} comparisons × 48</td><td>${cost(costs*48)}</td></tr>
          <tr><td>Long runs and baseline</td><td>2,016</td></tr></tbody></table>
          <p class="explain">${reservation==="complete"?"The original nominees use all ten tests each. Backups stay in their frozen order.":
-         `${more.length?"Failures funded "+many(more.length,"new attempt")+".":"No extra complete attempt fit."} ${wins.length-original.length} extra recipes survived the long run.`}</p>
-         <p class="hint">A backup needs ten credits available up front. Spare tests measure rejected recipes and cannot admit a winner. Six long tests are reserved, with unused slots spent on diagnostics.</p>
+         `${more.length?"Failures funded "+many(more.length,"new attempt")+".":"No extra complete attempt fit."} ${many(wins.length-original.length,"extra recipe")} survived the long run.`}</p>
+         <p class="hint">Each backup needs ten available comparisons. Spare tests measure rejected recipes and cannot admit a winner. Six long tests are reserved, with unused slots spent on diagnostics.</p>
        </section></div>
        <div class="callout">Across 18 datasets and 13 schedulers, reassigning tests changed the average by <strong>${sign(a.delta)} discoveries</strong> per search. Family bootstrap interval ${num(a.ci[0])} to ${num(a.ci[1])}. ${a.ci[0]<=0?"The interval includes zero.":""}</div></section>
        <div class="below split"><section class="readout"><h2>${id(inspected)} · paired errors</h2>
@@ -486,6 +486,9 @@
       default:return
     }
     render(focus)
+    if(["study","audit","play","backups"].includes(what) && window.location.hash!=="#"+what) {
+      window.location.hash="#"+what
+    }
     if(scroll)window.scrollTo(0,0)
     $("#notice").textContent=screen==="play"?`Unit ${current().stages[step].at}, ${id(selected)} selected`:$("h1").textContent
   }
@@ -503,5 +506,12 @@
     if(event.target.id==="case") act("choose",event.target.value)
   })
   window.matchMedia?.("(max-width: 609px)").addEventListener("change",()=>render())
-  render()
+  function openSection() {
+    const name=window.location.hash.slice(1)
+    screen=["study","audit","play"].includes(name)||(name==="backups"&&backup)?name:"play"
+    render()
+    window.scrollTo(0,0)
+  }
+  window.addEventListener("hashchange",openSection)
+  openSection()
 })()
