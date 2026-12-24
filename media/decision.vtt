@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.000
+The dashed line is the cutoff. The scheduler stopped at unit 10 and missed trial 36.
+
+00:00:08.000 --> 00:00:16.000
+Baseline checks add 244 units. Each path costs 1,771 in total.
+
+00:00:16.000 --> 00:00:24.000
+Trial 36 closes the validation gap. Its rank also uses the shape of its curve.
+
+00:00:24.000 --> 00:00:32.000
+The four-test alternative included trial 36. Fresh starts confirmed all five wins.
+
+00:00:32.000 --> 00:00:40.000
+On Authorship, training longer pushed a genuine winner below the cutoff.
+
+00:00:40.000 --> 00:00:48.000
+Training every reject revealed 41 winners that no policy had nominated.
+
+00:00:48.000 --> 00:00:57.000
+Exchange beat halving on LCBench. On new tasks, halving found more on average.
+
+00:00:57.000 --> 00:01:07.000
+Two of six backups are shown. Trial 7 also wins three longer runs on a new split.
+
+00:01:07.000 --> 00:01:17.000
+We averaged 13 schedulers. Two families accounted for most of the gain.
+
+00:01:17.000 --> 00:01:26.000
+A patch can beat the original rule and still miss a fixed quality target.
+
+00:01:26.000 --> 00:01:35.000
+Use --train to refit all 46 models. Try the decisions in your browser.
