@@ -426,18 +426,20 @@ let group="all"
           <div class="proxy-strip" aria-hidden="true">${hits?`<div style="width:${100*missed/hits}%"></div>`:""}</div>
           <div class="proxy-totals">${display("Missed at 24 units",missed,"bad")}${display("Passed at 24 units",seen,"good")}</div>
           <p class="hint">We checked every recipe at 96 units. Each winner beat its baseline on six fresh starts and reduced mean loss by at least 1% in both settings.</p>
+          ${total("recovered")?'<p>Among the winners the optional rule recovered from mandatory screening, <strong>'+total("weak")+' of '+total("recovered")+'</strong> failed the short run.</p>':""}
         </div>
         <div class="readout">
           <h2>Discoveries per search</h2>
           <div class="proxy-count"><span>Mandatory proxy</span><strong>${num(mean("veto","hits"))}</strong></div>
           <div class="proxy-count good"><span>Optional proxy</span><strong>${num(mean("value","hits"))}</strong></div>
-          <p>The optional rule can test directly, skip a recipe or buy a signal. Its change in yield was <strong>${sign(delta)}</strong>.</p>
+          <div class="proxy-count"><span>Never buy a proxy</span><strong>${num(mean("no-preview","hits"))}</strong></div>
+          <p>The optional rule can skip a recipe, test directly or buy a signal. Against mandatory screening it gained <strong>${total("recovered")}</strong> and lost <strong>${total("displaced")}</strong> (${sign(delta)} per search).</p>
           <p class="hint">${group==="all"?`95% simultaneous interval [${sign(band[0])}, ${sign(band[1])}] across two primary comparisons.`:"This subset is descriptive. Select all workloads for the primary interval."}</p>
         </div>
       </section>
       <section class="routes report">
         <h2>All 22 policies at the same budget</h2>
-        <p>Ranked by mean confirmed recipes. A proxy costs 24 units plus a one-time baseline. Every method reserves enough to finish a successful test.</p>
+        <p>What did the option to buy a signal add? Compared with the same planner without that option, it found ${many(total("added"),"new winner","new winners")} and missed ${total("lost")}. Each signal costs 24 units plus a one-time baseline.</p>
         <table><thead><tr><th>Policy</th><th class="wide"></th><th>Hits</th><th>First hit</th><th class="wide">Loss reduction</th></tr></thead><tbody>
         ${entries.map(({k,h})=>`<tr class="${k==="value"?"picked":""}"><td>${labels[k]}</td>
           <td class="wide"><div class="bar" style="width:${100*h/(entries[0].h||1)}%"></div></td>

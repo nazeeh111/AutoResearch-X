@@ -180,8 +180,20 @@ def proxy_panel():
     census = defaultdict(Counter)
     for key, case in stages["screen"].items():
         count = census[key.rsplit("/", 1)[0]]
-        final = decisions(stages["exam"][key])
-        for signal, outcome in zip(proxy_signals(case), final, strict=True):
+        exam = stages["exam"][key]
+        final, signals = decisions(exam), proxy_signals(case)
+        winners = {
+            m: set(exam["receipts"][m]["confirmed"]) for m in ("value", "veto", "no-preview")
+        }
+        recovered = winners["value"] - winners["veto"]
+        count.update(
+            recovered=len(recovered),
+            weak=sum(not signals[i] for i in recovered),
+            displaced=len(winners["veto"] - winners["value"]),
+            added=len(winners["value"] - winners["no-preview"]),
+            lost=len(winners["no-preview"] - winners["value"]),
+        )
+        for signal, outcome in zip(signals, final, strict=True):
             count.update(
                 tested=1,
                 cheap=int(signal),

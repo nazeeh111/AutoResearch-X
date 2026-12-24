@@ -203,6 +203,10 @@ test("the proxy comparison uses 120 measured slates, keeps empty groups and resp
   assert.match(ui.state(),/389 of 709/)
   assert.match(ui.state(),/1\.100/)
   assert.match(ui.state(),/0\.775/)
+  assert.match(ui.state(),/Never buy a proxy.*1\.092/)
+  assert.match(ui.state(),/38 of 44/)
+  assert.match(ui.state(),/gained <strong>44.*lost <strong>5/)
+  assert.match(ui.state(),/10 new winners and missed 9/)
   assert.match(ui.state(),/0\.083.*0\.567/)
   assert.equal((ui.state().match(/class="bar"/g)||[]).length,22)
   assert.match(ui.click("panel","fresh"),/25 held-out/)
@@ -219,6 +223,11 @@ test("the proxy comparison uses 120 measured slates, keeps empty groups and resp
     assert.equal(html.includes("95% simultaneous interval"),key==="all")
     for(const row of rows){
       assert.equal(Object.keys(row.methods).length,22)
+      const {recovered,displaced,weak,added,lost}=row.counts
+      const net=m=>Math.round(6*(row.methods.value.hits-row.methods[m].hits))
+      assert.equal(recovered-displaced,net("veto"))
+      assert.equal(added-lost,net("no-preview"))
+      assert.ok(0<=weak&&weak<=recovered)
       for(const m of Object.values(row.methods)){
         assert.ok(m.gain>=0&&m.hits>=0&&m.time>0&&m.time<=2608)
       }
