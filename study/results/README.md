@@ -105,12 +105,17 @@ Local dollar rates are set to zero. Power, hardware and staff time still have co
 separate [inference and resource charges](../../evidence/costs.csv)
 and retains all four outages.
 
-**Reconcile the clocks.** [Command costs](commands.csv) report
-inclusive seconds. The first two rows use internal phase meters because
-the outer timer was unavailable. Each later command includes startup
-and its own component work. Do not add those durations to the component
-meters in the paper or the application records. For example, the
-regression search measured 326.18 seconds inside a 377.18-second launch
+**Reconcile the clocks.** In [command costs](commands.csv), `wall_s`
+measures elapsed time. The first two rows use internal phase meters
+because the outer timer was unavailable. Later rows include command
+startup. The `cpu_s` column records what each timer reported. In a
+multi-process launch that number can omit child work. For example,
+the first repeat of the earlier panels reported 654.55 CPU seconds at
+the command level, while the [phase meters](repeat.json) recorded
+1,220.09 including worker time. Use phase meters to estimate compute
+and command elapsed time for turnaround. Never add the two.
+
+The regression search measured 326.18 seconds inside a 377.18-second launch
 that failed after sealing. Its recovery spent 39.17 seconds checking
 that seal. Both launches together used 416.35 seconds and 142,268 units,
 with no repeated training.

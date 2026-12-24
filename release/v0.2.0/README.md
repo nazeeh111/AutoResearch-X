@@ -49,6 +49,40 @@ and run `python3 scripts/package.py dist/local`. The packer checks the
 tracked package inventory, writes fixed timestamps and refuses to replace
 an existing wheel.
 
+## Rebuild and compare
+
+Both [clean rebuilds](reproduction.json) matched all 22 groups of records,
+including the 61 comparisons in the final panel. Each started from GitHub
+without a work directory. Both used the same arm64 Mac, pinned libraries
+and seeds. They overlap in time and add no independent observations to
+the study.
+
+| Checkout | Full command (s) | Separate comparison (s) | Metered phase CPU (s) | Peak reported MiB |
+| --- | ---: | ---: | ---: | ---: |
+| [Before automatic comparison](https://github.com/nazeeh111/AutoResearch-X/commit/ef306a87118b01e1195c8441f5eba4e7eff3ad10) | 7,217.28 | 282.12 | 1,589.94 | 528.6 |
+| [With automatic comparison](https://github.com/nazeeh111/AutoResearch-X/commit/63fdea5b9c2f41e2b5579061358f5ffb6ab829ce) | 7,293.61 | Included | 1,485.71 | 694.2 |
+
+The first checkout ran the study before the combined checker shipped.
+We checked its completed directory with the second version.
+Each rebuild paid for 1,539,686 classifier units, 2,851,772 regression
+units, 19,976 decoder units and 2,569,056 proxy-study units. Work units
+have different meanings across panels.
+
+Command duration includes input preparation and verification. Phase
+CPU sums the training and analysis meters, including child processes
+where measured. It excludes some setup and checking. The raw operating
+system user and system counters can omit subprocesses. Peak memory is
+the largest individual reading. Do not sum overlapping timers, worker
+breakdowns or memory peaks. The receipt also lists separately timed
+checks and two failed cache operations during installation testing.
+The documented offline pip install succeeded.
+
+To check a finished run, use `./reproduce compare --out runs/comparison.json`.
+Compare the `matches` field with the [release receipt](reproduction.json).
+Thirteen timing-dependent files differed between the original
+measurements and both rebuilds. The matching digests cover the
+scientific content. [See what they verify](../../study/repeat.md).
+
 ## Scope
 
 Use the [patches and example checkpoints](../../study/results/decoders/)

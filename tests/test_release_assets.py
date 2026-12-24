@@ -173,3 +173,30 @@ def test_command_costs_include_repeat_work_and_preserve_the_failed_launch():
     for name in ("byte", "rtl"):
         assert work(name + " CLI") == read(name + "/recheck")["verdict"]["units"]
     assert work("packing") == read("packing/verdict")["units"]
+
+
+def test_release_rebuilds_match_scientific_content_with_distinct_timed_receipts():
+    import json
+
+    public = assets.ROOT / "study/results"
+    data = json.loads((assets.CURRENT.parent / "reproduction.json").read_bytes())
+    expected = {}
+    for file in (public / "repeat.json", public / "boundary/repeat.json"):
+        groups = json.loads(file.read_bytes())["matches"]
+        assert expected.keys().isdisjoint(groups)
+        expected.update(groups)
+    assert data["matches"] == expected and len(expected) == 22
+    first, second = data["runs"]
+    assert data["checker"] == second["checkout"] != first["checkout"]
+    assert first["training_units"] == second["training_units"]
+    a, b = first["receipts_sha256"], second["receipts_sha256"]
+    assert a.keys() == b.keys() and len(a) == 13
+    for name in a:
+        original = public / name.removeprefix("run/")
+        assert len({a[name], b[name], assets.sha(original)}) == 3
+    for record in data["runs"]:
+        meters = record["phase_meters"].values()
+        assert sum(row["cpu_s"] for row in meters) == pytest.approx(record["phase_cpu_s"])
+        assert (
+            max(row.get("rss_bytes", 0) for row in meters) == record["largest_reported_rss_bytes"]
+        )
