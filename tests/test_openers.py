@@ -57,3 +57,36 @@ def test_real_selector_reads_only_paid_prefixes(method):
         verdict = op.apply(decision[k], truth)
         assert verdict["unspent"] + 4 * len(verdict["jobs"]) == 80
         assert all(i % 2 == 0 for i in verdict["confirmed"])
+
+
+def test_restart_verifies_original_times_and_never_opens_assessment(tmp_path, monkeypatch):
+    from study.opponents import resume
+
+    path = tmp_path / "choices.json.gz"
+    choices = dict(proposals={"x": [0, 3]})
+    seal = op.persist(path, dict(source="pinned", **choices), {"elapsed": 1}, True)
+
+    def only_development(root, stage):
+        assert root == tmp_path and stage == "screen"
+        return {"hidden": False}, None
+
+    monkeypatch.setattr(op, "chain", only_development)
+    monkeypatch.setattr(op, "binding", lambda _: "pinned")
+    monkeypatch.setattr(op, "search", lambda _: (choices, {"elapsed": 2}))
+    resume(tmp_path, "freeze")
+    assert op.sha(path.read_bytes()) == seal
+    choices["proposals"]["x"].reverse()
+    with pytest.raises(ValueError, match="changed population evidence"):
+        resume(tmp_path, "freeze")
+    assert op.sha(path.read_bytes()) == seal
+
+
+def test_restart_reuses_existing_scores_under_lock(tmp_path, monkeypatch):
+    from study.opponents import resume
+
+    actions = []
+    monkeypatch.setattr(op, "run", lambda root, action: actions.append((root, action)))
+    resume(tmp_path, "score")
+    (tmp_path / "opponents.json.gz").touch()
+    resume(tmp_path, "score")
+    assert actions == [(tmp_path, "score"), (tmp_path, "verify")]

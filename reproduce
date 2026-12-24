@@ -61,10 +61,10 @@ for line in required:
             if resolved != pin:
                 raise SystemExit(1)
 ' 2>/dev/null; then
-        exec "$python" -B -m study.openers "$@"
+        exec "$python" -B -m study.opponents "$@"
     fi
     exec uv run --no-project --isolated --python 3.12.13 --with-requirements requirements-exchange.txt \
-        --with PyYAML==6.0.4 --with dacite==1.9.2 python -B -m study.openers "$@" ;;
+        --with PyYAML==6.0.4 --with dacite==1.9.2 python -B -m study.opponents "$@" ;;
   audit) shift; exec sh study/run.sh --audit "$@" ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
   second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;
