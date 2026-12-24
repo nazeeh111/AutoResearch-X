@@ -10,7 +10,9 @@ case "${1:-proof}" in
     exec "$python" -B -m study.showcase "$@" ;;
   all)
     sh study/run.sh --full
-    exec sh study/decoders.sh --full ;;
+    sh study/decoders.sh --full
+    exec sh study/run.sh --audit exam ;;
+  audit) shift; exec sh study/run.sh --audit "$@" ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
   second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;
   exchange) shift; exec sh study/run.sh "$@" ;;
