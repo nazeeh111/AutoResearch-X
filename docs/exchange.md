@@ -48,8 +48,20 @@ search command. Continue from that freeze or a checkpoint with
 python3 -m arx resume runs/packing --repo . --evaluator examples/packing/evaluate.py
 ```
 
-Resume reads the original proposals, model, seed, audit and backup
-settings from the saved campaign. Supply the same worker or runner.
+Resume reuses the recorded edits in their original order. It checks
+the Git blob, runtime, worker options, model, paid receipts and any
+existing freeze. It never asks an agent or sampler for a replacement
+roster. Supply the original evaluator and worker options. The Python
+equivalent for the packing example is
+
+```python
+from arx import resume_exchange
+
+result = resume_exchange(
+    "runs/packing", options={"evaluator": "examples/packing/evaluate.py"}
+)
+```
+
 Use `python3 -m arx status runs/packing` to see the completed jobs and
 remaining training budget, `python3 -m arx serve runs/packing` on a host with
 loopback available or `python3 -m arx watch runs/packing --out runs/view`

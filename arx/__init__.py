@@ -14,12 +14,14 @@ from .onboard import calibrate, create_plan, probe
 from .pricing import price
 from .proxy import follow_plan, proxy_plan
 from .reserve import reserve_tests
+from .restore import resume_exchange
 from .study import run
 from .tickets import next_action
 from .verify import recompute, verify_recheck
 
 __all__ = [
     "run_exchange",
+    "resume_exchange",
     "replay_exchange",
     "audit_weights",
     "missed_fraction",

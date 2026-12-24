@@ -185,3 +185,30 @@ def test_decoder_search_shares_the_released_horizon(name, updates):
     invoice = execute(parser().parse_args(["inspect", str(path / "exchange.json"), "--exchange"]))
     assert invoice["steps"] == 3542 * updates
     assert invoice["checkpoint_storage"]["states"] == invoice["total_units"] == 3542
+
+
+def test_resume_seeded_search_uses_original_fields_and_checks_inputs(tmp_path, monkeypatch):
+    from arx import resume_exchange
+    from arx.campaign import proposals
+    from arx.cli import execute, parser
+
+    plan, model = tiny()
+    seal = run_exchange(plan, ROOT, tmp_path, model=model, freeze_only=True)
+    record = read(tmp_path / "exchange.json")
+    assert list(plan["scope"]["fields"]) != list(record["plan"]["scope"]["fields"])
+    assert record["proposals"] != proposals(record["plan"], record["base"]["recipe"], 6, 17, None)
+
+    def redraw(*args, **kwargs):
+        raise AssertionError("a resume cannot redraw the roster")
+
+    monkeypatch.setattr("arx.campaign.proposals", redraw)
+    with pytest.raises(ValueError, match="inputs changed"):
+        resume_exchange(tmp_path, ROOT, options={"fresh_worker": True})
+    with pytest.raises(ValueError, match="original proposals"):
+        resume_exchange(tmp_path, ROOT, options={"agent": "different"})
+    assert not list((tmp_path / "traces").glob("confirm-*.json"))
+    args = parser().parse_args(["resume", str(tmp_path), "--repo", str(ROOT)])
+    verdict = execute(args)
+    assert verdict["freeze"] == seal["freeze"]
+    assert read(tmp_path / "exchange.json") == record
+    assert replay_exchange(tmp_path) == resume_exchange(tmp_path, ROOT) == verdict

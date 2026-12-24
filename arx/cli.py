@@ -475,33 +475,9 @@ def execute(args):
         )
     if args.command == "resume":
         if (args.study / "exchange.json").is_file():
-            from .campaign import run_exchange, validate_header
+            from .restore import resume_exchange
 
-            header = read(args.study / "exchange.json")
-            validate_header(header)
-            slate = None
-            if header["supplied"]:
-                fields = header["plan"]["scope"]["fields"]
-                slate = [
-                    {
-                        "changes": {k: entry["recipe"][k] for k in fields},
-                        "hypothesis": entry["hypothesis"],
-                    }
-                    for entry in header["proposals"]
-                ]
-            return run_exchange(
-                header["plan"],
-                args.repo,
-                args.study,
-                revision=header["base"]["commit"],
-                seed=header["seed"],
-                options=opts,
-                slate=slate,
-                model=header["model"],
-                attributes=header["attributes"],
-                audit=header["audit"],
-                reclaim=header["reclaim"],
-            )
+            return resume_exchange(args.study, args.repo, options=opts)
         header = read(args.study / "study.json")
         return run(
             header["plan"],
