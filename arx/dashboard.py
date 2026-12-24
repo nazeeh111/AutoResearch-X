@@ -258,8 +258,11 @@ class Snapshot:
 
     def current(self):
         with self.lock:
-            files = sorted(self.root.glob("*.json")) + sorted((self.root / "traces").glob("*.json"))
-            key = tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files)
+            key = []
+            for pattern in ("*.json", "traces/*.json", "policy/*.json", "patches/*.patch"):
+                for path in sorted(self.root.glob(pattern)):
+                    stat = path.stat()
+                    key.append((path.relative_to(self.root), stat.st_mtime_ns, stat.st_size))
             if key != self.key:
                 raw = encode(summary(self.root, verified=True)).encode()
                 self.payload = ('"' + digest(raw) + '"', raw, gzip.compress(raw, compresslevel=3))
@@ -321,7 +324,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def server(root, port):
-    check((Path(root) / "study.json").is_file(), "missing study")
+    check(
+        any((Path(root) / name).is_file() for name in ("exchange.json", "study.json")),
+        "missing study",
+    )
     return ThreadingHTTPServer(
         ("127.0.0.1", port), functools.partial(Handler, snapshot=Snapshot(root))
     )

@@ -30,9 +30,14 @@ def build(out):
     (info / "licenses").mkdir(parents=True)
     source_files = [p for p in (ROOT / "arx").glob("*.py")]
     source_files.extend(ROOT / "arx/site" / n for n in ("app.css", "app.js", "index.html"))
+    source_files.append(ROOT / "arx/priors/fresh.json")
     inventory = (
         subprocess.check_output(["git", "ls-files", "-z", "arx"], cwd=ROOT).decode().split("\0")
     )
+    # The explicit file list prevents accidental exports. A new tracked runtime
+    # dependency must also be accounted for before producing a distribution.
+    if {str(p.relative_to(ROOT)) for p in source_files} != set(filter(None, inventory)):
+        raise ValueError("review the changed package inventory before building")
     expected = {}
     for file in source_files:
         dest = file.relative_to(ROOT)
@@ -55,6 +60,7 @@ def build(out):
     metadata = stage / "autoresearch_x.egg-info"
     shutil.copyfile(metadata / "PKG-INFO", info / "METADATA")
     shutil.copyfile(metadata / "entry_points.txt", info / "entry_points.txt")
+    shutil.copyfile(metadata / "top_level.txt", info / "top_level.txt")
     shutil.copyfile(ROOT / "LICENSE", info / "licenses/LICENSE")
     (info / "WHEEL").write_text(
         "Wheel-Version: 1.0\nGenerator: wheel pack\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
@@ -71,7 +77,14 @@ def build(out):
     with zipfile.ZipFile(target) as package:
         members = set(expected) | {
             name + ".dist-info/" + item
-            for item in ("METADATA", "WHEEL", "RECORD", "entry_points.txt", "licenses/LICENSE")
+            for item in (
+                "METADATA",
+                "WHEEL",
+                "RECORD",
+                "entry_points.txt",
+                "top_level.txt",
+                "licenses/LICENSE",
+            )
         }
         if set(package.namelist()) != members or package.testzip():
             raise ValueError("unexpected wheel content")

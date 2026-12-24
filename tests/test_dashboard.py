@@ -76,3 +76,29 @@ def test_multi_study_export_checks_every_input(project, tmp_path):  # noqa: F811
     items = json.loads(raw[1])["studies"]
     assert len(items) == 2 and all(c["verified"] for c in items)
     assert items[0]["freeze"] != items[1]["freeze"]
+
+
+def test_server_accepts_exchange_and_rechecks_changed_policy(tmp_path, monkeypatch):
+    import shutil
+    from pathlib import Path
+
+    import pytest
+
+    from arx import dashboard
+
+    source = Path(__file__).resolve().parents[1] / "study/results/packing"
+    target = tmp_path / "local"
+    shutil.copytree(source, target)
+    monkeypatch.setattr(dashboard, "ThreadingHTTPServer", lambda bind, handler: (bind, handler))
+    with pytest.raises(ValueError, match="missing study"):
+        dashboard.server(tmp_path, 8739)
+    bind, factory = dashboard.server(target, 8739)
+    assert bind == ("127.0.0.1", 8739)
+    state = factory.keywords["snapshot"]
+    header, body = request(state, "/api/study")
+    assert "200 OK" in header and json.loads(body)["verified"]
+    path = target / "policy/0.json"
+    record = json.loads(path.read_bytes())
+    record["action"] = "changed"
+    path.write_text(json.dumps(record))
+    assert "409" in request(state, "/api/study")[0]
