@@ -25,16 +25,28 @@ case "${1:-proof}" in
     fi
     exec "$python" -B -m study.showcase "$@" ;;
   all)
+    if [ "$#" -ne 1 ]; then
+        echo "Usage: ./reproduce all (or ./reproduce compare --help to check a finished run)" >&2
+        exit 2
+    fi
     sh study/run.sh --full
     sh study/decoders.sh --full
     sh study/run.sh --audit screen
     sh reproduce opponents freeze
     sh study/run.sh --audit exam
-    exec sh reproduce opponents score ;;
-  opponents)
+    sh reproduce opponents score
+    exec sh reproduce compare ;;
+  compare|opponents)
+    command=$1
     shift
+    module=study.opponents
+    if [ "$command" = compare ]; then
+        module=study.repeat
+        set -- --complete "$@"
+    else
+        "$python" -B scripts/prepare.py archive
+    fi
     export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
-    "$python" -B scripts/prepare.py archive
     if "$python" -B -c '
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
@@ -61,10 +73,10 @@ for line in required:
             if resolved != pin:
                 raise SystemExit(1)
 ' 2>/dev/null; then
-        exec "$python" -B -m study.opponents "$@"
+        exec "$python" -B -m "$module" "$@"
     fi
     exec uv run --no-project --isolated --python 3.12.13 --with-requirements requirements-exchange.txt \
-        --with PyYAML==6.0.4 --with dacite==1.9.2 python -B -m study.opponents "$@" ;;
+        --with PyYAML==6.0.4 --with dacite==1.9.2 python -B -m "$module" "$@" ;;
   audit) shift; exec sh study/run.sh --audit "$@" ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
   second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;

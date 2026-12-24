@@ -1,6 +1,9 @@
 """Match funded decisions and measurements across runs, keeping their costs separate."""
 
 import argparse
+import gzip
+import json
+import sys
 from pathlib import Path
 
 from arx.common import digest, read
@@ -45,8 +48,13 @@ def fingerprint(rows):
     return {k: digest(scientific(v)) for k, v in rows.items()}
 
 
-def principal(folder):
+def principal(folder, *, check_reports=False):
     gate.barrier(folder)
+    if check_reports:
+        from study.tables import checks
+
+        for name, expected in checks(folder).items():
+            verify_result(folder, name, expected)
     decisions, outcomes = released(folder)
     _, draws, census = verified(folder)
     cont = read(folder / "continuation.json")
@@ -81,8 +89,14 @@ def principal(folder):
     }
 
 
-def regression(folder):
+def regression(folder, *, check_reports=False):
     _, parts, receipts = readback(folder, "long")
+    if check_reports:
+        from study.refill_runs import report
+        from study.reservations import analyze
+
+        verify_result(folder, "results.json", encode(report(parts, receipts)))
+        verify_result(folder, "sensitivity.json", encode(analyze(parts)))
     return {"regression_" + p: fingerprint(r) for p, r in parts.items()}, {
         p: {"timing": recovered_cost(v, parts[p]), "bill": v["bill"]} for p, v in receipts.items()
     }
@@ -107,20 +121,62 @@ def language(folder):
     }, {"training": search["meter"], "confirmation": result["meter"], "audit": replay["cost"]}
 
 
-def collect(base=None):
+def verify_result(folder, name, expected):
+    require((folder / name).read_bytes() == expected, "changed derived result " + name)
+
+
+def proxy_panel(folder):
+    """Replay the sequential selectors and reconcile their decisions at the trial level."""
+    from study import openers
+    from study.boundary_report import report
+    from study.boundary_runs import PUBLIC, chain
+
+    openers.run(folder, "verify" if folder == PUBLIC else "compare")
+    stages, charges = chain(folder)
+    result = report(stages, charges)
+    verify_result(folder, "results.json", encode(result))
+    layers = {}
+    for phase, rows in stages.items():
+        layers[phase] = fingerprint(
+            {
+                k: {f: v for f, v in row.items() if f not in ("planning", "assessment")}
+                for k, row in rows.items()
+            }
+        )
+
+    def load_policy(name):
+        saved = json.loads(gzip.decompress((folder / (name + ".json.gz")).read_bytes()))
+        charges[name] = saved["times"]["launch"]
+        return saved["data"]
+
+    choices, scores = load_policy("choices"), load_policy("opponents")
+    layers["grid"] = {"calibration": digest(choices["grid"])}
+    layers["selectors"] = {k: digest(v) for k, v in choices["proposals"].items()}
+    layers["selection paths"] = {k: digest(v) for k, v in scores["traces"].items()}
+    layers["selector contrasts"] = {k: digest(v) for k, v in scores["comparisons"].items()}
+    layers["registered contrasts"] = {
+        k: digest(v) for field in ("primary", "secondary") for k, v in result[field].items()
+    }
+    return layers, charges
+
+
+def collect(base=None, *, complete=False):
     public = STUDY / "results"
     data = {}
     costs = {}
-    for label, derive, src in (
-        ("primary", principal, "run"),
-        ("regression", regression, "refill"),
-        ("decoder", language, "decoders"),
-    ):
-        root = base / src if base else (public if src == "run" else public / src)
-        records, bill = derive(root)
+
+    def add(label, panel):
+        records, costs[label] = panel
+        require(data.keys().isdisjoint(records), "duplicate comparison layer")
         data.update(records)
-        costs[label] = bill
         print(label, "checked", flush=True)
+
+    root = base or public
+    add("primary", principal(base / "run" if base else public, check_reports=complete))
+    add("regression", regression(root / "refill", check_reports=complete))
+    add("decoder", language(root / "decoders"))
+    if complete:
+        add("boundary", proxy_panel(root / "boundary"))
     return data, costs
 
 
@@ -137,26 +193,50 @@ def reconcile(a, b):
     return manifest
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    prog = "./reproduce compare" if "--complete" in argv else "./reproduce exchange --compare"
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--work", type=Path, default=WORK, help="fresh run's work/v2 folder")
-    parser.add_argument("--out", type=Path)
-    args = parser.parse_args()
+    parser.add_argument("--out", type=Path, help="optional new file for matched digests and costs")
+    parser.add_argument("--complete", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if not (args.work / "decoders" / "confirm.json.gz").is_file() or (
+        args.complete and not (args.work / "boundary" / "opponents.json.gz").is_file()
+    ):
+        parser.error(f"incomplete run at {args.work}. Finish ./reproduce all or set --work PATH")
     # Identical archives indicate reuse of the same timed receipts. Distinct
     # hashes can rule out a simple copy but cannot prove independent execution.
     public = STUDY / "results"
-    for src, name in (
-        ("run", "freeze.json"),
-        ("refill", "seal.json"),
-        ("decoders", "search.json.gz"),
-    ):
+    seals = [("run", "freeze.json"), ("refill", "seal.json"), ("decoders", "search.json.gz")]
+    if args.complete:
+        seals.extend(("boundary", n + ".json") for n in ("history", "screen", "exam"))
+    for src, name in seals:
         original = public if src == "run" else public / src
         require(
             (original / name).read_bytes() != (args.work / src / name).read_bytes(),
             "same timed receipts",
         )
-    a, physical = collect()
-    b, costs = collect(args.work)
-    report = {"matches": reconcile(a, b), "original": physical, "repeat": costs}
+    if args.complete:
+        from scripts.prepare import archive
+
+        archive()
+    a, physical = collect(complete=args.complete)
+    b, costs = collect(args.work, complete=args.complete)
+    matches = reconcile(a, b)
+    if args.complete:
+        released_layers = {
+            **read(public / "repeat.json")["matches"],
+            **read(public / "boundary/repeat.json")["matches"],
+        }
+        require(matches == released_layers, "repeat differs from the published digest manifests")
     if args.out:
-        write(args.out, encode(report))
+        write(args.out, encode({"matches": matches, "original": physical, "repeat": costs}))
+    print(f"All {len(matches)} groups of records match. Host times are reported separately.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError) as error:
+        raise SystemExit(f"Comparison failed. {error}") from error

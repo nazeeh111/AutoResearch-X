@@ -51,3 +51,38 @@ def test_normalize_host_meters_but_never_prices_seeds_or_outcomes():
             reconcile(left, pack(row))
     with pytest.raises(ValueError, match="incomplete"):
         reconcile(left, {"study": {}})
+
+
+def test_complete_repeat_requires_fresh_timed_panel_and_refuses_edited_summary(tmp_path):
+    from pathlib import Path
+
+    from study.repeat import main, verify_result
+
+    local = tmp_path / "separate run"
+    result = tmp_path / "verdict.json"
+    args = ["--complete", "--work", str(local), "--out", str(result)]
+    with pytest.raises(SystemExit) as missing:
+        main(args)
+    assert missing.value.code == 2 and not local.exists()
+
+    for file in (
+        "run/freeze.json",
+        "refill/seal.json",
+        "decoders/confirm.json.gz",
+        "decoders/search.json.gz",
+        "boundary/opponents.json.gz",
+        "boundary/screen.json",
+        "boundary/history.json",
+    ):
+        path = local / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"distinct")
+    published = Path(__file__).resolve().parents[1] / "study/results/boundary"
+    (local / "boundary/exam.json").write_bytes((published / "exam.json").read_bytes())
+    with pytest.raises(ValueError, match="same timed receipts"):
+        main(args)
+    assert not result.exists()
+    (local / "results.json").write_bytes(b'{"wins":1}')
+    with pytest.raises(ValueError, match="changed derived result"):
+        verify_result(local, "results.json", b'{"wins":0}')
+    assert (local / "results.json").read_bytes() == b'{"wins":1}'

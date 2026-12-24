@@ -16,8 +16,10 @@ backup that won all thirteen comparisons. Add `./reproduce proof --trace`
 to see the seeds, checkpoint digests and longer measurements. Use
 `./reproduce proof --trace --train` to refit the 46 jobs. This needs
 the pinned training tools and public data described in the
-[study guide](../study/README.md). To rebuild all the new panels run
-`./reproduce all`. The [evidence index](../study/results/README.md)
+[study guide](../study/README.md). Run `./reproduce all` to rebuild
+the new panels and verify them against the release. To recheck a
+finished run without training, use [`./reproduce compare`](../study/repeat.md).
+The [evidence index](../study/results/README.md)
 distinguishes historical endpoints, independent fits and timing costs.
 
 ## Earlier campaigns

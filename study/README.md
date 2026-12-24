@@ -69,8 +69,9 @@ selection controls. The illustrative proof refits, circuit checks and
 [earlier agent suite](../docs/reproduction.md) are separate commands.
 Run it again to resume. Data, pending jobs and stage seals stay under
 `work/` in that clone. Results in `study/results/` remain read-only.
-Use another clone for a second run. Once finished, [compare it](repeat.md)
-with the release.
+Use another clone for a second run. The last step checks every panel
+against the release and exits with an error on a mismatch. Run
+`./reproduce compare` to [repeat just that check](repeat.md).
 
 ### Run one panel
 
