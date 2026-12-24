@@ -3,10 +3,25 @@
 set -eu
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
 python=${PYTHON:-python3}
-case "${1:-check}" in
-    check|freeze) exec "$python" -B -m study.decoders "${1:-check}" ;;
-    --full|--search|--confirm) ;;
-    *) echo "Usage: ./reproduce decoders [check|freeze|--search|--confirm|--full]" >&2; exit 2 ;;
+command=${1:-check}
+case "$command" in
+    check|freeze)
+        if [ "$command" = check ]; then
+            set -- -m study.decoder_artifacts
+        else
+            set -- -m study.decoders freeze
+        fi
+        if "$python" -B -c 'import numpy' 2>/dev/null; then
+            exec "$python" -B "$@"
+        elif command -v uv >/dev/null; then
+            exec uv run --no-project --isolated --python 3.12.13 --with numpy==2.5.5 python -B "$@"
+        else
+            echo "Provide Python with NumPy or install uv to replay the decoder logs." >&2
+            exit 2
+        fi
+        ;;
+    --full|--search|--confirm|--rtl|--rescore) ;;
+    *) echo "Usage: ./reproduce decoders [check|freeze|--search|--confirm|--full|--rescore|--rtl]" >&2; exit 2 ;;
 esac
 if "$python" -B -c '
 from importlib.metadata import version
@@ -28,6 +43,10 @@ else
     echo "Provide uv or the pinned Python 3.12.13 training environment." >&2
     exit 2
 fi
+case "$command" in
+    --rescore) trainer scripts/prepare.py text; trainer -m study.decoder_artifacts --rescore; exit ;;
+    --rtl) trainer -m study.decoder_artifacts --rtl; exit ;;
+esac
 if [ "$1" != --confirm ]; then
     trainer scripts/prepare.py text
     trainer -m study.decoders search
