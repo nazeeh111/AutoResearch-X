@@ -8,9 +8,11 @@ from .calibration import fit as fit_exchange
 from .campaign import replay_exchange, run_exchange
 from .challenge import audit_weights, missed_fraction
 from .confirmation import confirmation_queue
+from .deferred import deferred_audit
 from .exchange import Budget, Observation, race
 from .onboard import calibrate, create_plan, probe
 from .pricing import price
+from .proxy import follow_plan, proxy_plan
 from .reserve import reserve_tests
 from .study import run
 from .tickets import next_action
@@ -23,6 +25,9 @@ __all__ = [
     "missed_fraction",
     "confirmation_queue",
     "reserve_tests",
+    "proxy_plan",
+    "follow_plan",
+    "deferred_audit",
     "Budget",
     "History",
     "Observation",
