@@ -385,7 +385,70 @@
        <p><a class="link" href="https://github.com/nazeeh111/AutoResearch-X/blob/main/study/refill.md" rel="noreferrer" target="_blank">Read the replication protocol ↗</a></p></section></div>`
   }
 
+let group="all"
+  function panelPicker() {
+    const options={fresh:"Fresh CPU",lc:"LCBench",nas:"Architecture"}
+    if(dataset.proxy)options.proxy="Proxy test"
+    return `<div class="toggle studies">${Object.entries(options).map(([k,v])=>
+      button("panel",v,"",k,`aria-pressed="${k===panel}"`)).join("")}</div>`
+  }
+
+  function proxyView() {
+    const {tasks,budget,band}=dataset.proxy
+    const options=[["all","All workloads"],["tables","Tables only"],["series","Time series only"],
+      ...tasks.map(t=>[t.name,t.name.replaceAll("_"," ")])]
+    const cohort=tasks.filter(t=>group==="all"||t.name===group||group===(t.series?"series":"tables"))
+    const total=k=>cohort.reduce((s,t)=>s+t.counts[k],0)
+    const hits=total("late"), seen=total("both"), missed=hits-seen
+    const labels={
+      value:"Optional proxy",veto:"Mandatory proxy","no-preview":"Never buy a proxy",
+      ranked:"Learned queue",complete:"Complete every test",probability:"Rank by success chance",
+      current:"Current loss",halving:"Halving",random:"Random order",
+      early:"Early audit","early-reuse":"Early audit + reuse",uniform:"Uniform delayed audit",
+      unpriced:"Ignore return value",deferred:"Delayed audit"
+    }
+    for(const [k,name] of Object.entries({tpe:"Tuned Parzen",openevolve:"OpenEvolve",greedy:"Greedy",sample:"Sample"})){
+      labels[k+"-current"]=name+" · current loss"
+      labels[k+"-learned"]=name+" · learned"
+    }
+    const mean=(k,v)=>avg(cohort.map(t=>t.methods[k][v]))
+    const entries=Object.keys(labels).map(k=>({k,h:mean(k,"hits")})).sort((a,b)=>b.h-a.h)
+    const delta=mean("value","hits")-mean("veto","hits")
+    const display=(label,count,style)=>`<div class="summary-${style}">${label}<strong>${count}</strong></div>`
+    return `<div class="headline"><div><h1>Would a short run miss the winner?</h1>
+      <p>${cost(total("tested"))} recipes · ${many(cohort.length*6,"search","searches")} · ${cost(budget)} units per policy</p></div>${panelPicker()}</div>
+      <section class="board split proxy">
+        <div class="plot">
+          <div class="subhead"><h2>Long-run winners</h2>
+            <select id="cohort" aria-label="Workload">${options.map(([k,v])=>
+              `<option value="${txt(k)}" ${group===k?"selected":""}>${txt(v)}</option>`).join("")}</select></div>
+          <div class="big">${hits?`${missed} of ${hits} <span>failed the short run</span>`:"No long-run winners"}</div>
+          <div class="proxy-strip" aria-hidden="true">${hits?`<div style="width:${100*missed/hits}%"></div>`:""}</div>
+          <div class="proxy-totals">${display("Missed at 24 units",missed,"bad")}${display("Passed at 24 units",seen,"good")}</div>
+          <p class="hint">We checked every recipe at 96 units. Each winner beat its baseline on six fresh starts and reduced mean loss by at least 1% in both settings.</p>
+        </div>
+        <div class="readout">
+          <h2>Discoveries per search</h2>
+          <div class="proxy-count"><span>Mandatory proxy</span><strong>${num(mean("veto","hits"))}</strong></div>
+          <div class="proxy-count good"><span>Optional proxy</span><strong>${num(mean("value","hits"))}</strong></div>
+          <p>The optional rule can test directly, skip a recipe or buy a signal. Its change in yield was <strong>${sign(delta)}</strong>.</p>
+          <p class="hint">${group==="all"?`95% simultaneous interval [${sign(band[0])}, ${sign(band[1])}] across two primary comparisons.`:"This subset is descriptive. Select all workloads for the primary interval."}</p>
+        </div>
+      </section>
+      <section class="routes report">
+        <h2>All 22 policies at the same budget</h2>
+        <p>Ranked by mean confirmed recipes. A proxy costs 24 units plus a one-time baseline. Every method reserves enough to finish a successful test.</p>
+        <table><thead><tr><th>Policy</th><th class="wide"></th><th>Hits</th><th>First hit</th><th class="wide">Loss reduction</th></tr></thead><tbody>
+        ${entries.map(({k,h})=>`<tr class="${k==="value"?"picked":""}"><td>${labels[k]}</td>
+          <td class="wide"><div class="bar" style="width:${100*h/(entries[0].h||1)}%"></div></td>
+          <td>${num(h)}</td><td>${cost(Math.round(mean(k,"time")))}</td>
+          <td class="wide">${num(100*mean(k,"gain"),1)}%</td></tr>`).join("")}</tbody></table>
+        <p class="hint">Hits average over possible audit draws. First hit shows training units to the first success, charged the full budget on failure. Loss reduction uses the first confirmed recipe or zero for a retained baseline. Both use the recorded draw. The highest sample mean alone does not establish superiority.</p>
+      </section>`
+  }
+
   function studyView() {
+    if (panel==="proxy" && dataset.proxy) return proxyView()
     if (!study[panel]) return '<p>Development fixture. Final outcomes remain sealed.</p>'
     const data=study[panel], main=data.means.exchange
     const entries=Object.entries(data.means).sort(([,a],[,b])=>b.hits-a.hits)
@@ -402,8 +465,7 @@
         <td>${diff?sign(diff.delta):"—"}</td><td class="wide">${range}</td></tr>`
     }).join("")
     return `<div class="headline"><div><h1>Compare methods</h1><p>${text}</p></div>
-      <div class="toggle">${Object.entries({fresh:"Fresh CPU",lc:"LCBench",nas:"Architecture"}).map(([k,v])=>
-      button("panel",v,"",k,`aria-pressed="${k===panel}"`)).join("")}</div></div>
+      ${panelPicker()}</div>
       <section class="routes report">
         <h2>${num(main.hits)} ${panel==="fresh"?"confirmed recipes":"reference clears"} per search</h2>
         <p>${panel==="fresh"?"Each recipe had to win all five pairs and reduce mean test loss by 1%.":
@@ -424,7 +486,10 @@
       if (tab.dataset.act===(screen==="result"?"play":screen)) tab.setAttribute("aria-current","page")
       else tab.removeAttribute("aria-current")
     }
-    const seal=screen==="backups"?backup?.seal:dataset.freeze
+    const isProxy=screen==="study" && panel==="proxy"
+    const seal=isProxy?dataset.proxy.seal:screen==="backups"?backup?.seal:dataset.freeze
+    const protocol=isProxy?"boundary":screen==="backups"?"refill":"protocol"
+    $("footer a").href=`https://github.com/nazeeh111/AutoResearch-X/blob/main/study/${protocol}.md`
     $("#proof").textContent=seal?`Offline replay · freeze ${seal.slice(0,12)}`:"Development fixture · no study results"
     $("footer button").hidden=screen==="study"
     if(focus) $(focus)?.focus({preventScroll:true})
@@ -472,7 +537,8 @@
       case "example":choose(v);scroll=true;break
       case "expand":expanded=!expanded;focus='[data-act="expand"]';break
       case "study":screen="study";scroll=true;break
-      case "panel":panel=value;focus=`[data-value="${panel}"]`;break
+      case "panel":panel=value;focus=`[data-act="panel"][data-value="${panel}"]`;break
+      case "cohort":group=value;focus="#cohort";break
       case "play":screen="play";scroll=true;break
       case "export":{
         const record=screen==="backups"?backup.records[reserveIndex]:current()
@@ -486,8 +552,9 @@
       default:return
     }
     render(focus)
-    if(["study","audit","play","backups"].includes(what) && window.location.hash!=="#"+what) {
-      window.location.hash="#"+what
+    const view=screen==="study"&&panel==="proxy"?"proxy":screen
+    if(["study","panel","audit","play","backups"].includes(what) && window.location.hash!=="#"+view) {
+      window.location.hash="#"+view
     }
     if(scroll)window.scrollTo(0,0)
     $("#notice").textContent=screen==="play"?`Unit ${current().stages[step].at}, ${id(selected)} selected`:$("h1").textContent
@@ -502,12 +569,15 @@
   })
   document.addEventListener("change",event=>{
     if(event.target.id==="reserve-case") act("reserve",event.target.value)
+    if(event.target.id==="cohort") act("cohort",event.target.value)
     if(event.target.id==="method") act("method",event.target.value)
     if(event.target.id==="case") act("choose",event.target.value)
   })
   window.matchMedia?.("(max-width: 609px)").addEventListener("change",()=>render())
   function openSection() {
-    const name=window.location.hash.slice(1)
+    let name=window.location.hash.slice(1)
+    if(name==="proxy"&&dataset.proxy){name="study";panel="proxy"}
+    else if(name==="study"&&panel==="proxy")panel="fresh"
     screen=["study","audit","play"].includes(name)||(name==="backups"&&backup)?name:"play"
     render()
     window.scrollTo(0,0)

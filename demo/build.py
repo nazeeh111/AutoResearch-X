@@ -1,6 +1,8 @@
 """Compile a standalone evidence viewer from the sealed, publicly releasable records."""
 
+import gzip
 import json
+from collections import Counter, defaultdict
 
 from arx.exchange import digest, race
 from study.check import assess, profile, require
@@ -73,7 +75,7 @@ def present(key, case, out, *, census, design):
     }
 
 
-def render(examples, panels, path, *, sealed=None, queue=None):
+def render(examples, panels, path, *, sealed=None, queue=None, proxy=None):
     def picks(c):
         winners = set(c["accepted"])
         return [len(set(s["order"][: s["slots"]]) & winners) for s in c["stages"]]
@@ -93,6 +95,7 @@ def render(examples, panels, path, *, sealed=None, queue=None):
         "cases": examples,
         "study": stats,
         "backups": queue,
+        "proxy": proxy,
         "freeze": sealed,
         "recover": example(1),
         "harm": example(-1),
@@ -161,6 +164,61 @@ def backups():
     return {"records": rows, "contrast": table["primary"], "seal": seal}
 
 
+def proxy_panel():
+    """Keep the proxy census separate from each policy's own funded outcomes."""
+    from study.boundary_data import SERIES
+    from study.boundary_jobs import decisions, proxy_signals
+    from study.boundary_report import report
+    from study.boundary_runs import PUBLIC, chain
+
+    stages, costs = chain(PUBLIC)
+    result = report(stages, costs)
+    require(result == json.loads((PUBLIC / "results.json").read_bytes()), "changed study")
+    extra = json.loads(gzip.decompress((PUBLIC / "opponents.json.gz").read_bytes()))["data"]
+    for field, name in [("choices", "choices.json.gz"), ("measurements", "exam.json")]:
+        require(extra[field] == sha((PUBLIC / name).read_bytes()), "different selection study")
+    census = defaultdict(Counter)
+    for key, case in stages["screen"].items():
+        count = census[key.rsplit("/", 1)[0]]
+        final = decisions(stages["exam"][key])
+        for signal, outcome in zip(proxy_signals(case), final, strict=True):
+            count.update(
+                tested=1,
+                cheap=int(signal),
+                late=int(all(outcome)),
+                both=int(signal and all(outcome)),
+            )
+    tasks = []
+    for name, counts in census.items():
+        outcomes = {**result["tasks"][name], **extra["tasks"][name]}
+        require(len(outcomes) == 22 and counts["tested"] == 144, "missing workload")
+        tasks.append(
+            dict(
+                name=name,
+                series=name in SERIES,
+                counts=dict(counts),
+                methods={
+                    k: dict(
+                        hits=r["hits"],
+                        time=r["restricted"],
+                        gain=r.get("relative_gain", r.get("gain")),
+                    )
+                    for k, r in outcomes.items()
+                },
+            )
+        )
+    for field in ("cheap", "late", "both"):
+        require(
+            sum(c[field] for c in census.values()) == result["totals"][field], "different census"
+        )
+    return dict(
+        tasks=tasks,
+        seal=sha((PUBLIC / "screen.json").read_bytes()),
+        band=result["primary"]["value vs veto"]["simultaneous"],
+        budget=result["bill"],
+    )
+
+
 def main():
     from study.census import verified
     from study.statistics import summarize
@@ -180,6 +238,7 @@ def main():
             stats,
             HERE / "index.html",
             queue=backups(),
+            proxy=proxy_panel(),
             sealed=sha((STUDY / "results/freeze.json").read_bytes()),
         )
     )

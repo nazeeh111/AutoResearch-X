@@ -277,3 +277,30 @@ button.checks[aria-pressed=true]{background:var(--tint)}
   .refillbar{padding:14px}
 }
 @media(max-width:370px){nav button{padding:8px 4px;font-size:12px}.pair{border-width:0}}
+
+/* Show the complete census separately from the decisions a lab could afford. */
+.proxy{grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr)}
+.proxy .big{margin:24px 0 16px}
+.proxy .big span{font-size:20px;letter-spacing:-.25px}
+.proxy-strip{height:28px;background:var(--teal);border-radius:5px;overflow:hidden}
+.proxy-strip:empty{background:var(--soft)}
+.proxy-strip>div{height:100%;background:#bb512b}
+.proxy-totals,.proxy-count{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+.proxy-totals{margin:12px 0 16px;font-size:14px}
+.proxy-totals strong{display:block;font-size:21px;font-weight:500}
+.proxy-totals div:last-child{text-align:right}
+.summary-bad{color:var(--adverse)}
+.summary-good{color:var(--teal)}
+.proxy-count{padding:10px 0;border-bottom:1px solid var(--soft)}
+.proxy-count strong{font-size:22px;font-weight:500}
+.proxy .hint{margin-top:10px}
+@media(max-width:840px){.proxy{grid-template-columns:1fr}}
+@media(max-width:609px){
+  .proxy .subhead{align-items:stretch;flex-direction:column}
+  .proxy select,.studies{width:100%}
+  .studies button{flex:auto;padding:7px 4px;white-space:nowrap}
+  .proxy .big{margin:16px 0 12px}
+  .proxy .big span{font-size:15px}
+  .proxy-totals{font-size:12px}
+}
+@media(max-width:350px){.studies{display:grid;grid-template-columns:1fr 1fr}}

@@ -195,3 +195,35 @@ test("direct links open the named view and ignore unrecognized addresses", () =>
   assert.match(ui.state(), /Validation loss/)
   assert.doesNotMatch(ui.state(), /injected/)
 })
+
+test("the proxy comparison uses 120 measured slates, keeps empty groups and respects direct links",()=>{
+  const ui=replay("#proxy")
+  assert.equal(data.proxy.tasks.length,20)
+  assert.equal(data.proxy.budget,2608)
+  assert.match(ui.state(),/389 of 709/)
+  assert.match(ui.state(),/1\.100/)
+  assert.match(ui.state(),/0\.775/)
+  assert.match(ui.state(),/0\.083.*0\.567/)
+  assert.equal((ui.state().match(/class="bar"/g)||[]).length,22)
+  assert.match(ui.click("panel","fresh"),/25 held-out/)
+  assert.equal(ui.link(),"#study")
+  ui.click("panel","proxy")
+  assert.equal(ui.link(),"#proxy")
+  for(const key of ["tables","series",...data.proxy.tasks.map(t=>t.name),"all"]){
+    const html=ui.click("cohort",key)
+    const rows=data.proxy.tasks.filter(t=>key==="all"||key===t.name||(t.series?"series":"tables")===key)
+    const count=k=>rows.reduce((s,t)=>s+t.counts[k],0)
+    const missed=count("late")-count("both")
+    assert.equal(count("tested"),144*rows.length)
+    assert.ok(html.includes(count("late")?missed+" of "+count("late"):"No long-run winners"))
+    assert.equal(html.includes("95% simultaneous interval"),key==="all")
+    for(const row of rows){
+      assert.equal(Object.keys(row.methods).length,22)
+      for(const m of Object.values(row.methods)){
+        assert.ok(m.gain>=0&&m.hits>=0&&m.time>0&&m.time<=2608)
+      }
+    }
+  }
+  ui.follow("#study")
+  assert.match(ui.state(),/25 held-out/)
+})
