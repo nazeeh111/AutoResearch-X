@@ -1,0 +1,212 @@
+{
+  "additional_seconds": {
+    "forecast_check": {
+      "system_s": 0.52,
+      "user_s": 6.94,
+      "wall_s": 59.71
+    },
+    "forecast_prescreen_check": {
+      "system_s": 0.49,
+      "user_s": 6.21,
+      "wall_s": 58.58
+    },
+    "freeze_retry_check": {
+      "system_s": 1.08,
+      "user_s": 10.37,
+      "wall_s": 96.6
+    },
+    "independent_comparison": {
+      "system_s": 0.76,
+      "user_s": 13.61,
+      "wall_s": 97.97
+    },
+    "independent_prescreen_check": {
+      "system_s": 0.07,
+      "user_s": 0.92,
+      "wall_s": 6.25
+    },
+    "independent_selectors": {
+      "system_s": 1.28,
+      "user_s": 14.5,
+      "wall_s": 103.26
+    },
+    "input_preparation": {
+      "system_s": 1.55,
+      "user_s": 3.55,
+      "wall_s": 29.38
+    },
+    "public_replay": {
+      "system_s": 0.61,
+      "user_s": 8.63,
+      "wall_s": 64.19
+    },
+    "public_selectors": {
+      "system_s": 1.22,
+      "user_s": 14.01,
+      "wall_s": 121.0
+    }
+  },
+  "matches": {
+    "exam": {
+      "digest": "c0130ddd498f67967bd5cf5fe2d0dda4c0cd8d3b4431f1d4d038b0082ebeaa10",
+      "rows": 120
+    },
+    "grid": {
+      "digest": "8cf3cce1cdf25cf18c892887d07c4f9c6cd61e09659dc49a33250d7b9ec37ab4",
+      "rows": 1
+    },
+    "history": {
+      "digest": "6b970f6a4f07017e2b46ae73b95712bb23c575524cb8448a1adf8a7536e4c455",
+      "rows": 48
+    },
+    "registered contrasts": {
+      "digest": "bd522ef935bcd61b14a096db7b6bb2b7f1fbe2d3aacc69a65bb0e32f3bdbb12a",
+      "rows": 25
+    },
+    "screen": {
+      "digest": "d352d3309e37be188ee58ac1a62ff57bc98e5d6fb924e4c70fe7c6c98ce5d0cf",
+      "rows": 120
+    },
+    "selection paths": {
+      "digest": "247868e9320d0db7bcd61dc2fc53f10555a67297ceb1c63408ac3784e08404a9",
+      "rows": 120
+    },
+    "selector contrasts": {
+      "digest": "756ea03fa95251fbc83c48d9dca92251dd243400ddabe618f5291e7a905c25c1",
+      "rows": 36
+    },
+    "selectors": {
+      "digest": "9b6de815839d41a32853c16d1e09225feaf19a958c7ebace43669ad39eda5359",
+      "rows": 120
+    }
+  },
+  "original": {
+    "elapsed": {
+      "exam": {
+        "system_s": 5.07,
+        "user_s": 159.15,
+        "wall_s": 1408.16
+      },
+      "freeze": {
+        "system_s": 1.25,
+        "user_s": 10.61,
+        "wall_s": 126.62
+      },
+      "score": {
+        "system_s": 1.23,
+        "user_s": 13.43,
+        "wall_s": 117.49
+      },
+      "screen_including_history": {
+        "system_s": 7.5,
+        "user_s": 95.03,
+        "wall_s": 1648.25
+      }
+    },
+    "files": {
+      "choices.json.gz": "cb0149c126299e0aede23d6c81e42ce2425a81e289513b6a37698fa75025cd55",
+      "exam.json": "7edff15f812b45a898b20f2c0ed4984c45b3c54e199cdfc53c07f6bfb7b9c102",
+      "history.json": "0d2609c09100c831281d7a16a932114750948c56666cd512739e6c9fb2c544fb",
+      "opponents.json.gz": "ba1648049a7dcfa695f8e8c6a17dfef7dd604ae357a6f48f58cb6cd48a24e3a1",
+      "screen.json": "2381392e7ec812f4638bccbc713179352fdfbc0403a47cab8a84aaa39a6359df"
+    },
+    "phases": {
+      "choices": {
+        "cpu_ns": 6318864000,
+        "rss_high_water": 144654336,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 67455513208
+      },
+      "exam": {
+        "cpu_ns": 152575229000,
+        "rss_high_water": 263077888,
+        "subprocess_cpu_ns": 3141753000,
+        "wall_ns": 1345499077916
+      },
+      "history": {
+        "cpu_ns": 75239098000,
+        "rss_high_water": 139444224,
+        "subprocess_cpu_ns": 2420876000,
+        "wall_ns": 1297580118584
+      },
+      "opponents": {
+        "cpu_ns": 1873893000,
+        "rss_high_water": 274628608,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 13147560917
+      },
+      "screen": {
+        "cpu_ns": 19244971000,
+        "rss_high_water": 226312192,
+        "subprocess_cpu_ns": 1228277000,
+        "wall_ns": 299956738000
+      }
+    },
+    "training_units": 2569056
+  },
+  "repeat": {
+    "elapsed": {
+      "exam": {
+        "system_s": 5.15,
+        "user_s": 161.76,
+        "wall_s": 1431.75
+      },
+      "freeze": {
+        "system_s": 1.35,
+        "user_s": 10.49,
+        "wall_s": 92.59
+      },
+      "score": {
+        "system_s": 1.51,
+        "user_s": 14.07,
+        "wall_s": 110.54
+      },
+      "screen_including_history": {
+        "system_s": 7.55,
+        "user_s": 87.99,
+        "wall_s": 1076.65
+      }
+    },
+    "files": {
+      "choices.json.gz": "be467028da229473f7623a095545ed25cf12389fc3b145ce424f8b00e3607597",
+      "exam.json": "bc16b0daa88fccaf4df33a56c98e23979dc69cc8e3fcbb78ca715f87acdea674",
+      "history.json": "06d77a1fc3f06707373f8cae40c1c7f3da9cd4ff49d456005c568edec6de7ea9",
+      "opponents.json.gz": "a5f0686063affddbb5b63e2cf089ea1200eb797d6eca627c29c2dc7b27d0e63b",
+      "screen.json": "1f49eae36833a76644762dad56915af744e95e3d4b06186144603be7d974efe8"
+    },
+    "phases": {
+      "choices": {
+        "cpu_ns": 6489571000,
+        "rss_high_water": 158793728,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 50684278667
+      },
+      "exam": {
+        "cpu_ns": 155102550000,
+        "rss_high_water": 261259264,
+        "subprocess_cpu_ns": 3250008000,
+        "wall_ns": 1378622106542
+      },
+      "history": {
+        "cpu_ns": 67201384000,
+        "rss_high_water": 144457728,
+        "subprocess_cpu_ns": 4480989000,
+        "wall_ns": 892613811917
+      },
+      "opponents": {
+        "cpu_ns": 1930753000,
+        "rss_high_water": 290275328,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 12324642083
+      },
+      "screen": {
+        "cpu_ns": 16480564000,
+        "rss_high_water": 267599872,
+        "subprocess_cpu_ns": 3431147000,
+        "wall_ns": 157549885250
+      }
+    },
+    "training_units": 2569056
+  },
+  "repeat_commit": "375ea8c11c91599e146ff9ac11a4be58539b1dc7"
+}

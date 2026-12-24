@@ -1,0 +1,65 @@
+\section{What one more round must earn}
+A slate contains $n$ candidates with potential outcomes $Y_i\in\{0,1\}$.
+All policies use a common assessment protocol and seeds. Candidate
+outcomes may be correlated. Let $\mathcal F_t$ contain the proposals
+and paid measurements on the path continuing to stage $t$. If stopped,
+a fixed ranking rule nominates a measurable set $S_t$ of size $r_t$.
+Write $U(S)=\sum_{i\in S}Y_i$. For a stopping time $\tau\le J$ the goal is
+$\E[U(S_\tau)]/B$ at fixed work $B$. An exit commits all remaining work
+to final tests.
+
+\subsection{An exact exchange of resources}
+Let $c_t$ be the remaining charge per final test. It equals $H-t$ for a
+continued run at training age $t$ and $sH$ for $s$ fresh starts of length
+$H$. Here $t$ indexes a decision by its measured age. If the next age is
+$t+d$, reducing the number of tests from $r$ to $r-1$ frees
+\begin{equation}
+   W_t = r c_t-(r-1)c_{t+d} .
+   \label{eq:work}
+\end{equation}
+Use $W_t$ to purchase $d$ more units for each advancing trial. An unopened
+trial also owes its first $t$ units. For example, at age one with seven
+tests and $H=50$, $W_t=7(49)-6(45)=73$. This pays for seventeen extensions
+of length four and one five-unit start from the rejected pool. Both paths
+then cost $32+343=375$ units. The rule never borrows against the last
+three tests in our experiments.
+
+\subsection{Counting the decisions that change}
+Consider any policy that continues now. Let $S'$ denote its eventual
+nominees. Conditional on $\mathcal F_t$, set
+\[
+ p_i=\Pr(Y_i=1\mid\mathcal F_t),\qquad
+ q_i=\Pr(i\in S'\mid Y_i=1,\mathcal F_t).
+\]
+When $p_i=0$ set $q_i=0$. By conditioning on each hit separately, the
+expected change is
+\begin{equation}
+ D_t(S')=\E[U(S')-U(S_t)\mid\mathcal F_t]
+ =\underbrace{\sum_{i\notin S_t} p_i q_i}_{\text{recoveries}}
+ -\underbrace{\sum_{i\in S_t} p_i(1-q_i)}_{\text{displaced successes}} .
+ \label{eq:net}
+\end{equation}
+The second term includes the sacrificed test. A fee subtracted again
+would double count it.
+
+\term{A sharp limit from marginals}
+For any eligible pool $A\supseteq S_t$ and $m$ remaining slots, even a
+perfect signal can add at most
+\[
+  \min\left\{\sum_{i\in A\setminus S_t}p_i,\ m-\sum_{i\in S_t}p_i\right\}.
+\]
+Indeed its reward cannot exceed $m$ or the total hits in $A$.
+Without further dependence or ranking constraints the bound is attainable.
+Place consecutive half-open intervals of lengths $p_i$ along the real line
+from zero. Draw $u$ uniformly on $[0,1)$. Let a candidate hit if its
+interval contains $u+k$ for an integer $k$. The marginals are correct
+and the number of hits is one of the two integers bracketing $\sum_{A}p_i$.
+Selecting up to $m$ hits realizes the bound. Its attainment requires a
+signal that can identify those hits.
+
+\term{Fixed-depth estimate}
+The primary rule estimates~\eqref{eq:net} for each later fixed shortlist
+$S_h$, caps the result by the estimated upper bound with $m=r_h$, and
+compares the largest estimate with zero. If positive it pays for the next
+round only. It then recomputes the comparison from the longer histories.
+Ties freeze the current shortlist.

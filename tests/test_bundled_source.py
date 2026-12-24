@@ -58,3 +58,26 @@ def test_unexpected_members_rejected_before_extraction(tmp_path):
     with pytest.raises(ValueError, match="unexpected archive"):
         build_paper.unpack(archive, tmp_path / "out")
     assert not list((tmp_path / "out").iterdir())
+
+
+def test_exchange_bundle_is_self_contained_and_tracks_the_published_records(tmp_path):
+    import re
+
+    from manuscript import render
+
+    render.generate(verify=True)
+    names = render.ARTICLES
+    base = paper.ROOT / "output/pdf"
+    archive = base / "exchange-source.tar.gz"
+    assert archive.read_bytes() == build_paper.archive(render.HERE, names)
+    folder = tmp_path / "exchange"
+    build_paper.unpack(archive, folder, names)
+    assert build_paper.bibliography(folder, names)
+    included = set()
+    for name in names:
+        body = (folder / name).read_text()
+        included.update(x + ".tex" for x in re.findall(r"\\input\{([^}]+)\}", body))
+        assert "AutoResearch-X" not in body and r"\author" not in body
+        assert r"\write18" not in body and r"\includegraphics" not in body
+    assert included == set(names) - {"main.tex"}
+    assert (base / "exchange.pdf").read_bytes().startswith(b"%PDF-")

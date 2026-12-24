@@ -80,3 +80,96 @@ def test_wrong_remote_revision_is_never_checked_out(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="different checkpoint"):
         fetch.download(tmp_path / "data", ["bytes"])
     assert len(calls) == 1 and "clone" in calls[0] and "--no-checkout" in calls[0]
+
+
+def test_exchange_wheel_has_the_runtime_and_no_other_payload(tmp_path):
+    import base64
+    import csv
+    import hashlib
+    import io
+    import subprocess
+    import zipfile
+
+    files = [assets.ROOT / n for n in assets.DOWNLOADS]
+    assets.verify(files + [assets.CURRENT], exchange=True)
+    (wheel,) = [p for p in files if p.suffix == ".whl"]
+    sources = set(
+        subprocess.check_output(["git", "ls-files", "arx"], cwd=assets.ROOT, text=True).splitlines()
+    )
+    assert "arx/priors/fresh.json" in sources
+    info = "autoresearch_x-0.2.0.dist-info/"
+    metadata = {
+        "entry_points.txt",
+        "METADATA",
+        "licenses/LICENSE",
+        "top_level.txt",
+        "WHEEL",
+        "RECORD",
+    }
+    with zipfile.ZipFile(wheel) as z:
+        expected = sources | {info + k for k in metadata}
+        assert set(z.namelist()) == expected and len(z.namelist()) == len(expected)
+        rows = list(csv.reader(io.StringIO(z.read(info + "RECORD").decode())))
+        assert len(rows) == len(expected) and {k for k, *_ in rows} == expected
+        for name, checksum, size in rows:
+            if name == info + "RECORD":
+                continue
+            raw = z.read(name)
+            sha = base64.urlsafe_b64encode(hashlib.sha256(raw).digest()).decode().rstrip("=")
+            assert checksum == "sha256=" + sha and int(size) == len(raw)
+            if name in sources:
+                assert raw == (assets.ROOT / name).read_bytes()
+        assert z.read(info + "licenses/LICENSE") == (assets.ROOT / "LICENSE").read_bytes()
+        assert b"arx = arx.cli:main" in z.read(info + "entry_points.txt")
+    bad = tmp_path / wheel.name
+    bad.write_bytes(b"wrong wheel")
+    with pytest.raises(ValueError, match="mismatch"):
+        assets.verify([bad], exchange=True)
+
+
+def test_command_costs_include_repeat_work_and_preserve_the_failed_launch():
+    import csv
+    import json
+
+    records = assets.ROOT / "study/results"
+
+    def read(name):
+        return json.loads((records / (name + ".json")).read_bytes())
+
+    with (records / "commands.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    by_id = {(r["panel"], r["operation"]): r for r in rows}
+    assert len(rows) == len(by_id)
+    assert all(float(r["wall_s"]) > 0 and float(r["cpu_s"]) >= 0 for r in rows)
+
+    def work(panel):
+        return sum(int(r["training_units"]) for r in rows if r["panel"] == panel)
+
+    price = read("resources")["physical"]
+    assert (
+        work("primary")
+        == sum(price[k] for k in ("search_units", "baseline_check_units", "confirmation_units"))
+        + 100 * 49 * 5 * 48
+    )
+    assert work("regression") == read("refill/results")["bill"]["physical_units"]
+    assert "failed" in by_id["regression", "search"]["outcome"]
+    assert int(by_id["regression", "verify seal on restart"]["training_units"]) == 0
+    dec = read("decoders/summary")
+    repeat = read("decoders/replay")["replay"]
+    assert work("decoders") == sum(
+        dec[t]["search"]["training_units"]
+        + dec[t]["confirm"]["training_units"]
+        + repeat[t]["units"]
+        for t in ("nanochat", "rtl")
+    )
+    assert work("repeat") == sum(map(work, ("primary", "regression", "decoders")))
+    assert work("verification") == 18 * (20 * 48 + 6 * 96) + 40 * 48 + 20 * 48 + 6 * 96
+    boundary = read("boundary/repeat")
+    for panel, run in [("proxy", "original"), ("proxy repeat", "repeat")]:
+        assert work(panel) == boundary[run]["training_units"]
+        for name, timer in boundary[run]["elapsed"].items():
+            r = by_id[panel, name.replace("_", " ")]
+            assert float(r["wall_s"]) == timer["wall_s"]
+    for name in ("byte", "rtl"):
+        assert work(name + " CLI") == read(name + "/recheck")["verdict"]["units"]
+    assert work("packing") == read("packing/verdict")["units"]

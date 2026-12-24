@@ -1,0 +1,64 @@
+\section{Accounting and replication}
+All new training used a single CPU host. The relevant denominator
+depends on the question. To compare policies in isolation, charge
+the complete assigned work to each, even if they issue identical
+requests. To reproduce the study, pay once for each shared measurement
+and separately for every diagnostic, census and verification run.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{First execution} & \multicolumn{2}{c}{Clean repeat}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Phase & Wall (s) & CPU (s) & Wall (s) & CPU (s)\\
+\midrule
+\input{physical}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Measured phase totals for the original experiments,
+before the additional proxy study. CPU includes child processes when
+metered. Elapsed intervals can overlap. The independent repeat uses the
+same data, methods, hardware, recipes and seeds. Operating-system contention
+varied substantially.}
+\end{plate}
+
+\term{Acquisition}
+The historical curves represent 5,912 logged hours, including 132 hours
+for validation-only development trajectories. Historical durations for
+the architecture files were unavailable. These are sunk observations.
+The primary prospective panel required 400 baseline reproduction units,
+98,806 shared screening units and 264,480 assessment units. The later
+census added 1,176,000. Model fitting and controller time enter the
+phase totals above. Peak measured resident memory for the original primary
+controller was 357.5 MiB. A held-out regression census including its two
+screening seeds cost 2,851,772 units. A separate refit for the baseline
+and the first exchange nominee on the first slate of each task reproduced
+all 468 states at a further 27,648 units (155.4 seconds including
+verification). Two illustrative refits added 960 and 2,496 units
+for 20 and 46 fits (17.9 and 58.0 seconds).
+
+\term{Independent checks}
+We reconstructed the earlier studies from a fresh Git checkout with no
+work directory. All 1,514 primary allocations and their alternative
+stopping paths, classifier audits, the three regression phases, 722
+decoder development segments and 270 confirmation jobs agreed. These
+checks compare decisions, measurements and state hashes separately from
+variable host timers. The repeated observations do not increase the
+inferential sample size.
+
+We also retrained all 196 decoder development trajectories without
+checkpoint segmentation. An independent double-precision decoder
+reconstructed terminal losses to within $3.4\times10^{-7}$ bits. We
+compared the target bytes separately to rule out a shared denominator
+error. The resource accounting does not put a dollar value on donated
+hardware, historical measurements or human and software development
+time. There were no paid inference calls.
+
+\term{Failures and coverage}
+The regression search took 326.2 seconds within a 377.2-second command
+that failed after committing all 72 slates. Verifying the seal took 39.2
+more seconds without training. The table includes the 326.2 seconds
+once. Add 90.2 seconds for the remaining command time and verification.
+The clean repeat command took 2,590.7 seconds including startup.
+Workers used one thread each on an arm64 Mac and could overlap.
+Publication and software development are excluded.

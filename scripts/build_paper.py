@@ -22,7 +22,7 @@ else:
 MEMBERS = ("main.tex", "interpretation.tex", "measurements.tex", "scatter.tex", "references.tex")
 
 
-def bibliography(source):
+def bibliography(source, members=MEMBERS):
     article = (source / "main.tex").read_text()
     refs = (source / "references.tex").read_text()
     if r"\begin{abstract}" not in article or r"\end{abstract}" not in article:
@@ -30,20 +30,27 @@ def bibliography(source):
     if r"pdfauthor={}" not in article or r"\author" in article:
         raise ValueError("expected an empty author field")
     keys = re.findall(r"\\bibitem\{([^}]+)\}", refs)
-    all_text = "\n".join((source / member).read_text() for member in MEMBERS)
+    all_text = "\n".join((source / member).read_text() for member in members)
     cited = {
         key for group in re.findall(r"\\cite\{([^}]+)\}", all_text) for key in group.split(",")
     }
     if len(set(keys)) != len(keys) or not keys or cited != set(keys):
         raise ValueError("orphaned, duplicated or missing references")
     links = re.findall(r"\\href\{([^}]+)\}", all_text)
+    macro = "https://arxiv.org/abs/#1"
+    if macro in links:
+        links.remove(macro)
+        links.extend(
+            "https://arxiv.org/abs/" + item
+            for item in re.findall(r"\\arxiv\{([0-9]{4}\.[0-9]{4,5})\}", refs)
+        )
     if not links or not all(link.startswith("https://") for link in links):
         raise ValueError("expected explicit HTTPS citations")
     return set(links)
 
 
-def check_pdf(source, pdf):
-    expected = bibliography(source)
+def check_pdf(source, pdf, members=MEMBERS):
+    expected = bibliography(source, members)
     if shutil.which("pdfinfo"):
         info = subprocess.check_output(["pdfinfo", pdf], text=True)
         if any(
@@ -58,10 +65,10 @@ def check_pdf(source, pdf):
         print("Verified", len(observed), "distinct hyperlinks and blank author in PDF")
 
 
-def archive(source):
+def archive(source, members=MEMBERS):
     bio = io.BytesIO()
     with tarfile.open(fileobj=bio, mode="w", format=tarfile.USTAR_FORMAT) as tar:
-        for name in MEMBERS:
+        for name in members:
             item = source / name
             if item.is_symlink() or not item.is_file():
                 raise ValueError("invalid source: " + name)
@@ -78,10 +85,10 @@ def archive(source):
     return gzip.compress(bio.getvalue(), compresslevel=9, mtime=0)
 
 
-def unpack(path, folder):
+def unpack(path, folder, members=MEMBERS):
     folder.mkdir()
     with tarfile.open(path, "r:gz") as tar:
-        if tuple(tar.getnames()) != MEMBERS:
+        if tuple(tar.getnames()) != members or any(Path(m).name != m for m in members):
             raise ValueError("unexpected archive contents")
         for member in tar:
             if not member.isfile():
@@ -90,20 +97,27 @@ def unpack(path, folder):
                 output.write(tar.extractfile(member).read())
 
 
-def build(out, bundle, render_pages):
-    render(verify=True)
-    bibliography(PAPER)
-    data = archive(PAPER)
+def build(out, bundle, render_pages, exchange=False):
+    if exchange:
+        from manuscript.render import ARTICLES, generate
+
+        generate(verify=True)
+        base, members, title = ROOT / "manuscript", ARTICLES, "exchange"
+    else:
+        render(verify=True)
+        base, members, title = PAPER, MEMBERS, "confirmation"
+    bibliography(base, members)
+    data = archive(base, members)
     out.mkdir(parents=True, exist_ok=False)
-    source = out / "confirmation-source.tar.gz"
+    source = out / f"{title}-source.tar.gz"
     source.write_bytes(data)
     work = ROOT / "work"
     work.mkdir(exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix="paper-", dir=work))
     folder = stage / "unpacked"
-    unpack(source, folder)
-    for name in MEMBERS:
-        if (folder / name).read_bytes() != (PAPER / name).read_bytes():
+    unpack(source, folder, members)
+    for name in members:
+        if (folder / name).read_bytes() != (base / name).read_bytes():
             raise ValueError("source mismatch " + name)
     env = {**os.environ, "TZ": "UTC"}
     if bundle or shutil.which("tectonic"):
@@ -147,9 +161,9 @@ def build(out, bundle, render_pages):
     ]
     if problems:
         raise ValueError("unresolved typesetting problems: " + str(problems))
-    pdf = out / "confirmation.pdf"
+    pdf = out / f"{title}.pdf"
     shutil.copyfile(folder / "main.pdf", pdf)
-    check_pdf(folder, pdf)
+    check_pdf(folder, pdf, members)
     if render_pages:
         preview = stage / "pages"
         preview.mkdir()
@@ -166,5 +180,8 @@ if __name__ == "__main__":
         "--tex-bundle", type=Path, help="optional offline Tectonic package directory"
     )
     parser.add_argument("--render-pages", action="store_true", help="also rasterize with pdftoppm")
+    parser.add_argument(
+        "--exchange", action="store_true", help="build the confirmation exchange paper"
+    )
     args = parser.parse_args()
-    build(args.out.resolve(), args.tex_bundle, args.render_pages)
+    build(args.out.resolve(), args.tex_bundle, args.render_pages, args.exchange)

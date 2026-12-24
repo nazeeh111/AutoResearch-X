@@ -69,3 +69,30 @@ different consequences.
 We also checked [equal logged time](deadlines.md) after the primary
 analysis. These results are retrospective. They test how sensitive
 the ordering is to configuration costs.
+
+## Which results should be allowed to end a test?
+
+[Jiang, section 7.3](https://cse.washu.edu/documents/Shali-Jiang-Efficient-Nonmyopic-Sequuential-Experimental-Design.pdf#page=143)
+describes nested screening stages. A failure in an outer set excludes
+membership in the final set. That logic applies to our required pairs.
+It can be disastrous when applied to a training proxy that excludes late
+winners. [DuoDiscover](https://arxiv.org/abs/2610.17184) monitors proxy
+rankings and [online surrogate repair](https://arxiv.org/abs/2609.07655)
+updates the ranking model with high-fidelity observations. [Ma and Zhao](https://arxiv.org/abs/2608.01378)
+study the distinction between using a surrogate to propose and using
+one to certify.
+
+Our [additional study](boundary.md) separates the two roles explicitly.
+No outcome changes the learned forecast once assessment starts. A
+candidate can deserve a long test precisely when its short signal is
+negative. The [dynamic program](../arx/proxy.py) prices observing that
+signal against the number of independent comparisons still affordable.
+The [delayed audit](../arx/deferred.py) uses the cost of a quick rejection
+to price returning to a paused candidate. It also estimates the yield
+outside the original shortlist under a variance constraint.
+
+The distinctive claim is this allocation and its testable consequences
+under a fixed order. Active search, adaptive capping, importance
+weighting and value of information all have precedents. The comparison
+with [sequential proposal controls](openers.md) measures the same pool
+and the same goal. It cannot determine which agent writes better code.

@@ -1,0 +1,112 @@
+\subsection{What the released comparisons purchased}
+Let $s$ be the cost of one screening trajectory over the whole slate.
+Since $s+240r=1{,}527$, the paired screen, reproduced baseline,
+ten original baseline starts, $10r$ comparisons and seven
+three-start replications cost
+\[
+ 8+2s+480+480r+7(3)(96)=5{,}558.
+\]
+The last term covers one baseline and at most six candidates.
+Unused measurements have diagnostic status. The 72 slates include
+3,456 proposals. Across a census of all proposals, 80 met the first
+criterion. Only 29 passed the independent replication as well.
+
+\begin{plate}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Replications per search} & \multicolumn{2}{c}{Raw hits} & Any \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+Rule & Full & Reuse & Two & Shuffle & Full & Reuse & (\%)\\
+\midrule
+\input{refill}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Full completes all ten original comparisons per nominee.
+Reuse stops on the first lost pair. Two requires at least one observation
+in each setting. Shuffle randomizes only the backup order. Any is the
+chance of at least one replicated success with reuse. Means weight families
+equally. The same hit can be counted by several policies.}
+\end{plate}
+
+\term{Primary estimate}
+Average each paired change across schedulers within slate, slates within
+task, tasks within family and the 12 families equally. Reuse increased
+mean yield from \CompleteHits{} to \ReassignedHits{}, a difference of
+$\QueueEffect$ with a 95\% percentile interval
+$[\QueueLower,\QueueUpper]$ from 20,000 family resamples. Eight families
+improved and four tied. The two CPU datasets together form one family,
+which with Puma accounts for 77\% of the total increase. The gain is
+nonnegative by construction. The interval measures the concentration of
+the observed gains across these families. It cannot establish how often
+a new domain will benefit.
+
+\term{Where the benefit stops}
+Pooling without family weights gives 308 versus 260 hits across 936
+decisions. The weighted chance of at least one hit rose from 20.2\% to
+22.9\%. Restricted work to first hit fell from 5,267 to 5,229 units.
+The mean relative reduction in late error for the first replicated choice,
+including baseline retention, rose from 1.77\% to 1.97\%. None of the
+16 secondary contrasts excluded zero in a simultaneous 95\% band.
+With reuse, exchange trailed fixed six by 0.063 hits
+$[-0.146,0.021]$.
+
+\clearpage
+\section{What if the early test is only a proxy?}
+The guarantee in Proposition 4 concerns a fixed scientific criterion.
+If the only question is performance at a longer horizon, a shorter test
+can veto the very result of interest.
+
+\term{A reservation held only when needed}
+The fixed second-stage reserve leaves idle capacity when few initial
+candidates qualify. Let $K$ and $L$ be the full costs of the first and
+second batteries, $g_i$ the first decision including its mean requirement,
+and $c_i$ the first-stage cost through disqualification or completion.
+With $B$ credits after common charges, admit candidate $m$ precisely when
+\begin{equation}
+ \sum_{i<m}(c_i+L g_i)+K+L\le B .
+ \label{eq:admit}
+\end{equation}
+At this point the assessor can pay for the most expensive possible
+outcome for $m$ without touching any prior commitment. The left side
+is nondecreasing in $m$. Thus~\eqref{eq:admit} describes the maximal
+safe prefix in this order with the second phase still sealed.
+
+In the regression study, one credit is 48 training units,
+$K=10$, $L=6$ and $B=10r+36$. When a recipe can start under the fixed
+reserve, at most $r-1\le5$ predecessors have passed. Paying for those
+replications and the current worst case satisfies~\eqref{eq:admit}.
+Hence every fixed-reserve success remains funded. Replaying the census
+this way increased the mean from \ReassignedHits{} to \ConditionalHits{}.
+Checking the longer battery first gave 0.328. These are retrospective
+calculations.
+
+\begin{plate}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Replayed difference & Hits & Simultaneous 95\% band\\
+\midrule
+\input{reserves}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Sensitivity to reserves, order and the definition of
+success. The same 20,000 family resamples and maximum absolute deviation
+across the three contrasts give one common half-width. Only the last row
+uses the less stringent endpoint.}
+\end{plate}
+
+\term{A failure in the definition}
+Of the 237 candidates meeting the 96-unit criterion, 208 failed the
+48-unit battery. Conversely, 51 of 80 early successes failed later.
+The horizon changes together with the test set, seeds and optimizer
+schedule. We cannot isolate the cause.
+
+Count only the late endpoint and credit the gated policy only for
+the measurements it commissions. A direct queue at that endpoint can
+also use the ten credits previously spent on the earlier baseline.
+With the original order and full billing it averaged \DirectHits{}
+late hits, including \DirectEarly{} failing the earlier battery.
+Completing every late attempt averaged \DirectComplete{}. These numbers
+describe a different objective, measured on just three seeds and one
+assessment group. A useful comparison needs the same final requirement
+for all methods. The next experiment supplies it.

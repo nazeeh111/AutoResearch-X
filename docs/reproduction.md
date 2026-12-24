@@ -11,7 +11,25 @@ python3 -m arx advise evidence/dispatch
 python3 -m arx analyze evidence/dispatch
 ```
 
-The first command runs the analytic crossing-curve example, then reads a recorded positive case. The trace includes the original file's Git commit, the frozen choice, its patch, each comparison seed, the reset step, the longer horizon, score and any weight digest. Replay verifies the source version, chained logs, prescribed development decisions, reserve, exact pair assignments and the final rule. The full verifier treats the OpenEvolve archive draw and local language-model logits as *observations*. It regenerates the proposals and rankings conditional on those draws. A retraining run is a separate check.
+The first command replays three real decisions offline, including a recovered
+backup that won all thirteen comparisons. Add `./reproduce proof --trace`
+to see the seeds, checkpoint digests and longer measurements. Use
+`./reproduce proof --trace --train` to refit the 46 jobs. This needs
+the pinned training tools and public data described in the
+[study guide](../study/README.md). To rebuild all the new panels run
+`./reproduce all`. The [evidence index](../study/results/README.md)
+distinguishes historical endpoints, independent fits and timing costs.
+
+## Earlier campaigns
+
+Run `./reproduce demo` to simulate a crossing curve and explain the
+recorded dispatch case. The other commands above inspect that study.
+The trace includes the original Git commit, frozen choice, patch, seeds,
+reset step, longer horizon, score and any weight digest. Replay verifies
+the source version, chained logs, development decisions, reserve,
+pair assignments and promotion rule. It treats OpenEvolve parent draws
+and local language-model logits as observations. It regenerates proposals
+and rankings conditional on those draws.
 
 The recorded shop decision can also be checked from scratch with no third-party packages.
 
@@ -128,6 +146,13 @@ Concurrent confirmation supports unbilled, local CPU studies with built-in evalu
 
 ## Verify release downloads
 
+For [0.2.0](../release/v0.2.0/), check the seven files in a trusted
+checkout with `./reproduce assets --exchange`. Append downloaded file
+paths for an additional comparison against that checkout. The historical
+downloads have their own inventory.
+
+### Version 0.1.0
+
 Use a trusted checkout of the [v0.1.0 source](https://github.com/nazeeh111/AutoResearch-X/tree/v0.1.0). Choose the items you need from [the download guide](../release/). The wheel, dashboard, report, source and video are already in the checkout. The larger models live in a separate data snapshot. From the checkout, pass the downloaded paths to the offline checker before opening or installing them.
 
 ~~~sh
@@ -143,7 +168,8 @@ To check the entire set including the downloaded checksum file, use `./reproduce
 A built wheel includes the CLI, Python API and dashboard assets. Use the matching release files after verifying their SHA-256 digests. In a virtual environment, install the dependency-free core without a package index.
 
 ```sh
-python3 -m pip install --no-index --no-deps release/autoresearch_x-0.1.0-py3-none-any.whl
+./reproduce assets --exchange
+python3 -m pip install --no-index --no-deps release/v0.2.0/autoresearch_x-0.2.0-py3-none-any.whl
 arx --help
 arx status evidence/dispatch r000-arx --job final-00-candidate
 ```

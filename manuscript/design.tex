@@ -1,0 +1,58 @@
+\section{Evaluation design}
+We compare complete search policies on common slates. One global
+commitment covers every primary ranking and its nominees before assessment.
+A secondary protocol tests backward continuation. Its nominees must coincide
+with an existing fixed-depth control, trial for trial and prefix for prefix.
+We preserve the primary analysis separately.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+\toprule
+Panel & Tasks & Slates & Trials & Assessment\\
+\midrule
+LCBench~\cite{lc} & 27 & 810 & 38,880 & Archived test scores\\
+Architecture~\cite{baker} & 8 & 604 & 28,992 & Archived validation scores\\
+Fresh training~\cite{pmlb} & 25 & 100 & 4,800 & Five paired restarts\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Enrollment. Trials count proposed configurations. Decisions begin
+with 48 proposals, some of which may never receive training.}
+\end{plate}
+
+\term{Historical evaluation}
+LCBench shares 2,000 configurations per task. We reserve eight entire
+datasets for development. On those tasks 288 IDs train the forecasts and
+192 different IDs train the retention tables. Three seeded permutations
+of each bank form historical slates. These permutations add no independent
+measurements. The other 1,520 IDs per assessment task are split into 80
+references and 30 disjoint slates. A hit beats at least 72 references
+strictly on epoch-50 test balanced accuracy. Search uses validation data
+through epoch 21 at most. We also transfer only the curve features to
+image and language model collections. There we use equally spaced
+complete units, negative perplexity or accuracy, and a validation endpoint.
+Neither archive provides independent restarts for the selected decisions.
+
+\term{Prospective evaluation}
+Each of 25 further tasks contributes four Latin hypercube slates. Identical
+feature vectors stay together in a group-hashed 60/20/20 split. For vowel
+we group by speaker. We remove identifiers, the original split flag and a
+label-revealing attribute in cars. A 16-unit hidden layer is trained by
+momentum SGD. Recipes vary rate, momentum, penalty, dropout, negative
+slope and warmup. A unit is four batches of 32. Search scores at most 256
+validation rows. We reproduce a reference run both continuously and across
+a checkpoint. The transfer model sees only curves.
+
+\term{Confirmation and controls}
+Each finalist is trained from scratch for 48 units on five new seeds paired
+with the baseline. Two fits use the additional validation rows. Require
+lower test cross-entropy on all pairs and at least a 1\% reduction in
+their mean. We score the trained arrays again in NumPy. All paths spend
+1,527 units and 244 shared baseline units. Identical jobs are reused and
+debited in full to each policy.
+
+We compare each possible fixed depth, current scores, random challengers,
+halving and, on LCBench, extremely randomized trees~\cite{trees} and
+single screens. Uncertainty resamples complete tasks, after averaging
+their slates. Each primary family uses 20,000 paired bootstrap draws and
+a simultaneous band from the 97.5th percentile of the maximum absolute
+centered difference. Overlapping architecture collections are descriptive.

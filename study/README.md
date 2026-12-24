@@ -32,15 +32,58 @@ Return one value per new unit in `(start, until]`. Persist the receipt list in t
 
 The bundled prior was fitted on tabular validation histories. Its transfer to a new task is uncertain. The default [budget](../arx/exchange.py) allows 1,527 units for search and five-start confirmations, with at least three finalists. A paired baseline needs a separate allocation. The controller counts work units. Use the [execution layer](../docs/protocol.md) or another trusted runner to bound process time and enforce the repository scope. For a new prior use [fit_exchange](../arx/calibration.py) on two disjoint sets of complete historical slates, with a stable ID per trial and an explicit historical hit label.
 
-## Rebuild the experiment
+## Replay or retrain
 
-Run from the repository root on macOS or Linux with Git, a C++17 compiler, Node 24.14.0 and either uv or the locked [Python environment](../requirements-exchange.txt).
+The [evidence index](results/README.md) links each question to its
+preregistration, freeze and outcomes. Start with the [assessor API](../docs/decisions.md)
+or run `./reproduce proof --trace`. Both examples use only the standard library.
+
+| Command from the repository root | What happens |
+| --- | --- |
+| `./reproduce proof --trace --train` | Refit the baseline and candidate on each required seed and check all 46 fitted states. |
+| `./reproduce exchange --verify` | Verify primary results, controls, census, deadline sensitivity, regression and replication. |
+| `./reproduce decoders` | Reconstruct the eight policies per decoder from the receipts. |
+| `./reproduce decoders --rescore` | Score the published checkpoint pairs with independent NumPy code. |
+| `./reproduce decoders --rtl` | Compile the first-seed circuits with Icarus Verilog and simulate their truth tables. |
+| `./reproduce audit` | Rebuild policies and decisions for the proxy and delayed audit study. |
+| `./reproduce opponents` | Rebuild parent selections, tuned Parzen choices, both rankings and all matched contrasts. |
+
+The checks use published evidence. The last one fetches the pinned
+OpenEvolve population modules if needed. Retraining uses public inputs
+and can take hours. For the **complete new study**, run
 
 ```sh
-./reproduce exchange --full
+./reproduce all
 ```
 
-This downloads the pinned public inputs and trains real models locally. No API or paid service is involved. It can take hours. Use `--prepare`, `--search` and `--confirm` separately to pause at the global freeze. Run the same command again to check completed work and resume pending slates. The study uses `work/v2/` inside this clone. Use another clone for a separate run. To use an existing interpreter set `PYTHON=/path/to/python`.
+Use a fresh Git clone, a C++17 compiler, Node 24.14.0 and uv. The scripts
+use CPython 3.12.13 with the locked [statistical](../requirements-exchange.txt)
+and [training](../requirements-macos.txt) packages. You can set `PYTHON` to
+the absolute path of an equivalent prepared interpreter. The measurements
+used macOS on arm64, one CPU thread per training worker, with no paid APIs.
+A different architecture or math library can change exact model hashes.
+
+The command repeats archive searches, the classifier census, the regression
+panel, the decoder applications and the proxy study with all eight additional
+selection controls. The illustrative proof refits, circuit checks and
+[earlier agent suite](../docs/reproduction.md) are separate commands.
+Run it again to resume. Data, pending jobs and stage seals stay under
+`work/` in that clone. Results in `study/results/` remain read-only.
+Use another clone for a second run. Once finished, [compare it](repeat.md)
+with the release.
+
+### Run one panel
+
+* `./reproduce exchange --full` covers the primary archives and fresh
+  classifiers, reject census and regression follow-up. Use `--prepare`,
+  `--search` and `--confirm` separately to pause at the main freeze.
+  `--refill` runs the regression panel.
+* `./reproduce decoders --full` runs the [decoder applications](decoder.md).
+  Use `--search` to stop after sealing choices and `--confirm` to proceed.
+* The [proxy study](boundary.md) has a separate freeze for the
+  [sequential selectors](openers.md). Follow the four stages there in order.
+
+### Implementation
 
 * [Input pins](sources.py) and [data licenses](licenses/) identify the exact source trees. [Development digests](dev.json) bind the training cohort.
 * [Calibration](calibrate.py) estimates the forecast and the conditional retention tables. [Allocation controls](policies.py) make their own purchases from the same slate.

@@ -1,0 +1,49 @@
+\section{Separating the choice of a trial from its ranking}
+A comparison based on fixed proposals cannot say whether a different
+branching strategy would find better candidates. We therefore added
+another comparison while the historical learning stage was running,
+before assessment. All selectors draw from the same finite pool. This
+makes the cost of observing a candidate identical across methods.
+
+\term{Sequential choices}
+Start with the same four trials, then choose eight more based on the
+scores observed so far. A uniform control follows the original random
+proposal order. A greedy rule retains the highest scoring parent,
+including the baseline. Another selector samples the parent from the
+pinned OpenEvolve~\cite{open} population database with two islands.
+For reproducibility, migrant identities are deterministic and sets
+preserve insertion order. Both parent rules choose the closest unused
+candidate by summed absolute distances on six rank coordinates.
+
+A fourth control uses categorical Parzen density ratios~\cite{parzen}.
+For each of six coordinates, discretize ranks into two or four bins.
+Split observations into the top quarter or half and the remainder.
+For each untried candidate compute
+\[
+ \sum_{d=1}^6\log\frac{N_{d,+}(x_d)+\alpha}{N_{d,-}(x_d)+\alpha},
+ \qquad \alpha\in\{0.25,1\},
+\]
+where the two counts refer to the candidate's bin among better and
+worse observations. Choose the maximum. Tune the eight combinations by
+the number of hits on the historical development slates using last-score
+ranking. Break ties by grid order.
+
+\term{Matched comparison}
+Each selected candidate costs eight units. Rank the twelve by current
+score or predicted hits per expected comparison. Recompute features on
+the paid subset only. Untested candidates follow in original order as
+backups. The 96 saved screening units buy a twentieth comparison.
+Every branch therefore pays the same 2,608 units. We measure the
+outcomes of all eight variants across 120 slates. One simultaneous 95\%
+band covers four comparisons within selector and 32 comparisons with
+the principal policies, using 20,000 paired resamples of whole tasks.
+
+\term{What this comparison cannot establish}
+These are tests of component algorithms. An evolutionary system can
+change code, use language models, combine programs and reject
+unoriginal proposals~\cite{shinka}. These capabilities are outside a
+fixed-pool comparison. The original single-device training launcher
+requires a compatible accelerator unavailable on the measurement host.
+The published accelerator log contains 125 attempts after baseline,
+including 22 keeps and one crash. It cannot supply the independent tests
+of discarded candidates required by this protocol.

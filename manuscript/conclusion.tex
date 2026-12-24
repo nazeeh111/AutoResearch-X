@@ -1,0 +1,54 @@
+\section{How much history is worth buying?}
+
+The final experiment acquired 734,016 historical training units. The
+120 new screens cost 107,040 more. All 18,000 long fits, including
+rejections and matched baselines, cost a further 1,728,000. Both the
+first run and a clean repeat completed all 2,569,056 units without
+retries. The 22 policies together would be charged 6,885,120 units on
+the new slates alone. Shared measurements make these bills different.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{First execution} & \multicolumn{2}{c}{Clean repeat}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Phase & Wall (s) & CPU (s) & Wall (s) & CPU (s)\\
+\midrule
+\input{execution}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Final panel. The last line measures all four commands,
+including startup, input checks and replay. The rows above are component
+times within these commands. Nine additional input, forecast and
+replay checks took 636.9 seconds in total, including 29.4 for data
+preparation. Peak process memory was 262 MiB in the original phases.
+All paths, states and 61 contrasts agreed across runs.}
+\end{plate}
+
+Suppose the bank costs $H$ and each future search costs $B$ training
+units. For $m$ searches with mean yield $y$, the return per unit is
+\[
+ \rho(m)=\frac{my}{H+mB}.
+\]
+At $m=120$ the optional policy earned 0.422 hits per thousand units
+with an existing bank. Buying history for this purpose alone reduces
+that figure to 0.126. Halving needed no bank and earned 0.454.
+At the observed yields, amortization alone cannot reverse that ordering.
+This calculation prices training work. Energy, staff time and the cost
+of learning a different ranking model remain outside it.
+
+\section{Implications and limits}
+An adaptive search can rescue an exceptional candidate while losing
+another. Measure both. Compare against the best simple fixed policy
+on disjoint tasks, charge the screening and historical data bills, and
+buy a fallible signal only when its decisions justify its cost. If a
+failed observation logically rules out a claim, a frozen backup queue
+can recover capacity without sacrificing any qualifying nominee under
+the stated cost model. If estimating misses matters, a random audit
+can identify the unseen fraction, with an explicit risk to yield.
+
+The samples are small at the task level. Success is defined operationally,
+the proposals are finite, and training horizons are short by large-model
+standards. An all-pairs rule can discard a better average performer.
+None of the results certifies universal superiority, safety under an
+untrusted evaluator, or performance at accelerator scale.

@@ -246,8 +246,12 @@ The first command checks the original Git blob. Trial 44 fails the gate,
 so the same command with 44 refuses to write a patch. The second exports
 only the paired evidence for trial 0 and a minimal timing trace of the
 whole campaign. The third fetches the two pinned public tools, checks
-the X Factor verdict and trace, rejects a reversed verdict, and imports
-all 1,188 job spans into Repair Loop. The [receipt](../study/results/connections.json)
-records both revisions. Neither tool can promote an edit. The certificate
+the X Factor verdict and trace, then imports all 1,188 job spans into
+Repair Loop. The [receipt](../study/results/connections.json) records
+both revisions. The [negative control](../scripts/check_connections.py)
+keeps the scores fixed and reverses the claim. It must return
+`unresolved`, so the incorrect verdict earns no certificate. The
+original verdict and its trace must both return `verified`. Neither
+tool can promote an edit. The certificate
 checks the decision given the scores. Applying the three patches to
 the bundled program and running the streams tests the scores themselves.

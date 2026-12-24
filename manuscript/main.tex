@@ -1,0 +1,115 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.94in,right=0.94in,top=0.88in,bottom=0.95in,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage[font=small,labelfont=bf,skip=6pt,hypcap=false]{caption}
+\definecolor{ink}{RGB}{26,53,68}
+\definecolor{positive}{RGB}{11,104,94}
+\definecolor{negative}{RGB}{158,65,35}
+\definecolor{neutral}{RGB}{104,117,126}
+\definecolor{rulegrey}{RGB}{203,213,217}
+\usepackage[colorlinks=true,allcolors=ink,breaklinks=true]{hyperref}
+\hypersetup{pdfauthor={},pdftitle={When should a rejected training run get another chance?},
+pdfsubject={Conditional selection and the value of more information under a fixed budget}}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{2.5pt}
+\setlength{\emergencystretch}{1.3em}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\term}[1]{\par\smallskip\noindent{\bfseries #1.}\enspace}
+\newenvironment{plate}{\par\medskip\begingroup\centering\small\setlength{\tabcolsep}{5pt}}{\par\endgroup\medskip}
+\newcommand{\arxiv}[2]{\href{https://arxiv.org/abs/#1}{#2}. arXiv:#1}
+\input{values}
+\raggedbottom
+\begin{document}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\begin{center}
+{\LARGE\bfseries When should a rejected training run\\[4pt]get another chance?\par}
+\vspace{8pt}
+{\large Allocating a fixed budget between search and confirmation\par}
+\end{center}
+
+\begin{abstract}
+A short run can miss a late winner. Measuring more candidates can
+also consume the tests needed to verify them. We estimate both costs,
+freeze a search policy and audit its rejections. At equal training work
+it found \ArchiveEffect{} more qualifying recipes per search than halving on
+27 held-out LCBench tasks but \TrainingEffect{} fewer on 25 fresh classification
+tasks. We show when a failed required comparison can fund a backup
+without displacing any qualifying nominee. Across 18 new regression tasks
+this raised mean replicated yield from \CompleteHits{} to \ReassignedHits{}
+(95\% family bootstrap interval for the change $[\QueueLower,\QueueUpper]$).
+In a separate experiment on 20 tasks, 389 of 709 long-run winners failed
+a cheap proxy. A planner allowed to skip, probe or test directly found
+\OptionalHits{} discoveries per search versus \MandatoryHits{} for mandatory
+screening (simultaneous 95\% interval for the difference
+$[\SignalLow,\SignalHigh]$). Removing the probe option cost just one
+discovery over 120 searches. We derive a randomized audit
+that can resume a paused trial. Delaying the draw showed no clear yield
+advantage. These results favor distinguishing a fallible prediction from
+a failure that logically rules out success.
+\end{abstract}
+
+\section{The decision at the cutoff}
+Suppose a search has enough compute to test six proposed training recipes.
+A seventh recipe is still improving. Is another training interval justified?
+Counting how many discarded models eventually win answers only part of
+this question. A better screen may still yield fewer discoveries if it leaves
+too little compute to verify them.
+
+The problem arises naturally in autonomous training loops. In the
+single-device experiments popularized by Karpathy~\cite{karpathy}, an
+agent receives a short-run score and decides what to retain. Two decisions
+can fail separately. An early ranking can favor the wrong recipe. Even
+given a good ranking, a researcher can keep refining the shortlist past the
+point at which a further comparison pays for itself.
+
+We study a controlled version of this decision. A proposal is an immutable
+recipe. A discovery is a distinct recipe passing a procedure specified
+before evaluation. Each policy starts from the same proposals. It can
+inspect only the observations it purchases. The assessment service receives
+a sealed slate and returns no feedback to the search. This separates
+allocation from proposal generation and avoids repeatedly optimizing an
+assessment set~\cite{cawley}.
+
+\term{Contributions}
+We give a conditional accounting identity, an implementable estimator
+based on historical reversals and an integer resource schedule. We specify
+when the resulting stopping rule can be improved by accounting for later
+decisions. We also derive the optimal use of a single randomized audit
+under a variance limit. Our experiments compare policies at equal training work,
+isolate timing at fixed rankings and repeat the final evaluations from new
+initializations. A final experiment holds the long-run goal fixed while varying the use of a short proxy.
+
+\clearpage
+\input{decision}
+\clearpage
+\input{theory}
+\clearpage
+\input{implementation}
+\clearpage
+\input{audit}
+\clearpage
+\input{design}
+\clearpage
+\input{findings}
+\clearpage
+\input{replication}
+\clearpage
+\input{assessment}
+\clearpage
+\input{sequential}
+\clearpage
+\input{outcomes}
+\clearpage
+\input{models}
+\clearpage
+\input{resources}
+\clearpage
+\input{conclusion}
+\clearpage
+\input{references}
+\end{document}

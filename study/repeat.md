@@ -1,11 +1,11 @@
 # Repeating a complete run
 
 A separate [Git snapshot](https://github.com/nazeeh111/AutoResearch-X/commit/5045ca5baef3fa99239192285a1369ae5e7f2f92)
-contains every worker, forecast and evaluation rule used in the study.
+pins the original archive, classifier, regression and decoder experiments.
 The repeat starts without a work directory, on the same machine and
 software stack. Run `./reproduce all` to fetch the inputs, refit the
 priors, repeat the searches, refreeze, retrain and reevaluate. This includes
-the development replay and both decoder studies. Run the same command
+the development replay, both decoder studies and the later proxy panel. Run the same command
 again after an interruption. Each stage verifies what it will reuse.
 
 The question is reproducibility under identical inputs. This check
@@ -33,10 +33,12 @@ Compare all of the following in order.
 
 ## Check your run
 
-Once both full stages complete in a fresh checkout, run
+Once `./reproduce all` finishes in a fresh checkout, run
 
 ```sh
 ./reproduce exchange --compare
+./reproduce audit compare
+./reproduce opponents compare
 ```
 
 The [comparator](repeat.py) reads the published and local records in
@@ -49,3 +51,9 @@ overhead and invocation IDs may differ and remain recorded separately.
 A different math library, hardware family or compiler may produce a
 new hash even with a negligible metric difference. Examine the first
 difference before making any cross-machine reproducibility claim.
+
+The later [proxy and sequential selection study](boundary.md) was
+repeated from [its own clean checkout](https://github.com/nazeeh111/AutoResearch-X/commit/375ea8c11c91599e146ff9ac11a4be58539b1dc7).
+The second command checks all historical, screen and exam observations.
+The third checks every funded path and its matched contrast. The comparison
+ignores variable timing fields and requires distinct timed archives.

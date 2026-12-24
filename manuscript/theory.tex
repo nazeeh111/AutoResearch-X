@@ -1,0 +1,65 @@
+\section{The value of being able to reconsider}
+Forecasting the best later \emph{fixed} depth can undervalue the right to
+choose that depth after observing new evidence.
+
+\term{An exact example}
+Six candidates have consumed two units each. Four fresh tests at six units
+per test remain. One more unit on all six costs one test. With probability
+$1/2$, candidates 1--3 are the only hits. Otherwise a uniformly random pair
+are the only hits. There is initially no evidence about the regime. At age
+three a development signal identifies the regime. At age four a further
+signal perfectly ranks hits ahead of misses. No assessment label is read.
+Break equal scores by increasing index.
+
+\begin{plate}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Rule & Tests & First three hit & Random pair & Expectation\\
+\midrule
+Test at age two & 4 & 3 & $4/3$ & $13/6$\\
+Always wait to three & 3 & 3 & $1$ & $2$\\
+Always wait to four & 2 & 2 & $2$ & $2$\\
+Choose at three & 3 or 2 & 3 & $2$ & $\mathbf{5/2}$\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Expected hits at equal cost of 36. The adaptive rule waits to four
+only in the random-pair regime. Enumeration uses all 15 possible pairs.}
+\label{tab:example}
+\end{plate}
+
+Even with exact conditional expectations the primary rule stops immediately,
+leaving $1/3$ of a hit in expectation unrealized. The loss occurs before
+there is any opportunity to replan.
+
+\subsection{A backward rule and a conditional regret bound}
+Fix the proposals, ranking and funded prefix sequence. Define
+$Z_t=\E[U(S_t)\mid\mathcal F_t]$. The optimal value for this restricted
+problem satisfies $V_J=Z_J$ and
+\[
+ V_t=\max\{Z_t,\E[V_{t+1}\mid\mathcal F_t]\}.
+\]
+Equation~\eqref{eq:net} computes the difference between these alternatives
+if $q_i$ uses the \emph{downstream policy's} shortlist. This suggests fitting
+the last cut first, carrying the membership of the chosen slate backward,
+then repeating until the first cut.
+
+\term{Proposition 1}
+Let $\pi$ continue for a positive estimated advantage. Let $D_t^\pi$ be
+the exact advantage of continuing once and following $\pi$ thereafter.
+Write $e_t=|\widehat D_t-D_t^\pi|$ and let $\tau^*$ be an optimal stopping
+time. Then
+\begin{equation}
+ \E[V_0-U(S_{\tau^\pi})]\ \le\
+ \E\!\left[\sum_{t<J}\ind\{t\le\tau^*\}\,e_t\right],
+ \label{eq:bound}
+\end{equation}
+where the sum ranges over decision stages and $0$ denotes the initial
+decision.
+
+\term{Proof}
+If the optimal action is to stop, continuing costs at most $e_t$, since
+the estimate has the wrong sign. If it is to continue, the value gap is
+at most the expected downstream gap plus $e_t$ for a mistaken stop.
+Iterate up to the optimal exit, using zero gap at the terminal stage.
+This proves~\eqref{eq:bound}. The result does not bound errors under
+distribution shift, nor does it optimize the ranking or the set of actions.

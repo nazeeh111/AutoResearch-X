@@ -1,4 +1,9 @@
-# AutoResearch-X 0.1.0 files
+# Release files
+
+**[Version 0.2.0](v0.2.0/)** includes the offline replay, wheel, report,
+source, video, captions and checksums for the search and confirmation study.
+
+## AutoResearch-X 0.1.0 files
 
 Download individual items below or take them from the source checkout. The release uses Git for distribution. The [checksum file](SHA256SUMS) covers twelve files including the six optional model archives.
 

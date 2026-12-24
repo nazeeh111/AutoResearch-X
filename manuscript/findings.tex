@@ -1,0 +1,325 @@
+\section{Which improvement survived the controls?}
+At equal training work the exchange policy beat successive halving
+on LCBench. It did not establish superiority across either primary family.
+On fresh classifier training the point estimate against halving was
+negative. A competitive fixed-depth rule removes most of the apparent
+advantage on both panels.
+
+\begin{plate}
+\input{contrasts}
+\captionof{figure}{Exchange minus each comparator, in hits per search.
+Positive favors exchange. Squares denote paired means, with simultaneous
+bands for the entire corresponding primary family, including contrasts
+omitted from the plot. The vertical line marks zero. Numbers are rounded
+to three decimals.}
+\label{fig:contrasts}
+\end{plate}
+
+\term{Where the difference comes from}
+On the 810 LCBench slates exchange selected 931 qualifying trials that
+halving did not, and displaced 259 that halving would have kept.
+The net difference was $672/810$. Halving reserved only three endpoints.
+The six-test tree rule and the version without reentry both had higher
+mean yield than exchange. Of 28 contrasts, 14 had a positive simultaneous
+lower endpoint. The same computation on the 100 fresh slates gave
+20 recoveries against 31 displaced successes. Only one of 13 contrasts
+cleared its boundary, against current-score ranking with six slots.
+
+\term{An intervention on timing}
+Average the fixed-depth controls within each task, weighting them by
+exchange's observed stopping frequencies on that task. This hindsight
+mixture preserves how often each depth is chosen but breaks the link
+to which slate receives it. The differences were $+0.026$ on LCBench
+and $+0.015$ on new training, both compatible with zero. Because
+the frequencies are estimated on the same small set of slates,
+this comparison is a diagnostic of within-task adaptation. It does
+not estimate the value of learning a schedule for a new task.
+
+\clearpage
+\subsection{Complete policy comparison}
+\begin{plate}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{LCBench} & \multicolumn{2}{c}{Architecture} & \multicolumn{2}{c}{Classifiers}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Rule & Hits & Any (\%) & Hits & Any (\%) & Hits & Any (\%) \\
+\midrule
+\input{controls}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Mean count and frequency of at least one success.
+Tasks receive equal weight within each panel. A dash marks an
+unregistered cell or an undefined mixture statistic. The three
+success criteria differ.}
+\label{tab:arms}
+\end{plate}
+
+\term{Reading the controls}
+Numbers in the rule names count final tests. Fixed uses the same
+forecast and promotion path as exchange. Current ranks on the last
+observation. Trees changes the ranker. The wide opening admits all
+48 immediately. Removing recipe metadata also changes admission.
+The clean metadata comparison is between the wide and curves-only
+rows. No reentry replaces the reopened trial with an extra start at the
+first cut and fixes the endpoint count at six. Compare it with fixed six.
+The random challenge keeps the leading set and randomizes the next
+investigations. The later one-slot audit is a different intervention.
+
+\term{A prediction failure}
+On the two largest architecture collections, the same forecast at
+six slots averaged 5.03 and 5.26 hits. Exchange averaged 3.79 and 4.33.
+Further screening has little room to improve near-perfect precision.
+In contrast, the language-model collection went from 1.75 to 2.75.
+These collections vary in size, overlap in datasets, and measure
+validation endpoints. Their pooled trial counts would obscure these
+differences.
+
+
+\clearpage
+\section{How often does an early rejection matter?}
+After the original decisions, we retrained all 48 proposals and the
+baseline on five fresh starts per slate, including every rejected trial.
+This separate audit cost 24,500 fits. All 5,510 fits that overlapped
+the primary evaluation reproduced their scores and state hashes exactly.
+The extra observations cannot change the release.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Panel & Pairs & Flip (\%) & Hit--miss & Error (\%) & Hits & Unseen\\
+\midrule
+\input{reversals}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Each pair compares unit-one validation with endpoint
+quality, excluding ties on either axis. Error compares a hit with a miss,
+excluding early ties, and counts the miss ranking higher. Hits and unseen
+count all qualifying candidates and those nominated by none of the original
+policies. Early ranks use 32 starts on LCBench and 48 elsewhere. Counts
+are pooled descriptive totals.}
+\end{plate}
+
+Among 408 classifier recipes winning all three original pairs, 97 lost
+at least one expanded-data pair. Another 170 failed an original comparison
+but won both expanded-data pairs. Changing training data also changes the
+seed, so this is a fragility measure. Exchange missed 105 of 292 hits.
+Forty-one escaped every policy, concentrated on ten slates.
+
+\term{Where a perfect intervention could help}
+Let $K$ count hits among all proposals, $M$ be the largest affordable
+shortlist, and $Q$ the \emph{realized} maximum over the fixed-depth path.
+We obtain the following accounting for the actual count $R$.
+\[
+ K-R=\underbrace{(K-M)_+}_{\text{capacity}}
+   +\underbrace{\min(K,M)-Q}_{\text{ranking and access}}
+   +\underbrace{Q-R}_{\text{timing}}.
+\]
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Panel & Available & Capacity & Ranking and access & Timing & Found\\
+\midrule
+\input{opportunity}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Retrospective decomposition, averaged within each
+task first. A clairvoyant change to stopping alone cannot recover more
+than the timing column on this path.}
+\end{plate}
+
+\term{Option value in practice}
+The backward correction changed no primary nomination. It changed
+four decisions in the architecture collection. Against direct continuation
+regression the estimated gains on LCBench and fresh training were
+$0.056$ and $0.010$ hits with simultaneous 95\% bands $[0.022,0.089]$ and
+$[-0.110,0.130]$ respectively.
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Panel & Exchange & One step & Regression & Backward & Changes\\
+\midrule
+\input{backward}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Hits with different stopping rules and the number of
+backward decisions differing from exchange. This is a separate family
+of comparisons.}
+\end{plate}
+
+
+\clearpage
+\subsection{The cost of measuring the missed fraction}
+We fixed $\kappa=2$ and committed the draws before the first assessment.
+Uniform challenges sample a reject half the time. Softmax uses the
+largest inverse temperature allowed by the same variance bound.
+The constrained policy solves~\eqref{eq:ceiling}. We enumerate the
+expected payoff under each distribution using the subsequent census.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Rule & Audit (\%) & Rescued & Displaced & Expected & Drawn & Variance\\
+\midrule
+\input{sampling}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{A single discretionary test. Expected and drawn denote
+total hits, including protected nominees. Variance is the average conditional
+variance of the reject-fraction estimator. No estimate is available under
+deterministic retention.}
+\end{plate}
+
+The original rejects qualified only 2.39\% of the time on average.
+For 100 searches the constrained draw estimated 2.98\%.
+Relative to retention its expected change was $-0.137$ hits per search,
+with a simultaneous 95\% band $[-0.193,-0.081]$. Relative to uniform
+and softmax the differences were $+0.001$ and $+0.026$ with bands
+$[-0.055,0.057]$ and $[-0.030,0.082]$. We used 20,000 whole-task
+resamples and the maximum deviation across the three comparisons.
+The forecast optimum yields no established advantage over either
+randomized comparator. We would buy this audit to measure omissions,
+with its opportunity cost made explicit.
+
+\subsection{Two ways the same decision can go wrong}
+These cases were selected after scoring. In the first Balance Scale
+slate the policy stopped at unit ten. Trial 36 ranked eighth and missed
+the five available tests. Continuing through unit twenty brought it to
+second place among four finalists. It won all five pairs and reduced
+mean loss by 4.34\%. No other recipe passed. The actual policy retained
+the baseline.
+
+On the third Authorship slate, trial 9 ranked third at unit ten.
+It was fifth at unit twenty. The cost of continuing reduced capacity
+to four. The actual policy continued, dropping a candidate whose lower
+mean loss would have cleared the gate on all five pairs. The hit count
+fell from three to two.
+
+The examples are counterfactuals for a single policy but observations
+for the registered controls. Each shorter path paid 327 screening units
+and reserved 1,200. Each longer path paid 567 and reserved 960. All
+four paths owed 244 additional baseline units. Independently repeating
+the ten baseline--candidate pairs reproduced all 20 checkpoint hashes.
+A held-out score cannot tell an earlier decision maker which case
+will occur.
+
+
+\clearpage
+\section{When time is the scarce resource}
+For each task, define $D$ as $7.5$ times the mean logged time of its
+80 reference runs. This converts 375 epochs into local seconds at the
+reference rate. Charge the screen first. In nominee order, charge each
+remaining runtime less its paid prefix. An incomplete test earns nothing.
+Without changing any decisions, truncate this sequence at a common
+deadline for each task. This is a retrospective sensitivity analysis.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Original bill} & \multicolumn{3}{c}{Hits at deadline}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Rule & Hits/hour & First (s) & $D/2$ & $D$ & $2D$\\
+\midrule
+\input{deadlines}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{LCBench. Hits per hour is the ratio of mean hits to
+mean logged time. First measures restricted time to a hit, charged to the
+end of the original allocation on failure. Deadline columns charge
+the full reservation even on early completion.}
+\end{plate}
+
+At $D$, exchange completed all its nominations on 60\% of slates.
+It retained an advantage over halving of 0.695 hits $[0.327,1.063]$.
+At $D/2$, fixed six outperformed exchange by 0.542 $[0.174,0.910]$.
+Intervals are simultaneous across 81 retrospective differences from
+exchange, using 20,000 paired task resamples. Expensive fresh screens
+can exhaust the clock before the most promising candidate is tested.
+
+\subsection{Elapsed time on the new classifier tasks}
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Rule & Loss & Gain (\%) & CPU (s) & Wall (s) & First (s) & Hits/CPU s\\
+\midrule
+\input{timing}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{First passing nominee in frozen order, retaining the
+baseline on failure. Loss is cross-entropy in nats. Gain averages relative
+loss reductions. CPU and wall time sum charges for the controller,
+screening, shared baseline, terminal runs and independent reductions per
+search. First assumes serial execution in nominee order.}
+\end{plate}
+
+All methods share one CPU host and a task-specific proposal slate.
+Matching training units does not equalize evaluation or process time.
+These estimates reuse recorded durations for shared jobs. They exclude
+one-time setup costs and are sensitive to operating-system contention.
+No accelerator utilization, energy consumption or monetary efficiency
+is inferred from these times.
+
+
+\clearpage
+\section{A second chance paid for by a failed test}
+The preceding results led us to change \emph{where} to look for spare
+budget. Before seeing any new regression outcomes we registered a
+follow-up in which a definitive failure can pay for a backup. Capping
+unproductive evaluations has precedents in automatic configuration,
+including ParamILS~\cite{paramils} and irace~\cite{irace}, and in sequential testing~\cite{batch}. We ask
+whether a sealed order and a strict gate allow this idea to preserve
+every existing discovery while increasing independently replicated yield.
+
+\term{Proposition 4}
+Fix an order of $n$ recipes with $r$ original nominees first. Also fix
+the order of $K$ equal-cost comparisons required of every winner.
+Let $c_i\le K$ be the index of the first failing pair for recipe $i$,
+or $K$ if it never fails. Write $P_i\in\{0,1\}$ for the potential
+decision including any additional checks. Require $P_i=1$ to imply
+all pairs pass. The assessor starts a recipe only with $K$ units
+available, stopping it at its first failure. Reserve enough separate
+replication capacity to check all $r$ possible winners. Then for every
+outcome matrix the replicated reward satisfies
+\[
+ R_{\mathrm{queue}}=\sum_{m=1}^n P_m
+       \ind\!\left\{\sum_{i=1}^m c_i\le rK\right\}
+       \ \ge\ \sum_{m=1}^r P_m.
+\]
+\emph{Proof.} A winner costs $K$. If its displayed prefix fits, at
+least $K$ credits remain before it and before every predecessor. Hence
+it starts and completes. The converse follows from the budget.
+Every prefix through position $r$ fits, and at most $r$ recipes
+can have passed all $K$ pairs. No diagnostic may promote a trial.
+The argument needs a necessary condition. A single loss cannot in
+general disprove a mean-improvement criterion.
+
+\term{Replication experiment}
+We chose 18 PMLB regression datasets in 12 prespecified families.
+Related ordinal, synthetic and CPU problems share blocks. Split by
+exact retained features into approximate fractions $50/20/10/10/10$.
+The first two groups supply training and validation. Learn a scalar
+regressor with a Huber gradient and evaluate mean absolute error.
+On each of four slates per task the original 13 classifier schedules
+see two paired development starts. Each method appends the remaining
+candidates in its recorded order, deepest funded cohort first.
+Seal all orders, seeds and source digests together.
+
+Alternate five fresh starts in each of two settings at 48 units.
+The first uses the original training sample and test group three.
+The second adds validation data to training and uses group four.
+Close all allocations before opening the fifth group. Train anew
+on the expanded sample at 96 units with three further seeds and
+a stretched learning-rate schedule. A discovery must win all 13 pairs
+and reduce mean absolute error by at least 1\% in \emph{each} setting.
+Independent numerical reductions decide and must agree with the native
+scorer on every necessary comparison.
+
+\term{One recovery}
+On the fourth CPU activity slate, the four nominees failed on comparisons
+2, 5, 3 and 2. The first backup failed on comparison 5. That consumed
+17 of 40 tests. The sixth recipe in the frozen order, trial 7, then won
+all ten pairs. It also won the three double-length comparisons, reducing
+mean absolute error by 24.92\% on that last group. Completing the four
+original tests in full would have returned the baseline. This example
+was selected after scoring. All 26 model states for the thirteen pairs
+matched a fresh refit.

@@ -1,0 +1,188 @@
+\section{Should an assessor buy a cheap signal?}
+Fix a priority list. Every candidate has a binary proxy $G_i$, a
+confirmation outcome $Y_i$ and a cost $C_i\in\{1,\ldots,K\}$ in paired
+comparisons. Stop charging at a necessary failure, or after $K$ pairs.
+The proxy never enters the definition of $Y_i$. We can learn their joint
+distribution from earlier, complete slates. A surprising implication
+is that one need not require a \emph{positive} proxy to make buying it
+worthwhile.
+
+\term{State and feasible actions}
+One comparison costs $a$ credits. A signal costs one, plus $s$ once
+for its shared baseline. Let $V_i(b,h)$ be the maximum predicted number
+of further hits from position $i$, given $b$ credits and $h\in\{0,1\}$
+indicating that baseline has been purchased. Positions are considered
+once, in order. Testing requires $aK$ credits available even if the model
+thinks that most candidates will fail early. A test that starts must
+continue through a decisive failure or completion.
+
+Write $P_i$ for a fixed conditional forecast given the opening
+observations. If $P$ is a law for $(C_i,Y_i)$, put
+\[
+ T_i(P,b,h)=\E_P\!\left[Y_i+V_{i+1}(b-aC_i,h)\right].
+\]
+Let $u=b-1-(1-h)s$. If $u\ge aK$, the value of a preview is
+\begin{equation}
+ Q_i(b,h)=\sum_{g\in\{0,1\}}\Pr_i(G_i=g)
+   \max\left\{V_{i+1}(u,1),T_i(P_i\mid G_i=g,u,1)\right\}.
+ \label{eq:preview}
+\end{equation}
+A zero-probability term contributes zero. Omit $Q_i$ if unaffordable.
+At $b\ge aK$ take
+\[
+ V_i(b,h)=\max\{V_{i+1}(b,h),\ T_i(P_i,b,h),\ Q_i(b,h)\}.
+\]
+Set $V$ to zero after the last position or below the minimum reserve.
+
+\term{Proposition 5}
+For trials conditionally independent given the purchased opening, this
+table is optimal within the specified actions and order, for the given
+joint laws. Conditional on any first action and its observations, the
+remaining suffix has its original law. Skipping leaves the state unchanged
+apart from the index. Direct testing charges its realized prefix. Taking
+the signal permits the better of those two actions after paying for it.
+These exhaust the possibilities, proving the recursion by induction.
+With bounded integer prices, compilation takes $O(nBK)$ operations for
+budget $B$. Even if the laws are wrong, induction on the remaining
+balance proves that no authorized branch overspends.
+
+\term{Why a veto can be wrong}
+Consider two independent candidates with equal success probability
+$1/2$ and one required test costing four credits. A signal costing one
+plus one for setup is wrong with certainty for candidate one. At a
+budget of six the policy tests the first on a negative signal and the
+second on a positive one. Its expected count is $3/4$. If setup costs
+two, direct testing is optimal at $1/2$. This is an implementation test.
+
+Jiang's nested screening example~\cite{jiang} makes rejection final by
+construction. Our required comparisons have that property. The signal
+in~\eqref{eq:preview} can instead be wrong in either direction.
+DuoDiscover checks proxy rankings for drift~\cite{duo}. Online surrogate
+repair updates the model from costly observations~\cite{osr}. We keep
+the forecast fixed during assessment. As in the distinction drawn by
+Ma and Zhao~\cite{trust}, proxies can guide selection while fresh
+measurements alone certify a result.
+
+\clearpage
+\section{Delay the audit until it could change the last success}
+A lab may want to estimate how many useful candidates escaped its
+original shortlist. An up-front challenge can displace a winner even
+when expensive evidence will later become available at no additional
+cost. We instead wait until there is just enough budget to test one
+more candidate.
+
+\term{Where to pause}
+With $B=rK+e$ equal-cost comparisons and $0\le e<K$, spend $B-K$
+comparisons in frozen order. Stop a candidate at the first necessary
+failure. If the list ends first, every label is known. Otherwise let $h$
+be the current head, with $s$ paid wins, $0\le s<K$. It may be an
+unstarted candidate. At least the first $r-1$ decisions have been resolved.
+
+\term{Proposition 6}
+From this point a pure priority queue can add only $Y_h$. Taking a
+different unresolved reject $i$ first and returning to $h$ whenever
+affordable adds exactly
+\begin{equation}
+ Y_i+\ind\{C_i\le s\}Y_h .
+ \label{eq:fallback}
+\end{equation}
+In particular an audit changes the realized count by at most one,
+and cannot displace a success if the challenge fails by comparison $s$.
+
+\emph{Proof.} Finishing $h$ needs at most $K-s$ further comparisons.
+Even an immediate failure consumes a comparison, leaving less than $K$
+for any new start. If we challenge instead, $K-C_i$ remain, enough to
+guarantee completion of $h$ exactly when $C_i\le s$. In this case $Y_i=0$.
+The two terms in~\eqref{eq:fallback} are therefore mutually exclusive.
+Every successful candidate starting in the prefix receives all $K$
+comparisons unless it is the paused head.
+
+\term{The design}
+Use the estimated survival probability of $h$ conditional on the $s$
+wins as its value. For each other unresolved reject estimate
+\eqref{eq:fallback} by its hit probability plus the product of its
+probability of failing within $s$ and the head's conditional value.
+Apply Proposition 3 with these scores and $\kappa=2$. If the head
+itself is among the rejects, merge both ways of choosing it. This
+preserves reward and weakens the reciprocal-weight constraint. Dependence
+between candidates can spoil the forecast. The identity is pathwise.
+
+\term{What the sample measures}
+Let $n$ be the original reject count, $m$ the number still unresolved
+and $D$ the number of hits already identified among the other $n-m$.
+For $m>0$ let $\widehat\mu_m$ be~\eqref{eq:risk} applied to the residual
+population. Use the initial draw alone for this term, even if the
+assessor returns to the head. Then
+\[
+ \widehat\mu=(D+m\widehat\mu_m)/n,\qquad
+ \mathrm{Var}(\widehat\mu\mid\text{prefix})\le
+      \frac{\kappa}{4}\left(\frac{m}{n}\right)^2 .
+\]
+Conditional unbiasedness follows because the prefix is fixed before
+using the independent draw. This avoids treating the more thoroughly
+tested candidates as a uniform sample. For $m=0$ use $D/n$.
+
+\clearpage
+\section{A common target on new workloads}
+We registered a second follow-up after the regression analysis. It
+tests the priced signal and the delayed audit against controls with
+identical success criteria. In this experiment the proxy is a
+measurement that can be purchased. Only a long test can certify a hit.
+
+\term{New tasks}
+Use 13 further public classification tables~\cite{pmlb} and seven
+univariate time series from the UCR archive~\cite{ucr}. For tables,
+hash groups of identical inputs into training, validation and two
+disjoint assessment sets in proportions $60/15/12.5/12.5$. Remove
+phone and index fields where applicable. For series, use the means of
+24 contiguous intervals as features. Partition the official training
+file 80/20. After the freeze, remove exact pooled inputs in the test
+file that duplicate training inputs and split its remaining groups
+equally. This is a transfer test for the allocation rule. Specialized
+time series accuracy is outside the question.
+
+\term{Learning}
+Use only the training and validation rows of 24 earlier classifier
+tasks, omitting the speaker task. Divide the two existing blocks
+80/20 and 50/50 respectively to construct internal targets. Train two
+new slates per task. Each contains 24 recipes, the first half of a
+new 48-entry Latin hypercube. A forest of 128 randomized trees learns
+the joint distribution of proxy sign and first failed comparison, with
+a separate success category. Leaves have at least eight examples. The
+inputs comprise centered recipe ranks, the previous curve features at
+unit eight and two gaps from the baseline. We order by predicted hits
+per expected comparison. All policies share the generated proposals.
+
+\term{Independent endpoint}
+The proxy compares loss to a fresh 24-unit baseline on validation data.
+Each required comparison instead starts from scratch at a 96-unit horizon.
+Alternate three paired starts per assessment group, adding validation
+rows to training for the second. Require six strict wins and at least
+1\% lower mean cross-entropy in each group. Use the independent numerical
+scores. Charge the first proxy baseline once and reserve the full cost
+before each new test. The ordinary assignment is
+\[
+ 2(8) + 24(8) + 6(96) + 19(96) = 2{,}608\ \text{units}.
+\]
+Every slate, seed, priority, forecast, contingent action table and
+lottery draw is fixed before assessment. A separate assessor executes
+these programs using the designated Boolean responses. The exhaustive
+measurement panel permits exact integration over the lottery. Unfunded
+measurements do not credit any method.
+
+\term{Inference}
+Average six slates per task, then the 20 tasks equally. The two
+primary differences are optional purchase versus a mandatory positive
+proxy, and deferred versus an initial constrained audit with the same
+access to replacements. Use one simultaneous 95\% band over these two
+means and another over 23 secondary contrasts. Each uses 20,000 paired
+whole-task resamples and the maximum centered absolute difference.
+The eight additional sequential controls form a separate family.
+
+\term{Policy definitions}
+A learned queue follows the forecast order without further signals.
+The no-signal recursion can skip a recipe. The mandatory policy probes
+each affordable recipe and requires a positive. The complete policy
+finishes every pair even after a failure. Halving orders 24, 12 and 6 trials by their last measured loss
+at 2, 6 and 22 units, deepest group first. Random order omits the
+screen and buys two more comparisons.

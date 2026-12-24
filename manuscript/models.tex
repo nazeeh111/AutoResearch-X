@@ -1,0 +1,54 @@
+\section{Two decoder case studies}
+Can a forecast trained on tabular learning curves help on a sequence
+model? We used one slate each for next-byte prediction and for generating
+a three-input lookup table from eight address--value pairs. These are
+familiar development domains. No population inference rests on these two
+slates. The model is a two-layer causal transformer of width 48 with rotary positions,
+RMS normalization and AdamW. Every candidate is a change to a typed
+training configuration.
+
+\term{Procedure}
+Draw 48 distinct configurations without replacement per task. With two
+opening seeds, the validation score is the average across both. One
+control instead trains a single seed for twice as many updates and ranks
+on every second observation. Each unit buys four optimizer steps for
+bytes and three for circuits. Freeze all nominations before assessment.
+At 48 units, train the union of nominees and the baseline from scratch
+on five fresh paired seeds in each setting. Require improvements above
+0.003 bits per byte or 0.0001 bits per output bit on all ten pairs.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Text}&\multicolumn{2}{c}{Circuit traces}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Rule & Hits & Bits/byte & First (s) & Total (s) & Hits & Total (s)\\
+\midrule
+\input{applications}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Each rule spends 3,542 units per task. First is the
+estimated time to the first qualifying text recipe, including the shared
+baseline. Quality averages both settings for the first qualifying recipe.
+Seconds include the controller and the measured worker intervals. We
+prorate when a requested prefix ends within an observed interval.}
+\end{plate}
+
+\term{Text}
+On a character corpus, the first exchange nomination reduced mean
+loss from 3.5366 to 3.4343 bits per byte. With different text and twice
+the context length the corresponding change was 3.5472 to 3.4324.
+Seven methods chose the same first passing configuration. All eight
+met the 3.5 target on both settings. The controller with six fixed slots
+found more improvements than exchange but selected a worse first one.
+
+\term{Circuit traces}
+Reverse trace order in training and evaluation, keep the same training functions and hold out a different set of target functions. The leading exchange candidate improved mean
+teacher-forced loss from 0.02760 to 0.00760 on the original task but
+worsened it from 0.02600 to 0.04080 on transfer. It decoded 199 of 200
+original and 188 of 200 shifted predictions exactly, against 194 and 189
+for the baseline. Every strategy retained the baseline. Independent
+simulation of the archived first-seed circuits confirmed 40 of 40
+candidates and 39 of 40 baselines on the original setting alone.
+Each setting repeats 40 functions across five seeds. The task admits a permutation solution. It provides no evidence
+for synthesizing general digital designs.

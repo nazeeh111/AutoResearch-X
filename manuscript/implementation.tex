@@ -1,0 +1,65 @@
+\section{Learning which rejections matter}
+
+\subsection{Information available to the allocator}
+We fit the quality score on complete prior validation trajectories. Each
+candidate is labeled by membership in the best five of 48 on its historical
+slate. An ablation changes this to the best one. We fit ridge-regularized
+logistic models separately at each checkpoint, using the prior checkpoint's
+predictions for admission. Features include ranks of current, mean and
+recent performance, relative progress and drawdown. For several summaries
+$x_i$ we use the transformed gap
+$\log(1+12(\max_j x_j-x_i)/\sigma)$, with $\sigma$ the current cohort's
+score standard deviation. Constant current fields contribute zero gap.
+Where available, seven numerical recipe attributes enter as centered ranks.
+A separate cost-sensitive ordering subtracts the logarithm of the accrued
+runtime from the fitted log odds.
+
+On a disjoint bank, replay the complete ranking paths. If the current
+slate has $r$ slots, let $z$ be the fraction of the previous top $r$
+missing from the current top $r$. For each historical hit, record its
+rank now and whether it remains nominated later. Accumulate retained
+and total counts with weights $1-z$ and $z$ in two tables. Smooth each
+rank with weights $(1,2,1)$ across neighbors and two pseudo-observations
+favoring retention inside the future cutoff. Interpolate the two estimates
+at the new slate's measured $z$. Unreachable candidates have retention
+zero. The backward variant carries hit membership backward under
+its already fitted later decisions. It uses only one continuation table
+per cut.
+
+These scores transfer from a historical top-five event to a different
+assessment criterion. They are estimates, with no guarantee of probability
+calibration. Complete histories make the discarded alternatives observable
+during fitting. A bank containing only published winners would not have
+that property.
+
+\term{How estimation errors enter}
+For retention estimated under the fitted downstream policy, the error
+in the untruncated advantage satisfies
+\[
+ |\widehat D_t-D_t^\pi|\le \sum_i|\widehat p_i-p_i|
+             +\sum_i p_i|\widehat q_i-q_i|.
+\]
+Expand~\eqref{eq:net}, add and subtract $p_i\widehat q_i$, and use
+$0\le\widehat q_i\le1$. The slot cap has error at most the first sum,
+so taking the minimum preserves this bound. A reversal involving a
+candidate unlikely to pass can contribute very little.
+
+\subsection{Relation to earlier methods}
+Successive halving~\cite{sh} and Hyperband~\cite{hb} promote subsets at
+increasing budgets. Freeze-thaw optimization~\cite{freeze} and
+DyHPO~\cite{dyhpo} decide which runs to advance. PASHA~\cite{pasha}
+adjusts the maximum resource, and FlexHB~\cite{flex} can revive stopped
+candidates. Thus re-entry itself is established. Work on early
+discarding~\cite{early}, predictive halving~\cite{lin} and learned curve
+extrapolation~\cite{pfn} motivates both simple and fitted controls and
+explicit accounting for historical training.
+
+Multifidelity active search~\cite{mfsearch} also counts expensive successes.
+Its parallel design can receive high-fidelity labels during search.
+MICRO~\cite{micro} allocates a shared budget among feedback types using
+rollouts. Our problem withholds all final feedback until every nomination
+is fixed. The choice of how many final tests to buy is part of the stopping
+decision. Best-arm identification~\cite{bai} has a different terminal
+utility. Backward continuation regression is classical~\cite{lsm}. The
+contribution studied here is its use with a rank-conditional retention
+estimate, explicit displacement and a conserved terminal reserve.

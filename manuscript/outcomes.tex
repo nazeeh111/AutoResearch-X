@@ -1,0 +1,116 @@
+\section{A useful signal can make a harmful gate}
+
+Of 2,880 new recipes, 700 beat the baseline on the 24-unit proxy.
+Only 320 of these passed at 96 units. The other 2,180 looked
+unpromising, yet 389 qualified. Mandatory screening would therefore
+exclude $389/709=54.9\%$ of all long-run winners. These are census
+counts. A policy cannot afford to test every eligible candidate.
+Of 33,120 pairs, 7,155 reversed rank. Of 1,023 ordinary successes,
+314 failed the expanded setting.
+
+\begin{plate}
+\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\toprule
+Rule & Hits & Total & Any & Probes & Used & First & Gain & CPU & Wall\\
+\midrule
+\input{signals}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Each search costs 2,608 units. Hits and the chance of
+any hit (\%) integrate over each audit lottery. Total counts realized
+successes over 120 searches. Other columns use the realized draw.
+Probes counts optional or required signals. Used is occupied work.
+First measures units to first hit, charging the cap on failure.
+Gain is the percentage reduction
+in mean loss of the first success, with zero on retention. CPU and wall
+seconds estimate the cost of selected measurements, including
+independent scoring.}
+\end{plate}
+
+\term{The two registered differences}
+The optional planner earned \OptionalHits{} hits per search against
+\MandatoryHits{} for mandatory screening. The gap was $+\SignalDelta$ with simultaneous
+95\% band $[\SignalLow,\SignalHigh]$. Eleven tasks improved, one
+worsened and eight tied. Of the 39 additional successes, 32 came from
+the seven time series. Mean occupied work rose by 294 units even
+though the allocation was fixed.
+
+Delaying the audit instead of making an early draw with the same
+access to replacements changed expected yield by $\DelayDelta$
+$[\DelayLow,\DelayHigh]$. The mean conditional variance of the
+reject estimate fell from 0.313 to 0.243. Uniform delayed sampling
+achieved 0.056 at a cost of 0.007 expected hits relative to the
+priced draw. Ignoring the value of returning to the paused head
+changed yield by only 0.001.
+
+\term{A check on the explanation}
+This compares entire policies. The planner skipped 19 recipes en route
+to later ones, started 689 tests directly and bought 199 signals. Both
+tests after a negative failed. Against the veto it gained 44 and lost
+five discoveries. Of the 44, 38 failed the short proxy. To isolate the
+option to buy signals, disable it in the same planner. This control
+earned 131 hits. Enabling probes gained ten and lost nine, a change of
+$0.008$ per search with secondary band $[-0.250,0.267]$. Halving
+earned 142 and random order 132.
+
+\clearpage
+\section{What transferred from history?}
+
+Screening only twelve trials bought one more long comparison.
+Tuned Parzen with current-loss ranking recorded the largest mean
+count. Its advantage over the optional rule was uncertain. None of
+the 36 simultaneous intervals in this comparison family excluded zero.
+
+\begin{plate}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}
+\toprule
+Selection & Order & Hits & Any & First & Gain & Wall & Gap & 95\% band\\
+\midrule
+\input{selectors}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Eight matched alternatives. Gap is optional signal
+minus the listed policy in discoveries per search. Other columns follow
+the preceding table. The learned order ranks by success probability
+divided by expected comparisons. All methods return the first
+qualifying recipe or retain the baseline.}
+\end{plate}
+
+With the selector fixed, switching from current loss to learned order
+changed mean count by $-0.008$ for sampling, $-0.042$ for greedy,
+zero for the population database and $-0.017$ for tuned Parzen.
+The leading count did not imply the best first choice. Halving reduced
+mean loss by 13.3\%, compared with 10.8\% for tuned Parzen with current
+loss. The objective should reflect whether a lab needs one reliable
+result or a portfolio of distinct successes.
+
+\subsection{Can prediction improve without improving search?}
+
+We added a descriptive forecast check after specifying the comparisons.
+On every recipe, including every rejection, evaluate the Brier score
+$N^{-1}\sum_i(\widehat p_i-Y_i)^2$. The historical bank supplies a
+constant success rate, a rate for each proxy sign, and a fitted forest.
+The prefix forecast marginalizes over the sign. The updated forecast
+conditions on the observed sign. Both use the same frozen joint law.
+
+\begin{plate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Group & Recipes & Constant & Sign only & Prefix & Updated\\
+\midrule
+\input{forecast}\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Prediction error on all new tasks. Lower is better.
+This diagnostic gives both sign-based forecasts a signal on every
+recipe, so they cannot be counted as free search policies.}
+\end{plate}
+
+Observing the signal slightly reduced the forest's error in each group.
+A historical lookup by sign alone did better. The base rate shifted from 28 successes
+in 1,152 historical examples (2.4\%) to 14.4\% on tables and 43.6\% on
+series. Differences in tasks and split construction limit calibration.
+Averaging prediction error over the entire slate also gives little
+weight to the few choices near the funding cutoff.
