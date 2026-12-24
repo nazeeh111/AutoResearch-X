@@ -27,7 +27,44 @@ case "${1:-proof}" in
   all)
     sh study/run.sh --full
     sh study/decoders.sh --full
-    exec sh study/run.sh --audit exam ;;
+    sh study/run.sh --audit screen
+    sh reproduce opponents freeze
+    sh study/run.sh --audit exam
+    exec sh reproduce opponents score ;;
+  opponents)
+    shift
+    export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+    "$python" -B scripts/prepare.py archive
+    if "$python" -B -c '
+from hashlib import sha256
+from importlib.metadata import PackageNotFoundError, version
+from importlib.util import find_spec
+from pathlib import Path
+import platform
+required = Path("requirements-exchange.txt").read_text().splitlines() + ["PyYAML==6.0.4", "dacite==1.9.2"]
+if platform.python_version() != Path(".python-version").read_text().strip():
+    raise SystemExit(1)
+for line in required:
+    if line and not line.startswith("#"):
+        name, pin = line.split("==")
+        try:
+            resolved = version(name)
+        except PackageNotFoundError:
+            # Allow the reviewed dacite v1.9.2 source tree without wheel metadata.
+            if name != "dacite":
+                raise
+            root = Path(find_spec(name).origin).parent
+            raw = b"".join(p.name.encode() + bytes([0]) + p.read_bytes() for p in sorted(root.glob("*.py")))
+            if sha256(raw).hexdigest() != "ec50cc1d76b8461665cf3180033e93a2867105a019e391489570c6b6b808270f":
+                raise SystemExit(1)
+        else:
+            if resolved != pin:
+                raise SystemExit(1)
+' 2>/dev/null; then
+        exec "$python" -B -m study.openers "$@"
+    fi
+    exec uv run --no-project --isolated --python 3.12.13 --with-requirements requirements-exchange.txt \
+        --with PyYAML==6.0.4 --with dacite==1.9.2 python -B -m study.openers "$@" ;;
   audit) shift; exec sh study/run.sh --audit "$@" ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
   second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;
