@@ -126,3 +126,53 @@ test("the separate audit accounts for each missed discovery and all 48 trials", 
     assert.ok(ui.click("recorded").includes("Test "+elected.length+" now"))
   }
 })
+test("the backup queue reconciles every credit with the 13 independently checked pairs",()=>{
+  const ui=replay()
+  const book=data.backups
+  assert.ok(book)
+  if(!process.env.ARX_TEST_REPLAY)assert.equal(book.records.length,72)
+  assert.match(ui.click("backups"),/5,558/)
+  for(const [index,c] of book.records.entries()){
+    assert.equal(Object.keys(c.arms).length,13)
+    ui.click("reserve",index)
+    const ctrl=c.scores[-1]
+    assert.equal(new Set(c.seeds).size,13)
+    const byTrial=i=>{
+      const y=c.scores[i]
+      const qualifies=js=>js.every(k=>y[k]<ctrl[k]) &&
+        js.reduce((s,j)=>s+y[j],0)<=.99*js.reduce((s,j)=>s+ctrl[j],0)
+      const first=qualifies([0,2,4,6,8])&&qualifies([1,3,5,7,9])
+      const confirmed=first&&qualifies([10,11,12])
+      assert.equal(first,c.stage.includes(i))
+      assert.equal(confirmed,c.both.includes(i))
+      const loss=y.findIndex((v,j)=>j<10&&v>=ctrl[j])
+      return {confirmed,paid:loss<0?10:loss+1}
+    }
+    const trials=Array.from({length:48},(_,i)=>byTrial(i))
+    for(const [name,arm] of Object.entries(c.arms)){
+      assert.deepEqual([...arm.order].sort((a,b)=>a-b),Array.from({length:48},(_,i)=>i))
+      ui.click("method",name)
+      for(const mode of ["complete","reclaim"]){
+        const view=ui.click("mode",mode)
+        let credits=arm.slots*10,n=0,admitted=[]
+        for(const i of arm.order){
+          if(credits<10)break
+          n++
+          credits-=mode==="complete"?10:trials[i].paid
+          if(trials[i].confirmed)admitted.push(i)
+        }
+        assert.equal(credits,arm[mode].leftover)
+        assert.equal(n,arm[mode].count)
+        assert.deepEqual(admitted,arm[mode].approved)
+        assert.ok(arm.complete.approved.every(t=>arm.reclaim.approved.includes(t)))
+        assert.ok(view.includes(admitted.length+" confirmed from "+n+" attempts"))
+        assert.equal((view.match(/data-act="review"/g)||[]).length,n)
+      }
+    }
+    ui.click("method","exchange")
+    const trial=c.arms.exchange.order[0]
+    assert.ok(ui.click("review",trial).includes("T"+trial+" · paired errors"))
+  }
+  assert.match(ui.click("swap",1),/failed test buy/)
+  assert.match(ui.click("play"),/Validation loss/)
+})

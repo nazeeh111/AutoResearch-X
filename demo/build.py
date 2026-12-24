@@ -73,7 +73,7 @@ def present(key, case, out, *, census, design):
     }
 
 
-def render(examples, panels, path, *, sealed=None):
+def render(examples, panels, path, *, sealed=None, queue=None):
     def picks(c):
         winners = set(c["accepted"])
         return [len(set(s["order"][: s["slots"]]) & winners) for s in c["stages"]]
@@ -92,6 +92,7 @@ def render(examples, panels, path, *, sealed=None):
     payload = {
         "cases": examples,
         "study": stats,
+        "backups": queue,
         "freeze": sealed,
         "recover": example(1),
         "harm": example(-1),
@@ -104,9 +105,60 @@ def render(examples, panels, path, *, sealed=None):
         "/*DATA*/",
         json.dumps(payload, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c"),
     )
+    if queue is None:
+        page = page.replace('<button data-act="backups">Backups</button>', "")
+    page = page.replace('},{"key":', '},\n{"key":')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page)
     return sha(path.read_bytes())
+
+
+def backup_case(key, case, first, long):
+    """Expose only the paired scores, precommitted orders and verified outcomes."""
+    groups = {}
+    for name, arm in case["arms"].items():
+        selected = arm["selected"]
+        order = arm["order"]
+        modes = {}
+        for mode in ("complete", "reclaim"):
+            initial = first["policies"][name][mode]
+            result = long["strategies"][name][mode]
+            require(
+                len(initial["used"]) == 10 * len(selected) and len(result["tested"]) == 6,
+                "unmatched queue",
+            )
+            require(initial["started"] == order[: len(initial["started"])], "wrong backup order")
+            modes[mode] = {
+                "approved": result["confirmed"],
+                "count": len(initial["started"]),
+                "leftover": initial["diagnostics"],
+            }
+        groups[name] = {"order": order, "slots": len(selected), **modes}
+    return {
+        "key": key,
+        "arms": groups,
+        "seeds": case["seeds"] + case["extra"],
+        "stage": first["passed"],
+        "both": long["replicated"],
+        "scores": {
+            str(i): [-first["fits"][f"{i}/{j}"]["reference"] for j in range(10)]
+            + [-v["reference"] for v in long["fits"][str(i)]]
+            for i in range(-1, 48)
+        },
+    }
+
+
+def backups():
+    from study.refill_runs import PUBLIC, readback, report
+
+    seal, stages, phases = readback(PUBLIC, "long")
+    table = report(stages, phases)
+    require(table == json.loads((PUBLIC / "results.json").read_bytes()), "changed backup study")
+    rows = [
+        backup_case(k, v, stages["confirm"][k], stages["long"][k])
+        for k, v in stages["search"].items()
+    ]
+    return {"records": rows, "contrast": table["primary"], "seal": seal}
 
 
 def main():
@@ -127,6 +179,7 @@ def main():
             shown,
             stats,
             HERE / "index.html",
+            queue=backups(),
             sealed=sha((STUDY / "results/freeze.json").read_bytes()),
         )
     )

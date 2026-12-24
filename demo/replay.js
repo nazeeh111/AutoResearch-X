@@ -309,6 +309,82 @@
     return policyNames[k] || `${({fixed:"Same forecast",point:"Current value",trees:"Extra trees"})[method]}, ${n} slots`
   }
 
+
+  const backup=dataset.backups
+  let reserveIndex=0, reservation="reclaim", method="exchange", inspected=null
+  if(backup) {
+    const first=backup.records.findIndex(c=>c.arms.exchange.reclaim.approved.length>
+      c.arms.exchange.complete.approved.length)
+    reserveIndex=Math.max(0,first)
+  }
+  function backupView() {
+    const c=backup.records[reserveIndex], arm=c.arms[method], path=arm[reservation]
+    const wins=path.approved, original=arm.complete.approved
+    const used=arm.order.slice(0,path.count), more=used.slice(arm.slots)
+    if(!used.includes(inspected)) inspected=wins.find(i=>more.includes(i))??more[0]??wins[0]??used[0]
+    const rowName=x=>txt(x.key.split("/")[0].replaceAll("_"," "))+" · run "+(1+Number(x.key.split("/")[1]))
+    const control=(label,attr,options)=>`<select aria-label="${label}" id="${attr}">${options.join("")}</select>`
+    const opt=(key,label,on)=>`<option value="${txt(key)}" ${on?"selected":""}>${label}</option>`
+    const baseline=c.scores[-1]
+    const row=trial=>{
+      const vals=c.scores[trial], keep=c.stage.includes(trial)
+      const fail=vals.findIndex((x,j)=>j<10&&x>=baseline[j])
+      const paid=reservation==="reclaim"&&fail>=0?fail+1:10
+      const status=wins.includes(trial)?"Confirmed":keep?"Lost later":fail<0?"Margin":"Rejected"
+      const cell=j=>{
+        const scored=j>=10?keep:j<paid
+        const good=vals[j]<baseline[j]
+        return `<span class="pair ${scored?(good?"ok":"no"):""}">${scored?(good?"✓":"×"):""}</span>`
+      }
+      return button("review",`<span>${id(trial)}${more.includes(trial)?' <small>+</small>':""}</span>
+          <span class="ten">${Array.from({length:10},(_,j)=>cell(j)).join("")}</span>
+          <span class="three">${[10,11,12].map(cell).join("")}</span>
+          <span class="${wins.includes(trial)?"good":""}">${status}</span>`,"checks",trial,
+          `aria-pressed="${trial===inspected}" aria-label="${id(trial)}, ${paid} initial pairs, ${status}"`)
+    }
+    const diffs=c.scores[inspected].map((value,j)=>baseline[j]-value)
+    const costs=10*arm.slots, work=3542-48*costs
+    const a=backup.contrast
+    return `<div class="headline">
+       <div><h1>Can a failed test buy another chance?</h1>
+       <p>Ten paired starts to qualify. Three more at twice the length to confirm.</p></div>
+       <div class="picker">${control("Regression dataset and run","reserve-case",backup.records.map((v,i)=>opt(i,rowName(v),i===reserveIndex)))}
+       ${button("swap",arrow(false),"square",-1,'aria-label="Previous backup case"')}
+       ${button("swap",arrow(true),"square",1,'aria-label="Next backup case"')}</div></div>
+     <section class="board"><div class="timeline refillbar">
+        ${control("Search method","method",Object.keys(c.arms).map(k=>opt(k,title(k),method===k)))}
+        <div class="toggle">${[["complete","Finish every test"],["reclaim","Reassign after failure"]].map(([k,v])=>
+         button("mode",v,"",k,`aria-pressed="${reservation===k}"`)).join("")}</div></div>
+       <div class="split"><section class="readout">
+         <h2>${wins.length} confirmed from ${used.length} attempts</h2>
+         <p class="hint">${arm.slots} original nominees · ${many(more.length,"backup")} · ${path.leftover} comparisons for diagnostics</p>
+         <div class="checks checkhead"><span>Trial</span><span>48 units</span><span>96</span><span>Outcome</span></div>
+         ${used.map(row).join("")}
+         <p class="hint q-note">+ Backup &nbsp; ✓ Win &nbsp; × Loss or tie &nbsp; Empty = no decision evidence</p>
+         <p class="hint">A single loss rules out a recipe. Every setting also requires at least 1% lower mean error. Select a row to check its scores.</p>
+       </section>
+       <section class="funding">
+         <h2>Same budget on both paths</h2>
+         <div class="big">5,558 <span>units</span></div>
+         <table><tbody>
+         <tr><td>Screen and baseline</td><td>${cost(work)}</td></tr>
+         <tr><td>${costs} comparisons × 48</td><td>${cost(costs*48)}</td></tr>
+         <tr><td>Long runs and baseline</td><td>2,016</td></tr></tbody></table>
+         <p class="explain">${reservation==="complete"?"The original nominees use all ten tests each. Backups stay in their frozen order.":
+         `${more.length?"Failures funded "+many(more.length,"new attempt")+".":"No extra complete attempt fit."} ${wins.length-original.length} extra recipes survived the long run.`}</p>
+         <p class="hint">A backup needs ten credits available up front. Spare tests measure rejected recipes and cannot admit a winner. Six long tests are reserved, with unused slots spent on diagnostics.</p>
+       </section></div>
+       <div class="callout">Across 18 datasets and 13 schedulers, reassigning tests changed the average by <strong>${sign(a.delta)} discoveries</strong> per search. Family bootstrap interval ${num(a.ci[0])} to ${num(a.ci[1])}. ${a.ci[0]<=0?"The interval includes zero.":""}</div></section>
+       <div class="below split"><section class="readout"><h2>${id(inspected)} · paired errors</h2>
+       <p class="hint">Complete audit, including measurements outside the policy budget. Lower is better.</p>
+       <table><thead><tr><th>Setting</th><th>Base</th><th>${id(inspected)}</th><th>Gain</th></tr></thead>
+       <tbody>${diffs.map((d,j)=>`<tr><td>${j<10?(j%2?"Added data":"Original"):"Longer"} ${j<10?1+Math.floor(j/2):j-9}</td><td>${num(baseline[j],4)}</td><td>${num(c.scores[inspected][j],4)}</td><td class="${d>0?"good":"bad"}">${sign(d,4)}</td></tr>`).join("")}</tbody></table></section>
+       <section class="readout"><h2>How to read this case</h2><p>The first ten tests alternate between two settings. The last three start from scratch and use a separate test split.</p>
+       <p>Scores are mean absolute errors in training standard deviations. Decisions use full precision. Top to bottom is the order frozen before any final measurement.</p>
+       <p>After decisions closed, separate training runs filled the remaining audit cells. The initial example is the first exchange recovery when one exists.</p>
+       <p><a class="link" href="https://github.com/nazeeh111/AutoResearch-X/blob/main/study/refill.md" rel="noreferrer" target="_blank">Read the replication protocol ↗</a></p></section></div>`
+  }
+
   function studyView() {
     if (!study[panel]) return '<p>Development fixture. Final outcomes remain sealed.</p>'
     const data=study[panel], main=data.means.exchange
@@ -343,12 +419,13 @@
     const c=current(), s=c.stages[step]
     if(screen==="play"&&!s.order.includes(selected)) selected=s.order[s.slots]??s.order[0]
     if(screen==="result"&&!short(s).includes(selected)) selected=winners(c,step)[0]??s.order[0]
-    root.innerHTML=screen==="study"?studyView():screen==="audit"?audit(c):screen==="result"?result(c,s):play(c,s)
+    root.innerHTML=screen==="backups"?backupView():screen==="study"?studyView():screen==="audit"?audit(c):screen==="result"?result(c,s):play(c,s)
     for (const tab of document.querySelectorAll("nav button")) {
       if (tab.dataset.act===(screen==="result"?"play":screen)) tab.setAttribute("aria-current","page")
       else tab.removeAttribute("aria-current")
     }
-    $("#proof").textContent=dataset.freeze?`Offline replay · freeze ${dataset.freeze.slice(0,12)}`:"Development fixture · no study results"
+    const seal=screen==="backups"?backup?.seal:dataset.freeze
+    $("#proof").textContent=seal?`Offline replay · freeze ${seal.slice(0,12)}`:"Development fixture · no study results"
     $("footer button").hidden=screen==="study"
     if(focus) $(focus)?.focus({preventScroll:true})
   }
@@ -357,6 +434,14 @@
     const v=Number(value)
     let focus, scroll=false
     switch(what) {
+      case "backups":screen="backups";scroll=true;break
+      case "review":inspected=v;focus='[data-act="review"][data-value="'+v+'"]';break
+      case "reserve":reserveIndex=v;inspected=null;focus="#reserve-case";break
+      case "swap":
+        reserveIndex=(reserveIndex+v+backup.records.length)%backup.records.length
+        inspected=null;scroll=true;break
+      case "method":method=value;inspected=null;focus="#method";break
+      case "mode":reservation=value;inspected=null;focus='[data-act="mode"][data-value="'+value+'"]';break
       case "audit":screen="audit";selected=null;scroll=true;break
       case "recorded":screen="play";step=current().auto;selected=null;scroll=true;break
       case "inspect":
@@ -390,9 +475,10 @@
       case "panel":panel=value;focus=`[data-value="${panel}"]`;break
       case "play":screen="play";scroll=true;break
       case "export":{
+        const record=screen==="backups"?backup.records[reserveIndex]:current()
         const anchor=document.createElement("a")
-        anchor.href=URL.createObjectURL(new Blob([JSON.stringify(current(),null,2)],{type:"application/json"}))
-        anchor.download=current().key.replaceAll("/","-")+".json"
+        anchor.href=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:"application/json"}))
+        anchor.download=record.key.replaceAll("/","-")+".json"
         anchor.click()
         setTimeout(()=>URL.revokeObjectURL(anchor.href),1000)
         return
@@ -412,6 +498,8 @@
     }
   })
   document.addEventListener("change",event=>{
+    if(event.target.id==="reserve-case") act("reserve",event.target.value)
+    if(event.target.id==="method") act("method",event.target.value)
     if(event.target.id==="case") act("choose",event.target.value)
   })
   window.matchMedia?.("(max-width: 609px)").addEventListener("change",()=>render())

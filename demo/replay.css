@@ -238,3 +238,42 @@ button.inline{display:inline;font-size:inherit;text-decoration:underline}
   .mapkey{gap:6px 12px}
 }
 @media(max-width:370px){nav button{padding:8px 4px;font-size:12px}}
+
+.refillbar{justify-content:space-between;flex-wrap:wrap;gap:12px}
+.checks{display:grid;grid-template-columns:58px minmax(165px,1fr) minmax(52px,.3fr) 100px;
+  gap:12px;width:100%;align-items:center;padding:10px 8px;border-top:1px solid var(--soft);
+  font-size:14px;text-align:left}
+.checks>*{text-align:center;justify-content:center}
+.checks>:first-child{font-weight:600;text-align:left}
+.checks>:last-child{text-align:right}
+.checks small{font-weight:700;color:var(--teal)}
+.checkhead{margin-top:16px;color:var(--muted);font-size:13px}
+button.checks:hover{background:var(--wash)}
+button.checks[aria-pressed=true]{background:var(--tint)}
+.ten,.three{display:flex;gap:4px}
+.pair{background:#edf1ee;border:1px solid #d9e5df;border-radius:4px;flex:1;
+  height:24px;max-width:32px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.pair.ok{background:var(--teal);border-color:var(--teal);color:white}
+.pair.no{background:#fbe5cf;border-color:#e1b894;color:#813010}
+.q-note{margin:20px 0 8px}
+@media(max-width:1000px){
+  .checks{grid-template-columns:46px minmax(135px,1fr) minmax(42px,.3fr) 80px;gap:6px;font-size:13px}
+  nav button{padding:8px 10px}
+  .top{gap:16px}
+  .ten,.three{gap:2px}
+}
+@media(max-width:800px){
+  .top{height:auto;padding:12px 0 8px;flex-wrap:wrap;gap:12px}
+  nav{width:100%;order:3;gap:4px}
+  nav button{flex:1;padding:8px;font-size:13px}
+}
+@media(max-width:620px){
+  .desktop-extra{display:none}
+  .checks{grid-template-columns:40px minmax(0,10fr) minmax(0,3fr) 70px;font-size:12px;
+      gap:6px;padding:10px 0}
+  .pair{height:20px;font-size:10px;border-radius:3px}
+  .refillbar select,.refillbar .toggle{width:100%}
+  .refillbar .toggle button{padding:7px 3px;flex:1;font-size:12px}
+  .refillbar{padding:14px}
+}
+@media(max-width:370px){nav button{padding:8px 4px;font-size:12px}.pair{border-width:0}}
