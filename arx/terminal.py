@@ -1,15 +1,65 @@
 """Human-readable view of a verified campaign, suitable for a terminal or a plain log."""
 
+import shlex
 from pathlib import Path
 
 from .audit import trace
-from .common import digest, read
+from .common import check, digest, read
 from .ledger import Ledger
 from .metrics import recovery_overhead, spend
 
 
+def explain_exchange(root, name):
+    from .campaign import replay_exchange
+    from .progress import printable
+
+    report = replay_exchange(root)
+    check("outcomes" in report, "no completed confirmation")
+    choice = report["selected"]
+    if name == "r000-exchange":
+        name = str(choice if choice >= 0 else report["queue"]["started"][0])
+    check(name in report["outcomes"], "no such confirmed trial")
+    result = report["outcomes"][name]
+    header = read(root / "exchange.json")
+    freeze = read(root / "freeze.json")
+    i = int(name)
+    prompt = header["proposals"][i]["hypothesis"]
+    lines = [
+        f"T{name}    {result['verdict'].upper()}    {prompt}",
+        f"Frozen position {freeze['priority'].index(i) + 1}    {report['freeze']}",
+        f"Every gain must exceed {header['plan']['objective']['margin']}",
+        "",
+        "Setting           Seed      Baseline    Candidate         Gain",
+    ]
+    from .contract import gain
+
+    a = read(root / "traces/confirm--1.json")["rows"]
+    b = read(root / "traces" / f"confirm-{name}.json")["rows"]
+    base = {(r["split"], r["seed"]): r["score"] for r in a}
+    for row in b:
+        split, seed = row["split"], row["seed"]
+        original = base[split, seed]
+        value = row["score"]
+        change = gain(header["plan"], original, value)
+        lines.append(f"{split:<10}  {seed:>10}  {original:>12.6f} {value:>12.6f} {change:+12.6f}")
+    if "failure" in result:
+        lines.append("Stopped at a disqualifying pair. Missing pairs are unscored.")
+    selected = "baseline" if choice < 0 else f"T{choice}"
+    lines.extend(
+        [
+            "",
+            f"Campaign selection    {selected}    {report['units']:,} units    {report['wall_s']:.1f}s",
+            f"Trial outcome    {result['selected_mean']:.6f}    target {'met' if result['target_met'] else 'missed'}",
+            f"Job trace    arx replay {shlex.quote(str(root))} --trace {name}",
+        ]
+    )
+    return "\n".join(map(printable, lines))
+
+
 def explain(directory, name):
     root = Path(directory)
+    if (root / "exchange.json").is_file():
+        return explain_exchange(root, str(name))
     proof = trace(root, name)
     h = read(root / "study.json")
     plan = h["plan"]

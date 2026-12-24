@@ -22,9 +22,11 @@ ASSETS = {"index.html": "text/html", "app.js": "text/javascript", "app.css": "te
 def exchange_summary(root, verified):
     """Project the whole campaign once. Every nomination shares the search and baseline."""
     from .campaign import replay_exchange, validate_header
+    from .exchange import plan_of
 
     header = read(root / "exchange.json")
     validate_header(header)
+    profile = plan_of(header["model"])
     seal = read(root / "freeze.json") if (root / "freeze.json").is_file() else None
     freeze = digest(seal) if seal else None
     report = None
@@ -106,6 +108,7 @@ def exchange_summary(root, verified):
         "decision": outcomes.get(str(chosen[0])),
         "nominees": nominees,
         "original": original,
+        "units": 2 * (profile.total + profile.restarts * profile.horizon) + 8,
         "queue": report["queue"] if report else None,
         "outcomes": outcomes,
         "primary": chosen[0],

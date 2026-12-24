@@ -155,6 +155,8 @@ def parser():
     inspect.add_argument("plan", type=Path)
     inspect.add_argument("--repo", default=".")
     inspect.add_argument("--policies", nargs="+", choices=(*POLICIES, "all"), default=["arx"])
+    inspect.add_argument("--exchange", action="store_true", help="price a multi-finalist search")
+    inspect.add_argument("--model", type=Path, help="use this fitted exchange profile")
     inspect.add_argument("--repeats", type=int, default=1)
     inspect.add_argument(
         "--storage-at",
@@ -323,6 +325,45 @@ def execute(args):
         )
         n = len(pol) * args.repeats
         check(n * ceiling(plan) <= b["max_usd"], "study would exceed maximum cost")
+        if args.exchange:
+            import math
+
+            from .exchange import plan_of
+            from .tickets import default_model
+
+            rule = plan_of(read(args.model) if args.model else default_model())
+            check(pol == ["arx"] and n == 1, "inspect one exchange campaign at a time")
+            check(
+                rule.horizon == p["long"] and rule.restarts == p["seeds"] and p["history"] == 0,
+                "exchange requires matching long and seeds with history=0",
+            )
+            check(
+                math.prod(len(v) for v in plan["scope"]["fields"].values()) > rule.size,
+                "too few distinct edits",
+            )
+            minimum = rule.slots - len(rule.checkpoints) + 1
+            required = 8 + 2 * (rule.total - rule.reserve(len(rule.checkpoints) - 1))
+            check(required <= b["search"], f"allow at least {required} search units for this model")
+            units = 8 + 2 * (rule.total + rule.restarts * rule.horizon)
+            estimate = checkpoint_space(plan, n, directory=args.storage_at, units=units)
+            return {
+                "commit": snap["commit"],
+                "input_sha256": snap["sha256"],
+                "evaluator": plan["evaluator"],
+                "file": plan["scope"]["file"],
+                "mutable": sorted(plan["scope"]["fields"]),
+                "proposals": rule.size,
+                "max_search_units": required,
+                "min_confirmation_jobs": 2 * (minimum + 1) * rule.restarts,
+                "max_confirmation_jobs": 2 * (rule.slots + 1) * rule.restarts,
+                "total_units": units,
+                "steps": p["quantum"] * units,
+                "max_worker_s": b["seconds"],
+                "reserve_seconds": b["reserve_seconds"],
+                "max_usd": ceiling(plan),
+                **({"checkpoint_storage": estimate} if estimate else {}),
+            }
+        check(not args.model, "use --exchange with a fitted model")
         estimate = checkpoint_space(plan, n, directory=args.storage_at)
         return {
             "commit": snap["commit"],
@@ -433,6 +474,34 @@ def execute(args):
             policies=POLICIES if args.policies == ["all"] else args.policies,
         )
     if args.command == "resume":
+        if (args.study / "exchange.json").is_file():
+            from .campaign import run_exchange, validate_header
+
+            header = read(args.study / "exchange.json")
+            validate_header(header)
+            slate = None
+            if header["supplied"]:
+                fields = header["plan"]["scope"]["fields"]
+                slate = [
+                    {
+                        "changes": {k: entry["recipe"][k] for k in fields},
+                        "hypothesis": entry["hypothesis"],
+                    }
+                    for entry in header["proposals"]
+                ]
+            return run_exchange(
+                header["plan"],
+                args.repo,
+                args.study,
+                revision=header["base"]["commit"],
+                seed=header["seed"],
+                options=opts,
+                slate=slate,
+                model=header["model"],
+                attributes=header["attributes"],
+                audit=header["audit"],
+                reclaim=header["reclaim"],
+            )
         header = read(args.study / "study.json")
         return run(
             header["plan"],

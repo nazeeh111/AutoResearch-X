@@ -116,3 +116,57 @@ def test_failed_prefixes_release_attempts_but_never_release_a_patch(tmp_path):
     (folder / "freeze.json").write_text(json.dumps(bad))
     with pytest.raises(ValueError, match="changed record"):
         replay_exchange(folder)
+
+
+def test_resume_a_supplied_slate_and_read_its_terminal_proof(tmp_path):
+    from arx.campaign import proposals
+    from arx.cli import execute, parser
+    from arx.contract import snapshot
+    from arx.progress import present
+    from arx.storage import remaining_space
+    from arx.terminal import explain
+
+    plan, model = tiny()
+    options = {"data": "work/data"}
+    choices = proposals(plan, snapshot(plan, ROOT)["recipe"], 6, 17, None)
+    slate = [{"hypothesis": c["hypothesis"], "changes": c["recipe"]} for c in choices]
+    seal = run_exchange(
+        plan,
+        ROOT,
+        tmp_path,
+        reclaim=True,
+        model=model,
+        slate=slate,
+        options=options,
+        freeze_only=True,
+    )
+    panel = summary(tmp_path)
+    assert "Confirmation 0/30 jobs" in present(panel)
+    panel["plan"]["evaluator"] = "nanochat"
+    assert remaining_space(panel, tmp_path)["states"] == 90
+    args = parser().parse_args(["resume", str(tmp_path), "--repo", str(ROOT)])
+    verdict = execute(args)
+    assert verdict["freeze"] == seal["freeze"]
+    live = summary(tmp_path, verified=True)
+    assert "Confirmation 30/30 jobs" in present(live)
+    assert "Work 118/118 units" in present(live)
+    assert "50/20" not in present(live)
+    trial = verdict["queue"]["started"][0]
+    assert f"--trace {trial}" in explain(tmp_path, trial)
+    assert "arx explain" in present(live, str(trial))
+    assert execute(args) == verdict
+
+
+def test_exchange_inspection_matches_the_released_allocation():
+    from arx.cli import execute, parser
+
+    summary = execute(
+        parser().parse_args(["inspect", "examples/packing/exchange.json", "--exchange"])
+    )
+    assert summary["proposals"] == 48
+    assert summary["max_search_units"] == 1622
+    assert summary["min_confirmation_jobs"] == 40
+    assert summary["max_confirmation_jobs"] == 70
+    assert summary["total_units"] == read(ROOT / "study/results/packing/verdict.json")["units"]
+    with pytest.raises(ValueError, match="matching"):
+        execute(parser().parse_args(["inspect", "examples/nanochat/plan.json", "--exchange"]))

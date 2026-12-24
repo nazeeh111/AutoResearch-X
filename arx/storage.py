@@ -28,11 +28,14 @@ def _prediction(states, directory):
     }
 
 
-def checkpoint_space(plan, campaigns, *, directory="."):
+def checkpoint_space(plan, campaigns, *, directory=".", units=None):
     """Estimate retained training state before an experiment. Never reserve or delete files."""
     check(type(campaigns) is int and campaigns > 0, "positive campaign count required")
     if plan["evaluator"] not in NEURAL:
         return None
+    if units is not None:
+        check(type(units) is int and units > 0, "positive checkpoint count required")
+        return _prediction(campaigns * units, directory)
     p = plan["protocol"]
     per_arm = 2 + plan["budget"]["search"] + 4 * p["seeds"] * p["long"]
     return _prediction(2 * p["history"] + campaigns * per_arm, directory)
@@ -48,6 +51,11 @@ def remaining_space(data, directory):
     for arm in data["campaigns"]:
         rows = arm["rows"]
         if arm["decision"] or any("error_type" in row for row in rows):
+            continue
+        if "nominees" in arm:
+            # Every training quantum emits one model and optimizer checkpoint.
+            completed = sum((r["end"] - r["start"]) // p["quantum"] for r in rows if "end" in r)
+            states += max(0, arm["units"] - completed)
             continue
         if not data["freeze"]:
             states += max(

@@ -54,7 +54,63 @@ def trial_lines(row, nomination):
     return lines
 
 
+def exchange_status(data, campaign, job, study, space):
+    """Several finalists share a single set of baseline measurements."""
+    arm = data["campaigns"][0]
+    plan = data["plan"]
+    p = plan["protocol"]
+    jobs = arm["rows"]
+    frozen = bool(data["freeze"])
+    phase = "VERIFIED" if data["verified"] else "FROZEN" if frozen else "SEARCH"
+    if any(r.get("error_type") for r in jobs):
+        phase = "STOPPED"
+    actual = sum(t["phase"] == "confirm" for t in jobs)
+    expected = (len(arm["original"]) + 1) * p["seeds"] * 2
+    paid = sum(
+        (r["end"] - r["start"]) // p["quantum"]
+        for r in jobs
+        if "end" in r and not r.get("error_type")
+    )
+    at = f"{actual}/{expected} jobs" if frozen else "reserved"
+    lines = [
+        f"{plan['name']}    {phase}    {data['commit'][:12]}    {data['model']}",
+        f"Search {arm['paid']} units    Confirmation {at}    "
+        f"Work {paid}/{arm['units']} units    {arm['cost']['wall_s']:.1f}s charged",
+        "Freeze " + (data["freeze"] or "pending"),
+    ]
+    if space:
+        lines.append(notice(space))
+    if arm["nominees"]:
+        lines.append("")
+        for i in arm["nominees"]:
+            tag = (
+                "backup"
+                if i not in arm["original"]
+                else "audit"
+                if arm["audit"] == i
+                else "nominee"
+            )
+            verdict = arm["outcomes"].get(str(i), {}).get("verdict", "pending")
+            lines.append(f"T{i:<3}  {tag:8}  {verdict.upper()}")
+    trial = str(arm["primary"]) if campaign in (None, arm["name"]) else campaign
+    if campaign and campaign != arm["name"]:
+        check(any(str(r.get("trial")) == trial for r in jobs), "unknown trial")
+    if job or campaign:
+        items = [r for r in jobs if (job == r["id"] if job else str(r.get("trial")) == trial)]
+        check(not job or items, "job not recorded")
+        if items:
+            lines.append("")
+            lines.extend(trial_lines(items[-1], None))
+    if data["verified"] and trial in arm["outcomes"]:
+        lines.append(
+            f"\nInspect the paired decision with arx explain {shlex.quote(str(study))} {trial}"
+        )
+    return "\n".join(printable(s) for line in lines for s in line.split("\n"))
+
+
 def present(data, campaign=None, job=None, *, study="STUDY", space=None):
+    if "nominees" in data["campaigns"][0]:
+        return exchange_status(data, campaign, job, study, space)
     check(not job or campaign, "choose a campaign for --job")
     plan = data["plan"]
     arms = data["campaigns"]
@@ -129,7 +185,15 @@ def updates(root, campaign=None, job=None, *, follow=False, interval=5):
         low = bool(space and space["below_estimate"])
         if tag != last or low != was_low:
             yield present(data, campaign, job, study=root, space=space)
-            if data["verified"] or not follow:
+            if (
+                data["verified"]
+                or not follow
+                or any(
+                    arm.get("nominees") is not None
+                    and any(r.get("error_type") for r in arm["rows"])
+                    for arm in data["campaigns"]
+                )
+            ):
                 return
             last, was_low = tag, low
         time.sleep(interval)

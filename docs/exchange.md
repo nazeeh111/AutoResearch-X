@@ -9,6 +9,8 @@ only after it survives longer runs.
 With Python 3.12 or newer in the repository root, run
 
 ```sh
+python3 -m arx status study/results/packing
+python3 -m arx explain study/results/packing 0
 python3 -m arx replay study/results/packing
 python3 -m arx replay study/results/packing --trace 0
 python3 -m arx export study/results/packing --out packing.html
@@ -31,14 +33,25 @@ streams used for the baseline and the three qualifying programs.
 ## Try the same experiment
 
 ```sh
+python3 -m arx inspect examples/packing/exchange.json --exchange
 python3 -m arx search examples/packing/exchange.json \
   --repo . --evaluator examples/packing/evaluate.py \
   --out runs/packing --audit --reclaim
 ```
 
-Run the identical command to resume. To pause at nomination, add
-`--freeze-only` on the first invocation and omit it on the second. To
-follow a run, use `python3 -m arx serve runs/packing` on a host with
+The inspection prices the whole campaign before launching any workers.
+The default profile reserves 40 to 70 confirmation jobs, including the
+shared baseline. To pause at nomination, add `--freeze-only` to the
+search command. Continue from that freeze or a checkpoint with
+
+```sh
+python3 -m arx resume runs/packing --repo . --evaluator examples/packing/evaluate.py
+```
+
+Resume reads the original proposals, model, seed, audit and backup
+settings from the saved campaign. Supply the same worker or runner.
+Use `python3 -m arx status runs/packing` to see the completed jobs and
+remaining training budget, `python3 -m arx serve runs/packing` on a host with
 loopback available or `python3 -m arx watch runs/packing --out runs/view`
 to write a local dashboard. Keep the run directory private. Publishing
 it can expose recipes, agent text, and source code.
