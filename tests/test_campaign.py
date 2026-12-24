@@ -106,6 +106,12 @@ def test_failed_prefixes_release_attempts_but_never_release_a_patch(tmp_path):
     trial = freeze["priority"][-1]
     decision = verdict["outcomes"][str(trial)]
     assert decision["pairs"] == 1 and decision["failure"]["gain"] <= 1e6
+    from arx.terminal import explain
+
+    report = explain(folder, trial)
+    assert "Baseline mean" in report and "disqualified" in report
+    assert "Trial outcome" not in report and "Missing pairs are unscored" in report
+    assert "diagnostic" in explain(folder, original[0])
     assert not list((folder / "patches").glob("*.patch"))
     assert replay_exchange(folder) == verdict
     assert summary(folder, verified=True)["campaigns"][0]["original"] == original

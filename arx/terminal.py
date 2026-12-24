@@ -36,20 +36,28 @@ def explain_exchange(root, name):
     a = read(root / "traces/confirm--1.json")["rows"]
     b = read(root / "traces" / f"confirm-{name}.json")["rows"]
     base = {(r["split"], r["seed"]): r["score"] for r in a}
+    rejected = False
     for row in b:
         split, seed = row["split"], row["seed"]
         original = base[split, seed]
         value = row["score"]
         change = gain(header["plan"], original, value)
-        lines.append(f"{split:<10}  {seed:>10}  {original:>12.6f} {value:>12.6f} {change:+12.6f}")
+        note = "  diagnostic" if rejected and header["reclaim"] else ""
+        if not rejected and change <= header["plan"]["objective"]["margin"]:
+            rejected = True
+            note = "  disqualified"
+        lines.append(
+            f"{split:<10}  {seed:>10}  {original:>12.6f} {value:>12.6f} {change:+12.6f}{note}"
+        )
     if "failure" in result:
-        lines.append("Stopped at a disqualifying pair. Missing pairs are unscored.")
+        lines.append("Missing pairs are unscored.")
+    quality = "Baseline" if rejected else f"T{name}"
     selected = "baseline" if choice < 0 else f"T{choice}"
     lines.extend(
         [
             "",
             f"Campaign selection    {selected}    {report['units']:,} units    {report['wall_s']:.1f}s",
-            f"Trial outcome    {result['selected_mean']:.6f}    target {'met' if result['target_met'] else 'missed'}",
+            f"{quality} mean    {result['selected_mean']:.6f}    target {'met' if result['target_met'] else 'missed'}",
             f"Job trace    arx replay {shlex.quote(str(root))} --trace {name}",
         ]
     )
