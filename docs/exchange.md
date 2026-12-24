@@ -87,6 +87,7 @@ python3 -m arx search examples/nanochat/exchange.json --out runs/byte-search \
 python3 -m arx status runs/byte-search
 python3 -m arx resume runs/byte-search
 python3 -m arx replay runs/byte-search
+python3 -m study.recheck runs/byte-search
 ```
 
 For the generated circuit task substitute `examples/rtl/exchange.json` and
@@ -102,6 +103,42 @@ for the checkpoint payload plus data, logs and temporary files. A byte
 unit buys four optimizer updates, an RTL unit three. An uninterrupted
 campaign pays 3,542 units. Local prices are zero. Set operator rates and
 a matching cap before using a rented host. No service is provisioned.
+
+## Inspect both command-line runs
+
+Seed 17 gave four slots after 1,142 search units in each application.
+The remaining 2,400 bought ten matched baseline starts and forty candidate
+starts. A final test uses a new optimizer state, even when the same
+candidate ran for many steps during search.
+
+| Run | Result | Charged time | Independent check |
+| --- | --- | ---: | --- |
+| [Byte decoder](../study/results/byte/recheck.json) | All four passed, including audited T45. The first was [T18](../study/results/byte/patches/trial-18.patch). | 1,665.0 s | 50 checkpoint scores within 4.19 × 10⁻⁸ bits |
+| [Lookup tables](../study/results/rtl/recheck.json) | 23 attempts, no promotion. Nine remaining comparisons went to diagnostics. | 1,404.4 s | 50 checkpoint scores within 2.79 × 10⁻⁷ bits |
+
+T18 reduced mean loss from 3.540 to 3.402 bits per byte on the original
+text and from 3.554 to 3.438 on the shifted test. The smallest gain was
+0.0813. The [byte freeze](https://github.com/nazeeh111/AutoResearch-X/commit/b924f2119a02f15445c553618f2ec54286d6b7b2)
+and [circuit freeze](https://github.com/nazeeh111/AutoResearch-X/commit/ef306a87118b01e1195c8441f5eba4e7eff3ad10)
+precede these checks. These runs exercise the software on familiar tasks.
+They do not extend the eight-policy experiment's sample.
+
+The first byte resume exited after 0.97 s before any test work. The
+sampler rebuilt its list after the JSON writer had sorted field names.
+Repeating the original search command with its original plan continued
+from the identical freeze. [The fix](https://github.com/nazeeh111/AutoResearch-X/commit/169582e5ab8cf1300daed8bc6a858d586ba6c39c)
+reuses the recorded list and was exercised on the completed byte search
+and the frozen circuit run. The refused launch is outside the table's
+decision clock.
+
+`study.recheck` needs the complete local run, the source text for byte
+prediction and the pinned training environment. It replays the allocation
+and independently scores the terminal weights in NumPy. The byte and
+circuit checks took 25.13 and 7.20 additional seconds. The release includes
+the scores and checkpoint digests. [An offline test](../tests/test_cli_records.py)
+reconstructs the order, draw, queue, winners and patches without local
+weights. To inspect archived weights, see the [separate application
+study](../study/results/decoders/checkpoints/).
 
 ## Bring a repository
 

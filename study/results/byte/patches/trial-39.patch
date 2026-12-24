@@ -1,0 +1,15 @@
+--- a/examples/nanochat/recipe.json
++++ b/examples/nanochat/recipe.json
+@@ -1,8 +1,8 @@
+ {
+-  "activation": "silu",
+-  "anneal": 0.0,
++  "activation": "relu2",
++  "anneal": 0.6,
+   "beta2": 0.99,
+   "decay": 0.01,
+-  "lr": 0.003,
+-  "warmup": 8
++  "lr": 0.009,
++  "warmup": 0
+ }
