@@ -170,3 +170,18 @@ def test_exchange_inspection_matches_the_released_allocation():
     assert summary["total_units"] == read(ROOT / "study/results/packing/verdict.json")["units"]
     with pytest.raises(ValueError, match="matching"):
         execute(parser().parse_args(["inspect", "examples/nanochat/plan.json", "--exchange"]))
+
+
+@pytest.mark.parametrize("name,updates", [("nanochat", 4), ("rtl", 3)])
+def test_decoder_search_shares_the_released_horizon(name, updates):
+    from arx.cli import execute, parser
+
+    path = ROOT / "examples" / name
+    study, campaign = (read(path / f) for f in ("plan.json", "exchange.json"))
+    for field in ("objective", "hardware", "scope", "evaluator"):
+        assert study[field] == campaign[field]
+    p = study["protocol"]
+    assert p["long"] * p["quantum"] == 48 * updates
+    invoice = execute(parser().parse_args(["inspect", str(path / "exchange.json"), "--exchange"]))
+    assert invoice["steps"] == 3542 * updates
+    assert invoice["checkpoint_storage"]["states"] == invoice["total_units"] == 3542

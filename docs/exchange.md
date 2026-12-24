@@ -56,6 +56,41 @@ loopback available or `python3 -m arx watch runs/packing --out runs/view`
 to write a local dashboard. Keep the run directory private. Publishing
 it can expose recipes, agent text, and source code.
 
+## Train a byte decoder or synthesize a truth table
+
+The [byte](../examples/nanochat/exchange.json) and [trace-to-RTL](../examples/rtl/exchange.json)
+plans use the same edit scopes and horizons as the paired decoder study.
+These commands launch **new** searches. The CLI uses separate seed
+streams for the two settings. The [registered study](../study/decoder.md)
+shares a seed across settings and compares eight predeclared policies.
+Use `./reproduce decoders` to check those historical results.
+
+With the [pinned training environment](../requirements-macos.txt), run
+
+```sh
+python3 scripts/prepare.py text
+python3 -m arx inspect examples/nanochat/exchange.json --exchange
+python3 -m arx search examples/nanochat/exchange.json --out runs/byte-search \
+  --seed 17 --audit --reclaim --freeze-only
+python3 -m arx status runs/byte-search
+python3 -m arx resume runs/byte-search
+python3 -m arx replay runs/byte-search
+```
+
+For the generated circuit task substitute `examples/rtl/exchange.json` and
+a different output folder. It does not use the text preparation step.
+Choose one visible accelerator by setting `hardware.device` to `cuda` in a
+copy of the plan and setting `CUDA_VISIBLE_DEVICES` for the worker. Use
+a compatible build of PyTorch on that host. The supplied plans run on
+one CPU thread. The runner refuses an unavailable device.
+
+Both plans reserve five seeds per setting, use 48 proposals and cap active
+execution at six hours, including a four-hour reserve. Budget about 3 GB
+for the checkpoint payload plus data, logs and temporary files. A byte
+unit buys four optimizer updates, an RTL unit three. An uninterrupted
+campaign pays 3,542 units. Local prices are zero. Set operator rates and
+a matching cap before using a rented host. No service is provisioned.
+
 ## Bring a repository
 
 1. Commit a JSON configuration or a small program with editable scalar
