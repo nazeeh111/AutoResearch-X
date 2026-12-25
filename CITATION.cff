@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+title: AutoResearch-X
+type: software
+version: "0.2.0"
+date-released: "2026-12-24"
+license: MIT
+repository-code: "https://github.com/nazeeh111/AutoResearch-X"
+url: "https://github.com/nazeeh111/AutoResearch-X"
+abstract: "Protect a final test, search on a budget and replay the decision."
+authors:
+  - family-names: Abdul-Hadi
+    given-names: Nazeeh
+    orcid: "https://orcid.org/0009-0002-8713-2577"
