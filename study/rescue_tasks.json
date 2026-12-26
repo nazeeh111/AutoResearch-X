@@ -1,0 +1,357 @@
+{
+  "analcatdata_boxing1": {
+    "sha256": "e720b93de914eddb9227dff10d63dad0b189a9f7127c16e84d78f9aaf68a4a59",
+    "rows": 120,
+    "header": [
+      "Judge",
+      "Official",
+      "Round",
+      "target"
+    ],
+    "drop": [],
+    "original": "analcatdata_boxing1/analcatdata_boxing1.tsv.gz",
+    "classes": 2
+  },
+  "analcatdata_creditscore": {
+    "sha256": "a2b0fbfc6f24cb86e3c612be4d59f5dc48b4e3e73620b480dd9f54dccf4d90da",
+    "rows": 100,
+    "header": [
+      "Age",
+      "Income.per.dependent",
+      "Monthly.credit.card.exp",
+      "Own.home",
+      "Self.employed",
+      "Derogatory.reports",
+      "target"
+    ],
+    "drop": [],
+    "original": "analcatdata_creditscore/analcatdata_creditscore.tsv.gz",
+    "classes": 2
+  },
+  "analcatdata_lawsuit": {
+    "sha256": "24829ec04c7bcf2a3681c929b9b0b9315d44f6557c6814c4bc398fc21617faf0",
+    "rows": 264,
+    "header": [
+      "Length.of.service",
+      "CAP",
+      "PA.normalized",
+      "Minority",
+      "target"
+    ],
+    "drop": [],
+    "original": "analcatdata_lawsuit/analcatdata_lawsuit.tsv.gz",
+    "classes": 2
+  },
+  "appendicitis": {
+    "sha256": "47c92e5d64f038751dc26c7c33b3ecb24d031b1c4ce304b7aad4097b3dd0bd31",
+    "rows": 106,
+    "header": [
+      "At1",
+      "At2",
+      "At3",
+      "At4",
+      "At5",
+      "At6",
+      "At7",
+      "target"
+    ],
+    "drop": [],
+    "original": "appendicitis/appendicitis.tsv.gz",
+    "classes": 2
+  },
+  "backache": {
+    "sha256": "21d506c397dfeb3edbbbc253b923f59be6edb516689677ebef535296c6c62242",
+    "rows": 180,
+    "header": [
+      "id",
+      "col_2",
+      "col_3",
+      "col_4",
+      "col_5",
+      "col_6",
+      "col_7",
+      "col_8",
+      "col_9",
+      "col_10",
+      "col_11",
+      "col_12",
+      "col_13",
+      "col_14",
+      "col_15",
+      "col_16",
+      "col_17",
+      "col_18",
+      "col_19",
+      "col_20",
+      "col_21",
+      "col_22",
+      "col_23",
+      "col_24",
+      "col_25",
+      "col_26",
+      "col_27",
+      "col_28",
+      "col_29",
+      "col_30",
+      "col_31",
+      "col_32",
+      "target"
+    ],
+    "drop": [
+      "id"
+    ],
+    "original": "backache/backache.tsv.gz",
+    "classes": 2
+  },
+  "breast-cancer": {
+    "sha256": "29e767fa6b55442918c0fc8e9bc5648ef071f4b76278f69a2f3dbbb8ca731a25",
+    "rows": 286,
+    "header": [
+      "age",
+      "menopause",
+      "tumor-size",
+      "inv-nodes",
+      "node-caps",
+      "deg-malig",
+      "breast",
+      "breast-quad",
+      "irradiat",
+      "target"
+    ],
+    "drop": [],
+    "original": "breast_cancer/breast_cancer.tsv.gz",
+    "classes": 2
+  },
+  "corral": {
+    "sha256": "175c5bf22679acece507605c0269159c2104ffe9ddcb68119ec8c8baf3010de3",
+    "rows": 160,
+    "header": [
+      "A0",
+      "A1",
+      "B0",
+      "B1",
+      "Irrelevant",
+      "Correlated",
+      "target"
+    ],
+    "drop": [],
+    "original": "corral/corral.tsv.gz",
+    "classes": 2
+  },
+  "dermatology": {
+    "sha256": "c8852ba546e92249debecd9a897cda3f94fd10872fa13c62eb14ab40e279166e",
+    "rows": 366,
+    "header": [
+      "erythema",
+      "scaling",
+      "definite_borders",
+      "itching",
+      "koebner_phenomenon",
+      "polygonal_papules",
+      "follicular_papules",
+      "oral_mucosal_involvement",
+      "knee_and_elbow_involvement",
+      "scalp_involvement",
+      "family_history",
+      "melanin_incontinence",
+      "eosinophils_in_the_infiltrate",
+      "PNL_infiltrate",
+      "fibrosis_of_the_papillary_dermis",
+      "exocytosis",
+      "acanthosis",
+      "hyperkeratosis",
+      "parakeratosis",
+      "clubbing_of_the_rete_ridges",
+      "elongation_of_the_rete_ridges",
+      "thinning_of_the_suprapapillary_epidermis",
+      "spongiform_pustule",
+      "munro_microabcess",
+      "focal_hypergranulosis",
+      "disappearance_of_the_granular_layer",
+      "vacuolisation_and_damage_of_basal_layer",
+      "spongiosis",
+      "saw-tooth_appearance_of_retes",
+      "follicular_horn_plug",
+      "perifollicular_parakeratosis",
+      "inflammatory_monoluclear_inflitrate",
+      "band-like_infiltrate",
+      "Age",
+      "target"
+    ],
+    "drop": [],
+    "original": "dermatology/dermatology.tsv.gz",
+    "classes": 6
+  },
+  "haberman": {
+    "sha256": "2f44ac12e09d2fd09d9ac70231cecbfbc333356339dec0509ad1ed96e36e94c0",
+    "rows": 306,
+    "header": [
+      "Age_of_patient_at_time_of_operation",
+      "Patients_year_of_operation",
+      "Number_of_positive_axillary_nodes_detected",
+      "target"
+    ],
+    "drop": [],
+    "original": "haberman/haberman.tsv.gz",
+    "classes": 2
+  },
+  "hayes-roth": {
+    "sha256": "b79f51c9b46594d5b9d201281b127619a45403ee4e7d543dcb2a9e3e8c29719f",
+    "rows": 160,
+    "header": [
+      "Hobby",
+      "Age",
+      "Education",
+      "Marital status",
+      "target"
+    ],
+    "drop": [],
+    "original": "hayes_roth/hayes_roth.tsv.gz",
+    "classes": 3
+  },
+  "hepatitis": {
+    "sha256": "87df1bbfb83b8204093ccd84ed18bb3695220c03aa4096f63a84cc5e136dbc0b",
+    "rows": 155,
+    "header": [
+      "AGE",
+      "SEX",
+      "STEROID",
+      "ANTIVIRALS",
+      "FATIGUE",
+      "MALAISE",
+      "ANOREXIA",
+      "LIVER BIG",
+      "LIVER FIRM",
+      "SPLEEN PALPABLE",
+      "SPIDERS",
+      "ASCITES",
+      "VARICES",
+      "BILIRUBIN",
+      "ALK PHOSPHATE",
+      "SGOT",
+      "ALBUMIN",
+      "PROTIME",
+      "HISTOLOGY",
+      "target"
+    ],
+    "drop": [],
+    "original": "hepatitis/hepatitis.tsv.gz",
+    "classes": 2
+  },
+  "krkopt": {
+    "sha256": "0d05767a4c118752a25c4632aeea3b71ffa1bfe122b6a2401f85d20541be19a4",
+    "rows": 28056,
+    "header": [
+      "white-king-file",
+      "whike-king-rank",
+      "white-rook-file",
+      "whike-rook-rank",
+      "black-king-file",
+      "black-king-rank",
+      "target"
+    ],
+    "drop": [],
+    "original": "krkopt/krkopt.tsv.gz",
+    "classes": 18
+  },
+  "mux6": {
+    "sha256": "5489616c6233c73567bbf7188ed54ef3e1f31653a3582eafc682f4a9f8e74bdf",
+    "rows": 128,
+    "header": [
+      "Address bit 1",
+      "Address bit 2",
+      "Bit 0",
+      "Bit 1",
+      "Bit 2",
+      "Bit 3",
+      "target"
+    ],
+    "drop": [],
+    "original": "mux6/mux6.tsv.gz",
+    "classes": 2
+  },
+  "new-thyroid": {
+    "sha256": "7164f21d0c4a5bd5fdfcab5918cd1e070314750bdfab0b9a32c2c7f1b3df5e87",
+    "rows": 215,
+    "header": [
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "target"
+    ],
+    "drop": [],
+    "original": "new_thyroid/new_thyroid.tsv.gz",
+    "classes": 3
+  },
+  "saheart": {
+    "sha256": "bd0e747cb0a16d9f68843ccd6fa0b0d382bb21f2c83ccbc222712426ee42274b",
+    "rows": 462,
+    "header": [
+      "Sbp",
+      "Tobacco",
+      "Ldl",
+      "Adiposity",
+      "Famhist",
+      "Typea",
+      "Obesity",
+      "Alcohol",
+      "Age",
+      "target"
+    ],
+    "drop": [],
+    "original": "saheart/saheart.tsv.gz",
+    "classes": 2
+  },
+  "spect": {
+    "sha256": "0a0f382192f577b8096c22116754533745205b5244b00360fb3ed6a084351fcd",
+    "rows": 267,
+    "header": [
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F6",
+      "F7",
+      "F8",
+      "F9",
+      "F10",
+      "F11",
+      "F12",
+      "F13",
+      "F14",
+      "F15",
+      "F16",
+      "F17",
+      "F18",
+      "F19",
+      "F20",
+      "F21",
+      "F22",
+      "target"
+    ],
+    "drop": [],
+    "original": "spect/spect.tsv.gz",
+    "classes": 2
+  },
+  "yeast": {
+    "sha256": "705c335a0d7edb3edf247ea313f2ae334086ce3e6bf4e1b64a8b306befd1c816",
+    "rows": 1479,
+    "header": [
+      "mcg",
+      "gvh",
+      "alm",
+      "mit",
+      "erl",
+      "pox",
+      "vac",
+      "nuc",
+      "target"
+    ],
+    "drop": [],
+    "original": "yeast/yeast.tsv.gz",
+    "classes": 9
+  }
+}

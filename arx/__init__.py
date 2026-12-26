@@ -13,6 +13,7 @@ from .exchange import Budget, Observation, race
 from .onboard import calibrate, create_plan, probe
 from .pricing import price
 from .proxy import follow_plan, proxy_plan
+from .rescue import RescueDesign, audit_rejects
 from .reserve import reserve_tests
 from .restore import resume_exchange
 from .study import run
@@ -20,6 +21,8 @@ from .tickets import next_action
 from .verify import recompute, verify_recheck
 
 __all__ = [
+    "RescueDesign",
+    "audit_rejects",
     "run_exchange",
     "resume_exchange",
     "replay_exchange",
