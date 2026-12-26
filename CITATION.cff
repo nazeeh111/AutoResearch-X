@@ -12,3 +12,16 @@ authors:
   - family-names: Abdul-Hadi
     given-names: Nazeeh
     orcid: "https://orcid.org/0009-0002-8713-2577"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25627714
+    description: "Zenodo version DOI for the preprint When should a rejected training run get another chance? Allocating a fixed budget between search and confirmation. Concept DOI 10.5281/zenodo.25627713."
+  - type: doi
+    value: 10.5281/zenodo.25627713
+    description: "Zenodo concept DOI for the preprint When should a rejected training run get another chance? Allocating a fixed budget between search and confirmation."
+  - type: doi
+    value: 10.5281/zenodo.25628140
+    description: "Zenodo version DOI for the preprint Do early training gains survive longer runs? Budgeted search and paired confirmation under distribution shift. Concept DOI 10.5281/zenodo.25628139."
+  - type: doi
+    value: 10.5281/zenodo.25628139
+    description: "Zenodo concept DOI for the preprint Do early training gains survive longer runs? Budgeted search and paired confirmation under distribution shift."
