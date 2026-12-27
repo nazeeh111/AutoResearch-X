@@ -107,3 +107,35 @@ def test_repeat_is_new_work_and_uses_the_same_outcomes():
         bad["stages"]["exam"]["fingerprint"] = "changed"
         with pytest.raises(ValueError, match="fingerprint"):
             compare(a, bad)
+
+
+def test_charge_each_interrupted_attempt_once_and_require_the_original_journal(tmp_path):
+    from arx.common import atomic
+    from study.rescue_costs import _charges
+
+    rows = {"glass2/3": {"attempt": "300"}, "glass2/4": {"attempt": "400"}}
+    price = 25 * 6 * 192
+    attempts = {str(i): ["seal", "glass2/3", price] for i in [100, 200, 300]}
+    attempts["400"] = ["seal", "glass2/4", price]
+    meta = dict(attempts=attempts, context="seal")
+    for token, charge in attempts.items():
+        atomic(tmp_path / token, charge)
+    assert _charges(meta, rows, price, tmp_path) == 57_600
+    assert _charges(meta, rows, price, tmp_path) == 57_600
+    with pytest.raises(ValueError, match="extra charges"):
+        _charges(meta, rows, price, None)
+    with pytest.raises(ValueError, match="missing charge journal"):
+        _charges(meta, rows, price, tmp_path / "absent")
+    with pytest.raises(ValueError, match="incorrect unit charge"):
+        _charges(meta, {**rows, "glass2/4": {"attempt": "300"}}, price, tmp_path)
+    for wrong in [
+        ["foreign", "glass2/3", price],
+        ["seal", "unknown", price],
+        ["seal", "glass2/3", 0],
+    ]:
+        atomic(tmp_path / "200", wrong)
+        with pytest.raises(ValueError, match="changed charge journal"):
+            _charges(meta, rows, price, tmp_path)
+        forged = dict(meta, attempts={**attempts, "200": wrong})
+        with pytest.raises(ValueError, match="invalid interrupted charge"):
+            _charges(forged, rows, price, tmp_path)

@@ -317,9 +317,14 @@ fresh checkout for an independent repeat. Rerunning a completed campaign
 checks existing work. No redraw or reinterpretation of receipts is allowed.
 
 For an interrupted campaign, use the same command and directory. A started
-group without a completed result is charged at its upper bound. The timing
-experiment stops on an unresolved charge to avoid mixing retries into
-elapsed times. Resolve incomplete measurements separately.
+group without a completed result is charged at its upper bound. The
+program compares the completed groups to the published measurements
+and reports the **total local charge** including interrupted work.
+For example, an interrupted group of 25 recipes at six starts of 192
+units adds 28,800 units even when its retry matches exactly. Keep the
+charge journals beside the results. The timing experiment stops on an
+unresolved charge to avoid mixing retries into elapsed times. Resolve
+incomplete measurements separately.
 
 The measured platform was an arm64 Mac using Apple clang 21.0.0. The
 reproduction check requires exact digests. Another compiler or math

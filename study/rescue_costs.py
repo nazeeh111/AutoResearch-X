@@ -17,7 +17,27 @@ def totals(rows, fields):
     return {k: sum(r[k] for r in rows) for k in fields}
 
 
-def measure(name, path):
+def _charges(meta, rows, price, folder):
+    """Match completed groups to their charges and price every remaining intent in full."""
+    charges = dict(meta["attempts"])
+    if folder is not None:
+        require(folder.is_dir(), "missing charge journal")
+        saved = {f.name: read(f) for f in folder.iterdir() if not f.name.startswith(".")}
+        require(charges == saved, "changed charge journal")
+    for key, row in rows.items():
+        expected = [meta["context"], key, price]
+        require(charges.pop(row["attempt"], None) == expected, "incorrect unit charge")
+    if charges:
+        require(folder is not None, "extra charges must be reported separately")
+        valid = [[meta["context"], key, price] for key in rows]
+        require(
+            all(token.isdecimal() and value in valid for token, value in charges.items()),
+            "invalid interrupted charge",
+        )
+    return len(charges) * price
+
+
+def measure(name, path, *, local=False):
     groups, horizon = PANELS[name]
     extra = name == "rescue"
     filename = "analysis.json" if extra else "results.json"
@@ -26,6 +46,7 @@ def measure(name, path):
     marks = report["fingerprints"]
     prices = {"screen": 26 * 8 + (24 * 24 if extra else 0), "exam": 25 * 6 * horizon}
     stages = {}
+    interrupted = {}
     for j, stage in enumerate(("screen", "exam")):
         meta = read(path / (stage + ".json"))
         rows = dict(load(path, stage, meta["archive"], meta["context"]))
@@ -44,11 +65,8 @@ def measure(name, path):
             require(
                 meta["context"] == context and analysis["exam"] == digest(meta), "assessment seal"
             )
-        attempts = dict(meta["attempts"])
-        for key, row in rows.items():
-            expected = [meta["context"], key, prices[stage]]
-            require(attempts.pop(row["attempt"], None) == expected, "incorrect unit charge")
-        require(not attempts, "extra charges must be reported separately")
+        directory = path / ("attempts" if extra else "intents") / stage
+        interrupted[stage] = _charges(meta, rows, prices[stage], directory if local else None)
         mark = fingerprint(rows)
         require(mark == marks[stage if extra else j], "changed measurements")
         stages[stage] = {
@@ -77,13 +95,19 @@ def measure(name, path):
         for summary in [report["overall"], *report["by_task"].values()]:
             for method in summary.values():
                 method.pop("candidate_cpu_s")
-    return dict(
+    result = dict(
         environment=environment,
         analysis=analysis["analysis"],
         stages=stages,
         report_sha256=digest(report),
         units=sum(v["charged_units"] for v in stages.values()),
     )
+    if local:
+        # "units" compares the same completed groups as the published bill.
+        result.update(
+            interrupted=interrupted, total_units=result["units"] + sum(interrupted.values())
+        )
+    return result
 
 
 def compare(a, b):
@@ -105,9 +129,16 @@ def main():
         public = measure(name, PUBLIC if name == "rescue" else PUBLIC / "rare")
         require(public == bills[name]["original"], "reported acquisition bill changed")
         compare(public, bills[name]["repeat"])
+        print(name, public["units"], "published training units per run", public["report_sha256"])
         if args.local:
-            compare(public, measure(name, args.local / name))
-        print(name, public["units"], "training units per run", public["report_sha256"])
+            repeat = measure(name, args.local / name, local=True)
+            compare(public, repeat)
+            print(
+                name,
+                repeat["total_units"],
+                "local units charged including interrupted work",
+                repeat["interrupted"],
+            )
 
 
 if __name__ == "__main__":
