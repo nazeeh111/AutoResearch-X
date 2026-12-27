@@ -2,6 +2,7 @@
 
 import argparse
 import gzip
+from collections import Counter
 from copy import copy
 from itertools import permutations
 from random import Random
@@ -25,30 +26,38 @@ LAB = ROOT / "work/v3/throughput"
 RESULT = PUBLIC / "workers.json.gz"
 SEED = 27031
 METHODS = ("barrier", "fifo", "priority")
+REPEAT = (*METHODS, "sync-fifo")
 
 
 def archive(folder, phase):
     seal = read(folder / (phase + ".json"))
-    return {
-        k: r for k, r in load(folder, phase, seal["archive"], seal["context"]) if k.endswith("/0")
-    }
+    return {k: r for k, r in load(folder, phase, seal["archive"], seal["context"])}
 
 
-def roster():
+def roster(repeat=False):
     panels = [(PUBLIC, 96, 5), (PUBLIC / "rare", 192, 1)]
-    tasks = [(k, h, m, r) for d, h, m in panels for k, r in archive(d, "screen").items()]
-    require(len(tasks) == len({k for k, *_ in tasks}) == 27, "missing or repeated table")
-    rng = Random(SEED)
+    tasks = [
+        (k, h, m, r)
+        for d, h, m in panels
+        for k, r in archive(d, "screen").items()
+        if k.endswith("/0") != repeat
+    ]
+    counts = Counter(k.split("/")[0] for k, *_ in tasks)
+    require(
+        len(counts) == 27 and set(counts.values()) == {7 if repeat else 1},
+        "missing or repeated table",
+    )
+    rng = Random(SEED + repeat)
     rng.shuffle(tasks)
-    orders = list(permutations(METHODS))
+    orders = list(permutations(REPEAT if repeat else METHODS))
     rng.shuffle(orders)
     for j, (key, h, m, row) in enumerate(tasks):
         design = SequentialAudit(20, 6, m)
-        draw = design._draw(Random(digest([SEED, key])).randrange)
+        draw = design._draw(Random(digest([SEED + repeat, key])).randrange)
         spec = dict(
             key=key,
             horizon=h,
-            order=list(orders[j % 6]),
+            order=list(orders[j % len(orders)]),
             cap=design.budget,
             screen=digest(row),
             draw=digest(draw),
@@ -92,7 +101,12 @@ def time_block(spec, row, design, draw):
             nonlocal begin
             begin = perf_counter_ns()
             return _dispatch(
-                design, draw, check, 4, prioritize=name != "fifo", barrier=name == "barrier"
+                design,
+                draw,
+                check,
+                4,
+                prioritize=name in ("barrier", "priority"),
+                barrier=name in ("barrier", "sync-fifo"),
             )
 
         begin = 0
@@ -101,16 +115,18 @@ def time_block(spec, row, design, draw):
     return dict(spec=spec, setup=setup, reference=reference, base=base, arms=arms)
 
 
-def acquire():
+def acquire(folder, repeat):
     fetch("penn")
     native()
     system = env()
     rows = []
-    for spec, row, design, draw in roster():
-        path = LAB / (spec["key"] + ".json")
+    for spec, row, design, draw in roster(repeat):
+        path = folder / (spec["key"] + ".json")
         intent = path.with_suffix(".start")
         binding = dict(
-            spec=spec, env=system, maximum_units=spec["horizon"] * (6 + 3 * design.budget)
+            spec=spec,
+            env=system,
+            maximum_units=spec["horizon"] * (6 + len(spec["order"]) * design.budget),
         )
         if not path.exists():
             require(not intent.exists(), "unresolved charge at " + spec["key"])
@@ -129,16 +145,19 @@ def acquire():
     return dict(environment=system, rows=rows)
 
 
-def verify(report):
+def verify(report, repeat=False):
     # Access the archived long outcomes only here, after all fits have returned.
     scores = {**archive(PUBLIC, "exam"), **archive(PUBLIC / "rare", "exam")}
-    wall = {n: [] for n in METHODS}
-    cpu = {n: [] for n in METHODS}
+    methods = REPEAT if repeat else METHODS
+    wall = {n: Counter() for n in methods}
+    cpu = {n: Counter() for n in methods}
+    arrival = Counter()
+    hits = successful = 0
     summary = dict(
         candidate_units_per_arm=0, reference_units=0, candidate_checks_per_arm=0, reference_checks=0
     )
-    for (spec, row, design, draw), r in zip(roster(), report["rows"], strict=True):
-        require(spec == r["spec"] and set(r["arms"]) == set(METHODS), "changed draw or method")
+    for (spec, row, design, draw), r in zip(roster(repeat), report["rows"], strict=True):
+        require(spec == r["spec"] and set(r["arms"]) == set(methods), "changed draw or method")
         matrix = scores[spec["key"]]["exam"]
         timings(r["setup"])
         timings(r["reference"])
@@ -152,6 +171,9 @@ def verify(report):
             return truth[index][j]
 
         verdict = design._run(draw, observed)
+        hits += len(verdict["qualified"])
+        successful += int(bool(verdict["qualified"]))
+        table = spec["key"].split("/")[0]
         for arm, value in r["arms"].items():
             require(value["verdict"] == verdict and value["cells"] == paid, "worker checks changed")
             t = value["timer"]
@@ -170,16 +192,19 @@ def verify(report):
             for _, change in sorted(events):
                 busy += change
                 require(0 <= busy <= 4, "worker count exceeded")
-            wall[arm].append(t["wall_ns"])
-            cpu[arm].append(t["cpu_ns"])
+            require(t["cpu_ns"] > 0, "missing process clock")
+            wall[arm][table] += t["wall_ns"]
+            cpu[arm][table] += t["cpu_ns"]
+            if verdict["qualified"]:
+                arrival[arm] += min(last[str(i)] for i in verdict["qualified"])
         summary["candidate_units_per_arm"] += spec["horizon"] * len(paid)
         summary["reference_units"] += 6 * spec["horizon"]
         summary["candidate_checks_per_arm"] += len(paid)
         summary["reference_checks"] += 6
 
-    def compare(first, second):
-        ratios = [a / b for a, b in zip(wall[first], wall[second], strict=True)]
-        rng = Random(SEED)
+    def compare(first, second, values=wall):
+        ratios = [a / values[second][task] for task, a in values[first].items()]
+        rng = Random(SEED + repeat)
         boot = sorted(median(rng.choices(ratios, k=len(ratios))) for _ in range(20000))
         return dict(
             median=median(ratios),
@@ -187,25 +212,33 @@ def verify(report):
             interval=[boot[499], boot[19499]],
         )
 
+    if repeat:
+        summary.update(
+            primary=compare("fifo", "sync-fifo"),
+            cpu_ratio=compare("fifo", "sync-fifo", cpu),
+            barrier_vs_sync_fifo=compare("barrier", "sync-fifo"),
+            successful=successful,
+            hits=hits,
+            mean_first_s={k: v / 1e9 / successful for k, v in arrival.items()},
+        )
     return dict(
         **summary,
-        wall_s={k: sum(v) / 1e9 for k, v in wall.items()},
-        cpu_s={k: sum(v) / 1e9 for k, v in cpu.items()},
+        wall_s={k: sum(v.values()) / 1e9 for k, v in wall.items()},
+        cpu_s={k: sum(v.values()) / 1e9 for k, v in cpu.items()},
         priority_vs_barrier=compare("priority", "barrier"),
         fifo_vs_barrier=compare("fifo", "barrier"),
         priority_vs_fifo=compare("priority", "fifo"),
     )
 
 
-def main():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--train", action="store_true")
-    args = cli.parse_args()
-    if args.train:
-        with exclusive(LAB):
-            result, cost = meter(acquire)
-            summary = verify(result)
-            out = LAB / RESULT.name
+def run(train, repeat):
+    public = PUBLIC / "worker-repeat.json.gz" if repeat else RESULT
+    folder = LAB.with_name("worker-repeat") if repeat else LAB
+    if train:
+        with exclusive(folder):
+            result, cost = meter(lambda: acquire(folder, repeat))
+            summary = verify(result, repeat)
+            out = folder / public.name
             if out.exists():
                 old = decode(gzip.decompress(out.read_bytes()))
                 require(
@@ -215,11 +248,18 @@ def main():
                 raw = encode(dict(**result, summary=summary, cost=cost))
                 write(out, gzip.compress(raw, mtime=0))
     else:
-        result = decode(gzip.decompress(RESULT.read_bytes()))
-        summary = verify(result)
+        result = decode(gzip.decompress(public.read_bytes()))
+        summary = verify(result, repeat)
         require(summary == result["summary"], "worker summary changed")
     print(summary, flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--train", action="store_true")
+    cli.add_argument("--panel", choices=["pilot", "repeat", "both"], default="both")
+    args = cli.parse_args()
+    if args.panel != "repeat":
+        run(args.train, False)
+    if args.panel != "pilot":
+        run(args.train, True)

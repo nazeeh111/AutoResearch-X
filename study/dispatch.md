@@ -77,3 +77,48 @@ FIFO with priority to separate overlapping work from ranking skill.
 There is no new quality test or proposal. No data, weights or metrics from
 these runs enter the forecast. Keep all failures. On an interrupted block
 with an unresolved charge, stop and report it.
+
+## Repeat on the other 189 slates
+
+The initial timing diagnostic put asynchronous history first ahead of
+the synchronized history batches on 23 tables, with similar elapsed totals
+for asynchronous FIFO and asynchronous history. This motivates a separate
+timing experiment. It uses the existing published recipes and seeds.
+There is no new evidence about predictive quality.
+
+Before starting, fix the remaining seven slates per table, both horizons,
+the same four-worker controller and a fourth arm that waits for a full
+batch **in FIFO order**. Shuffle the 189 groups with seed 27032. Cycle
+through all 24 method permutations in a shuffled order. Use independent
+draws derived from 27032 and each group ID. Retain the exact same
+admissions, within-row check order and ending verdict in all four arms.
+Keep the initial 27 slates out of the estimates.
+
+The primary endpoint is the median over 27 tables of the ratio of
+total elapsed candidate time for **asynchronous FIFO over synchronized
+FIFO**. Sum all seven times within an arm and table before dividing.
+Compute a paired percentile interval with 20,000 table resamples and
+seed 27032. Values below one favor immediate dispatch. Run the
+analogous comparison with priority, compare priority with FIFO in
+both environments and report the paired CPU ratio for the primary
+comparison as secondary outcomes. Report means or totals of both clocks,
+training work, count of certifications and time to a first completed
+success among slates which actually bought one. All arms buy the same
+set, so that conditioning does not select for a particular scheduler.
+For this descriptive first-success endpoint use the completion of the
+last necessary score on the first passing trial, excluding the shared
+setup and reference.
+
+The charge ceiling for candidate and reference work is
+`7 × [17 × 96 × (6 + 4 × 33) + 10 × 192 × (6 + 4 × 73)]` training
+units. Include every failure. No extra trial, altered draw or choice of
+horizon is permitted. A duplicate or missing comparison invalidates the
+timing result. The host is shared, observation times may be correlated
+and variation across machines remains unknown.
+
+The 189 specifications (table and slate, horizon, method order, budget
+and both hashes) from `study.throughput.roster(True)` have canonical
+SHA-256 `916b74abd859b17723e3d643fa99e38de2dd5a0cdc232bddbc59138350947192`.
+The maximum is 5,581,632 units. Run `./reproduce workers --train` to
+measure both panels locally. Use `./reproduce workers` to verify the
+recorded results without new training.

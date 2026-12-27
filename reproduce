@@ -83,6 +83,7 @@ for line in required:
       --train|--verify|--refit) exec sh study/run.sh --rescue "$@" ;;
       *) exec "$python" -B -m study.rescue_trace "$@" ;;
     esac ;;
+  workers) shift; exec sh study/run.sh --workers "$@" ;;
   rare) shift; exec sh study/run.sh --rare "$@" ;;
   audit) shift; exec sh study/run.sh --audit "$@" ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
