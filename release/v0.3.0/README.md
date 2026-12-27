@@ -57,3 +57,44 @@ See the [worker comparison](../../study/dispatch.md), [trust boundary](../../SEC
 and [input provenance](../../THIRD_PARTY.md). The earlier
 [search and confirmation study](../v0.2.0/) and
 [seven-policy comparison](../README.md) remain available.
+
+## What a clean replay cost
+
+We repeated the two censuses from [a clean checkout](https://github.com/nazeeh111/AutoResearch-X/commit/3ff737263a76707a048994b68a371ec216aa5c04)
+using four pinned input caches. All 32,400 long fits matched the original
+state hashes and scores. One interruption left 43 completed groups and
+one outstanding charge in the second census. We verified the 43 saved
+groups before resuming, kept them intact and billed the interrupted
+attempt at the full 28,800 units. We then applied the [accounting fix](https://github.com/nazeeh111/AutoResearch-X/commit/873cdcc946b2b75e093a649e7e261b7e56a043e2)
+and repeated the worker study. Training and scoring code stayed unchanged.
+
+| Verification work | Training units charged | Wall seconds | CPU seconds | Child CPU seconds | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 17 tables, 96 units | 2,065,024 | 5,099.4 | 128.25 | 2.34 | 113.3 |
+| 10 tables, 192 units, including interrupted attempt | 2,349,440 | 6,343.3 | 147.48 | 1.33 | 129.8 |
+| 27 pilot groups, three schedules | 421,920 | 813.9 | 37.21 | 5.14 | 81.8 |
+| 189 other groups, four schedules | 3,957,696 | 5,318.2 | 301.80 | 13.78 | 99.6 |
+
+The **8,794,080 training units** cover this verification only. There were no paid
+model calls. Census clocks sum completed screening and assessment groups,
+excluding setup, fitting the ranker and the interrupted attempt. Full
+elapsed time across the restart is unknown. Worker clocks cover acquisition
+including setup and shared references. Memory is the largest recorded
+process high-water mark. Analysis, packaging and software tests are
+outside these clocks. See the [original study ledger](../../study/results/rescue/commands.csv)
+for the separate research costs.
+
+In the 189 groups, each schedule bought the same 6,542 candidate checks and
+confirmed the same 509 recipes across 82 successful groups. Immediate FIFO
+finished sooner than batched FIFO on 25 of 27 tables. Its median time ratio
+was **0.802** [0.727, 0.838], compared with 0.848 in the first measurement.
+The median CPU ratio was 1.010 [0.999, 1.017]. These paired 95% intervals use
+20,000 table resamples. Both measurements used the same shared host, data
+and draws. They measure turnaround and add no independent evidence about quality.
+
+[Download the 27 table totals](verification.csv) or [check the calculation](../../tests/test_worker_receipts.py).
+Counts and training units are per schedule. Each clock sums seven groups
+in nanoseconds, excluding shared setup and references. `fifo` and
+`sync-fifo` use admission order. `priority` and `barrier` use historical
+priority, with the second schedule in each pair waiting for the batch
+to finish. Follow [the timing protocol](../../study/dispatch.md) to repeat it.

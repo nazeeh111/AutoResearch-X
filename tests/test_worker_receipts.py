@@ -92,3 +92,40 @@ def test_physical_comparisons(file, count, seed):
     with (ROOT / "commands.csv").open() as f:
         expenses = {r["activity"]: int(r["training_units"]) for r in csv.DictReader(f)}
     assert expenses["worker-pilot" if seed == 27031 else file] == refs + charged * len(clocks)
+
+
+def test_release_recheck_repeated_the_same_purchases():
+    from scripts.verify_assets import RESCUE
+
+    original = decode(gzip.decompress((ROOT / "worker-repeat.json.gz").read_bytes()))
+    work = defaultdict(Counter)
+    for record in original["rows"]:
+        spec = record["spec"]
+        arm = record["arms"]["fifo"]
+        winners = len(arm["verdict"]["qualified"])
+        work[spec["key"].split("/")[0]].update(
+            slates=1,
+            checks=len(arm["cells"]),
+            training_units=spec["horizon"] * len(arm["cells"]),
+            qualified=winners,
+            successful=int(winners > 0),
+        )
+    with RESCUE.with_name("verification.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert [r["task"] for r in rows] == list(work)
+    for row in rows:
+        for key, count in work[row["task"]].items():
+            assert int(row[key]) == count
+        for name in original["summary"]["wall_s"]:
+            assert int(row[f"{name}_wall_ns"]) > 0 and int(row[f"{name}_cpu_ns"]) > 0
+
+    for metric, faster, expected in [
+        ("wall_ns", 25, (0.802, 0.727, 0.838)),
+        ("cpu_ns", 9, (1.010, 0.999, 1.017)),
+    ]:
+        ratios = [int(r["fifo_" + metric]) / int(r["sync-fifo_" + metric]) for r in rows]
+        assert sum(v < 1 for v in ratios) == faster
+        rng = Random(27032)
+        boot = sorted(median(rng.choices(ratios, k=len(rows))) for _ in range(20000))
+        summary = (median(ratios), boot[499], boot[19499])
+        assert tuple(round(v, 3) for v in summary) == expected

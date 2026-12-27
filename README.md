@@ -84,6 +84,8 @@ batches reduced median elapsed time by **15.2%** across 27 tables
 (paired 95% interval 9.7% to 23.1%). All four schedules ran the same
 6,542 checks and confirmed the same 509 recipes. CPU time was similar.
 This measures the candidate stage on one shared host.
+A [clean replay](release/v0.3.0/README.md#what-a-clean-replay-cost) matched every
+purchase and reproduced the reduction in elapsed time.
 
 [Run a resumable audit](docs/rescue.md) · [Use multiple workers](docs/rescue.md#run-in-parallel) ·
 [See two working patches](study/results/rescue/packing/) · [Read the proof](output/pdf/rescue.pdf)
