@@ -104,6 +104,15 @@ whole tests. Use `--risk 0.01` for a 1% limit.
    Use one reference value per check across all candidates. Decimal
    scores are compared strictly against the relative margin times the
    absolute baseline. `direction` accepts `min` and `max`.
+
+   The reader rejects JSON numbers that lose decimal precision in the
+   journal. This covers the margin, scores and reloaded receipts.
+   For high-precision data, supply exact integer scores with a common
+   multiplier and keep that multiplier fixed across all checks.
+   A precision error leaves the ticket pending. Re-encode the original
+   measurements without running the experiment again. For journals made
+   before this validation was introduced, verify scores against the
+   original response bytes. Rounding in an older record cannot be reversed.
 3. Send the response with `python3 -m arx rescue record runs/audit response.json`.
    Store the new head externally. Read the outstanding request with
    `python3 -m arx rescue status runs/audit`. Add `--expect HEAD` to

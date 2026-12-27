@@ -95,6 +95,39 @@ The [screen](rare/screen.json) and [assessment](rare/exam.json) manifests
 record the charges. The paired reference is shared within each slate.
 The two settings change both training volume and assessment block.
 
+## How independent were the tables?
+
+The ten-table study used new fits and splits. Two datasets match earlier
+LCBench development tasks by name, row count and dimensions.
+[Chess](../../rare_tasks.json) matches `kr-vs-kp` at 3,196 rows and
+36 features. Segmentation matches `segment` at 2,310 rows and 19
+features. See the [earlier crosswalk](../../protocol.md#locked-analysis-and-interpretation),
+[development tasks](../../tasks.json) and
+[OpenML task table](https://openreview.net/references/attachment?id=vN5rVptxOo&name=supplementary_material#page=17).
+We treat these as familiar corpora. We cannot establish row-by-row
+identity. The priority forest used only the preceding 17-table study.
+No assessment label from the ten tables trained it.
+
+Both sole-winner groups, chess/6 and segmentation/3, were on these
+two tables. Removing both tables **after seeing the results** leaves
+no solitary winners in the second study. The eight remaining tables
+give +47.34 units for history first versus uniform [12.23, 93.26],
+using 20,000 paired resamples and the same seed. Lower is better.
+This is a sensitivity check. The registered ten-table comparison
+remains primary. Removing the same tables from the scheduling study
+leaves 21 of 25 faster with immediate FIFO and a median time ratio of 0.834.
+
+We also applied the 73-check rule retrospectively to all 16 first-study
+groups with a solitary winner. In backache/5, 17 of 19 losers failed
+just one necessary check. In backache/7, 16 did. The exact detection
+probabilities under the randomized audit were 97.21% and 97.84%.
+Across the 16 groups detection averaged 99.69%. Uniform row order
+with shuffled checks achieved 99.71%. The same prefix with fixed check
+order reached 100% on these groups, although it has no such general
+guarantee. Do not interpret this diagnostic as a prospective single-winner
+test. [Recompute the analysis](../../rescue_sensitivity.py) or inspect
+[all per-group values](sensitivity.json).
+
 ## Clean repeats and costs
 
 Each panel was refitted in a separate clean checkout with the same
@@ -137,7 +170,9 @@ was charged and repeated. A checkpoint example initially failed on an
 import before training, and an early accounting check used the wrong
 seal format for the first panel. Corrected checks are recorded separately.
 The missing clock for the interrupted pre-training command stays blank.
-The ledger excludes software tests, packaging, drawing figures, hosting,
+Both the screen and the assessment commands refit the historical
+ranker. Each fit has a separate `fit` timer in the two stage manifests.
+The ledger excludes software tests, packaging, drawing figures, hosting
 and review. Historical logged archive seconds are separate from replay
 CPU time.
 
@@ -148,7 +183,7 @@ the other 189. The two censuses were already public. This tests how quickly
 a lab can buy the same evidence on a shared arm64 CPU. It cannot count as
 new quality evidence. The [pilot](workers.json.gz) tested three schedules.
 Its results motivated adding synchronized FIFO to the [four-way repeat](worker-repeat.json.gz).
-The [local commit](https://github.com/nazeeh111/AutoResearch-X/commit/3797c8a7ea3668b358d739bd0794524c89f00297)
+Local commit `3797c8a7ea3668b358d739bd0794524c89f00297`
 bound the order, seeds, statistic and maximum spend before that run.
 The remote was unavailable at the time.
 

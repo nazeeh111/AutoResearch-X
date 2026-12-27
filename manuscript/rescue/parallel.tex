@@ -35,12 +35,9 @@ require every remaining check. A purchase on a later row could
 therefore be wasted on some completion of the observed matrix.
 \hfill\rule{0.55em}{0.55em}
 
-This result lets a controller exploit any available rank among
-reserved jobs, while the probability calculation still uses the
-original draw. The claim concerns completed audits. Stopping on a
-wall-clock deadline with outstanding jobs can break the guarantee.
-It requires that the results are invariant to concurrency and that no
-worker speculates past a failure.
+Use the original draw to compute coverage. Workers must finish the
+audit without speculating past a failure, and concurrency must leave
+scores unchanged. A timeout with pending jobs invalidates the bound.
 
 \paragraph{Changing which trial goes first.}
 We replayed 256 paired draws per slate at the two minimum budgets,
@@ -65,9 +62,8 @@ median paired time ratio against FIFO was 1.026. These pilot results
 motivated a separate comparison with a synchronized FIFO control.
 
 \paragraph{Timing repeat.}
-We fixed a
-\href{https://github.com/nazeeh111/AutoResearch-X/commit/3797c8a7ea3668b358d739bd0794524c89f00297}{follow-up comparison}
-before measuring the other 189 slates. The four schedules cross FIFO
+We fixed the follow-up comparison in a local commit
+(\texttt{3797c8a}) before measuring the other 189 slates. The four schedules cross FIFO
 or priority dispatch with immediate starts or synchronized batches.
 We shuffled the slate order and cycled through all 24 permutations
 of method order in a shuffled sequence. For each slate we gave all
@@ -78,7 +74,7 @@ the same \WorkerChecks{} candidate checks, costing \WorkerUnits{}
 units per schedule, and certified the same \WorkerHits{} recipes.
 The shared reference fits cost \WorkerRefs{} units.
 
-\begin{figure}[htbp]
+\begin{figure}[!htb]
 \centering\footnotesize
 \WorkerPlot
 \caption{Immediate versus synchronized FIFO dispatch. Each square
@@ -100,6 +96,8 @@ priority versus immediate FIFO was $\PriorityRatio$
 $[\PriorityRatioLow,\PriorityRatioHigh]$. These observations support
 a reduction in elapsed time from filling open slots. They give no
 reliable evidence for adding historical priority to that schedule.
+After excluding the two development aliases, immediate FIFO was faster
+on \ReducedFaster{} of 25 tables with median ratio $\ReducedTime$.
 
 \begin{table}[htbp]
 \centering\small

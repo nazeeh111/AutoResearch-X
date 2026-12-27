@@ -33,3 +33,4 @@ preflight-workers,verification,ok,0,10.82,0.43,0.12,0,0
 workers-live,worker-pilot,ok,421920,414.61,26.74,3.62,0,0
 holdout-check,verification,ok,0,31.92,1.10,0.18,0,0
 workers-repeat,worker-repeat,ok,3957696,3171.08,230.83,23.20,0,0
+sensitivity,sensitivity,ok,0,29.44,0.96,0.27,0,0

@@ -39,9 +39,10 @@ search than uniform sampling (paired 95\% interval
 $[\BatchLow,\BatchHigh]$). Most of this difference vanished when both
 methods reused checks saved by early failures. On ten further tables,
 the historical first choice did not reliably shorten the time to a
-first success. On a shared host, four workers running the same
-checks without waiting for batches reduced median elapsed time by
-15.2\% across 27 tables, with similar CPU time. Lowering a reserve,
+first success. On a shared host, four workers ran identical checks
+with and without waiting for each batch to finish. The median reduction
+in elapsed time across tables was 15.2\%, with similar CPU time.
+Lowering a reserve,
 improving throughput and increasing yield are separate objectives.
 \end{abstract}
 

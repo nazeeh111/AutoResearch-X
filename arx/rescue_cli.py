@@ -1,15 +1,34 @@
 """A resumable audit for a trusted operator with an external paired evaluator."""
 
+import json
 import secrets
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
 
-from .common import atomic, check, decode, digest, number, read
+from .common import _unique, atomic, check, decode, digest, encode, number
 from .funded import _dispatch
 from .rescue import RescueDesign, _assess
 from .sequential import SequentialAudit
 from .study import exclusive
 from .upstream import rejects
+
+
+def read(path):
+    """Only admit JSON numbers that preserve their decimal value in the journal."""
+
+    def decimal(text):
+        value = float(text)
+        try:
+            stable = Decimal(text) == Decimal(str(value))
+        except InvalidOperation:
+            stable = False
+        check(stable, "unsupported decimal precision, use exact scaled integer scores")
+        return value
+
+    record = json.loads(path.read_bytes(), parse_float=decimal, object_pairs_hook=_unique)
+    encode(record)  # Reject NaN and infinities even outside a score field.
+    return record
 
 
 def commands(root):

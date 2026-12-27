@@ -123,6 +123,7 @@ case "$1" in
             exchange_python -m study.throughput
         fi
         exchange_python -m study.funded
+        exchange_python -m study.rescue_sensitivity
         exchange_python -m study.rescue_trace
         ;;
     --audit)

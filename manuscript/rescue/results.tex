@@ -289,6 +289,29 @@ failure. The uniform guarantee relies on the proof. Five of ten
 tables supplied 721 of the 726 qualifying rejects. A large number
 of positive recipes can coexist with few informative comparisons.
 
+\paragraph{Overlap with development data.}
+Our earlier LCBench development archive includes
+\href{https://openreview.net/references/pdf?id=vpTxMc00lM#page=17}{OpenML tasks 233091 and 233117}.
+Their names and dimensions match the chess and segmentation tables
+(3,196 rows with 36 features and 2,310 with 19). We treat both as
+familiar corpora, without assuming row-by-row identity. The fitted
+forest used only the preceding 17 tables. Both single-winner cases
+were on these two familiar corpora. Excluding them after inspection
+leaves eight tables and no singletons. The estimated change in work
+to first success on these eight was $\ReducedWork$ units
+$[\ReducedLow,\ReducedHigh]$ using the same paired bootstrap.
+This sensitivity analysis favors uniform order. It does not replace
+the registered ten-table comparison.
+
+For a harder diagnostic we applied the 73-check design retrospectively
+to all 16 single-winner groups in the first census. In two backache
+groups, 17 and 16 of the 19 losers failed just one check. The
+probabilities of discovery were \HardOne{} and \HardTwo{}.
+Across the 16 groups the design averaged \HardAvg{}, uniform order
+with shuffled checks \HardUniform{}, and the same protected prefix
+with fixed checks \HardFixed{}. A rule with poorer worst-case
+coverage can do well on measured cases.
+
 \paragraph{Utilization.}
 The sequential design allows early elimination, and 73 is a cap.
 The fixed sample requires 19 seats to give the same protection. Funding
@@ -359,7 +382,7 @@ clean checkouts cost \RepeatBill{} more. All priorities, recipes,
 seeds, state digests, scores and decisions agreed. The timed archives
 differed. Reproduction adds no independent evidence about performance. The earlier
 screen and final measurements that supplied the training history
-cost \PriorBill{} units. Fitting the historical forest took
+cost \PriorBill{} units. The first screen's historical forest fit took
 \ModelCPU{} CPU seconds. Computing the recorded priorities took
 \OrderCPU{} CPU seconds. The proposal generator used no paid inference.
 We used a shared CPU host. The scripts record elapsed time, process and
@@ -367,12 +390,13 @@ child CPU time, peak resident memory, training, evaluation and reference
 scoring. These clocks overlap and should not be added together.
 The controlled budgets count training work rather than equal wall time
 or equal dollars. Costs for a new operator depend on data size, hardware
-and whether history already exists. The second forest fit took
-\SecondFit{} CPU seconds. We report previous measurements as historical
-cost, without billing them again as new physical training. The
-\href{https://github.com/nazeeh111/AutoResearch-X/blob/v0.3.0/study/results/rescue/commands.csv}{command ledger}
-reports pilots, failed launches, scoring checks and repeat costs
-separately. Neither census needed a second paid attempt for any slate.
+and whether history already exists. The second screen's forest fit took
+\SecondFit{} CPU seconds. Both assessment commands refitted their
+historical models before verifying the frozen priorities. These fits
+took \FirstRefit{} and \SecondRefit{} CPU seconds respectively.
+They are included in the command totals. The accompanying ledger
+(\texttt{commands.csv}) reports pilots, failed launches, scoring checks
+and repeat costs separately. Neither census needed a second paid attempt for any slate.
 
 \begin{table}[htbp]
 \centering\small
@@ -397,7 +421,7 @@ agreed with \eqref{eq:game} for all 4,620 combinations of pool size one
 through seven, one through four checks, positive winner and target counts,
 and budgets one through $NK$, with no mandatory prefix. For three rows
 of two checks we also enumerated every binary matrix, including losers
-with several failures. The \href{https://github.com/nazeeh111/AutoResearch-X/tree/v0.3.0/study/results/rescue}{evidence archive}
+with several failures. The \href{https://github.com/nazeeh111/AutoResearch-X/tree/c4b87951fb2390a3e5025e0bcfcef210d824d0cd/study/results/rescue}{census archive}
 contains the ordered candidates, decisions, timing, independent scores,
 per-table comparisons and reproduction instructions.
 

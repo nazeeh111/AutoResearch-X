@@ -9,7 +9,7 @@ that passes the frozen confirmation rule earns a patch.
 
 [**Try a blind pick**](https://nazeeh111.github.io/AutoResearch-X/rescue.html) ·
 [Plan a budget](https://nazeeh111.github.io/AutoResearch-X/rescue.html#budget) ·
-[Watch in 57 seconds](https://github.com/nazeeh111/AutoResearch-X/raw/refs/tags/v0.3.0/media/rescue.mp4) ·
+[Watch in 57 seconds](https://github.com/nazeeh111/AutoResearch-X/raw/c4b87951fb2390a3e5025e0bcfcef210d824d0cd/media/rescue.mp4) ·
 [Captions](media/rescue.vtt) · [Paper](output/pdf/rescue.pdf) ·
 [LaTeX](manuscript/rescue/) · [Download](release/v0.3.0/)
 
@@ -81,8 +81,8 @@ This measures the candidate stage on one shared host.
 
 ## How much did history help?
 
-We measured all **5,184 proposals** from 27 additional classification
-tables, including every reject. With baselines, that took 32,400 long
+We measured all **5,184 proposals** from 27 classification tables,
+including every reject. With baselines, that took 32,400 long
 CPU fits. Every recipe faced three new starts in each of two settings.
 A separate NumPy scorer checked every verdict.
 
@@ -95,8 +95,10 @@ A separate NumPy scorer checked every verdict.
 
 The intervals above are for individual contrasts. The initial advantage
 over uniform sampling also crosses zero after adjustment across ten
-controls. Five tables supplied 721 of the 726 qualifying rejects in the
-second study. [Inspect the concentration, costs and uncertainty](study/results/rescue/README.md).
+controls. In the second study, five tables supplied 721 of 726 qualifying
+rejects. The only two groups with a single winner were on likely aliases
+of earlier LCBench development tasks. Excluding those tables after the
+fact, history first cost 47 more units on average. [Inspect the concentration, costs and uncertainty](study/results/rescue/README.md).
 
 ## Earlier experiments
 

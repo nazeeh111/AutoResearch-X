@@ -274,6 +274,24 @@ def values():
     ]
     put("Rates", ", ".join(rate[:3]) + " and " + rate[3])
     contrast("Rare", True)
+    extra = read(DATA / "sensitivity.json")
+    reduced = extra["sensitivity"]
+    put("ReducedWork", f"{reduced['delta']:+.1f}")
+    put("ReducedLow", f"{reduced['interval'][0]:.1f}")
+    put("ReducedHigh", f"{reduced['interval'][1]:.1f}")
+    put("ReducedFaster", reduced["faster"])
+    put("ReducedTime", f"{reduced['time_ratio']:.3f}")
+    first = extra["first"]
+    for key, stat in (
+        ("HardOne", first["groups"]["backache/5"]["sequential"]),
+        ("HardTwo", first["groups"]["backache/7"]["sequential"]),
+        ("HardAvg", first["mean"]["sequential"]),
+        ("HardUniform", first["mean"]["uniform"]),
+        ("HardFixed", first["mean"]["fixed"]),
+    ):
+        put(key, rf"{stat * 100:.2f}\%")
+    for key, folder in (("FirstRefit", DATA), ("SecondRefit", DATA / "rare")):
+        put(key, f"{read(folder / 'exam.json')['fit']['cpu_ns'] / 1e9:.2f}")
     put("RarePositive", rare["counts"]["winners"])
     put("RareNonempty", rare["counts"]["nonempty"])
     put("RareSingle", rare["counts"]["single"])
