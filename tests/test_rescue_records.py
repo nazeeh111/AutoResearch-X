@@ -139,3 +139,25 @@ def test_charge_each_interrupted_attempt_once_and_require_the_original_journal(t
         forged = dict(meta, attempts={**attempts, "200": wrong})
         with pytest.raises(ValueError, match="invalid interrupted charge"):
             _charges(forged, rows, price, tmp_path)
+
+
+def test_standalone_and_combined_training_each_report_their_own_bill(tmp_path):
+    """Exercise both shell entry points without launching training during unit tests."""
+    import os
+    import subprocess
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[1]
+    probe = tmp_path / "list-modules"
+    probe.write_text('#!/bin/sh\nif test "$2" = -m; then shift 2; echo "$*"; fi\n')
+    probe.chmod(0o700)
+
+    def modules(*args):
+        commands = subprocess.check_output(
+            [str(repo / "reproduce"), *args], env={**os.environ, "PYTHON": str(probe)}, text=True
+        ).splitlines()
+        return [line for line in commands if line.startswith("study.rescue_costs")]
+
+    assert modules("rare", "--train") == ["study.rescue_costs --local work/v3 --panel rare"]
+    assert modules("rescue", "--train") == ["study.rescue_costs --local work/v3"]
+    assert modules("rescue", "--verify") == ["study.rescue_costs"]

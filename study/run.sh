@@ -91,7 +91,13 @@ case "$1" in
         shift
         exchange_python -m study.throughput "$@"
         ;;
-    --rare) shift; run_rare "$@" ;;
+    --rare)
+        shift
+        run_rare "$@"
+        if [ "$*" = --train ]; then
+            exchange_python -m study.rescue_costs --local work/v3 --panel rare
+        fi
+        ;;
     --rescue)
         shift
         if [ "$*" = --refit ]; then

@@ -76,6 +76,14 @@ def measure(name, path, *, local=False):
             "attempts": len(rows),
             **{k: meta[k] for k in ("fit", "setup", "elapsed")},
         }
+        if interrupted[stage]:
+            # The outer timers restart on resume. Only the completed group meters span entries.
+            stages[stage]["last_invocation"] = {
+                k: stages[stage].pop(k) for k in ("fit", "setup", "elapsed")
+            }
+            stages[stage]["completed_groups"] = totals(
+                [r["meter"] for r in rows.values()], ("wall_ns", "cpu_ns", "subprocess_cpu_ns")
+            )
         if j == 0:
             clocks = [r["screen"]["timing"] if extra else r["timing"] for r in rows.values()]
             stages[stage]["training_and_validation"] = totals(clocks, METRICS[:2])
@@ -123,9 +131,10 @@ def compare(a, b):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--local", type=Path, help="also compare freshly trained work/v3 folders")
+    cli.add_argument("--panel", choices=PANELS, help="check only one training study")
     args = cli.parse_args()
     bills = read(PUBLIC / "repeat.json")
-    for name in PANELS:
+    for name in [args.panel] if args.panel else PANELS:
         public = measure(name, PUBLIC if name == "rescue" else PUBLIC / "rare")
         require(public == bills[name]["original"], "reported acquisition bill changed")
         compare(public, bills[name]["repeat"])
@@ -139,6 +148,8 @@ def main():
                 "local units charged including interrupted work",
                 repeat["interrupted"],
             )
+            if any(repeat["interrupted"].values()):
+                print("Interrupted work is charged in full. Total elapsed time is unavailable.")
 
 
 if __name__ == "__main__":
