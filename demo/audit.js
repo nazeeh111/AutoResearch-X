@@ -199,7 +199,7 @@ function planner(values){
     <div class="fine"><h2>What changes the price?</h2>
     <p>One failed check rules out a trial. Shuffle the required checks independently for each trial and move on at the first failure. One hidden failure is the hardest case because the audit can spend a long time finding it.</p>
     <p>The calculation gives the minimum worst-case budget under those assumptions. Actual compute saved depends on the results. A fixed sample can also give back unused checks after its members are guaranteed a decision.</p>
-    <p>The 102-trial example uses the size of a public validation log. There are no new measurements of those commits here. <a href="https://github.com/nazeeh111/AutoResearch-X/blob/v0.3.0/docs/rescue.md">Check the assumptions and run your own audit ↗</a></p>
+    <p>The 102-trial example uses the size of a public validation log. There are no new measurements of those commits here. <a href="https://github.com/nazeeh111/AutoResearch-X/blob/codex/reject-audit/docs/rescue.md">Check the assumptions and run your own audit ↗</a></p>
     </div>`
 }
 function price(v){

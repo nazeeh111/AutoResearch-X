@@ -97,6 +97,24 @@ weighting and value of information all have precedents. The comparison
 with [sequential proposal controls](openers.md) measures the same pool
 and the same goal. It cannot determine which agent writes better code.
 
+## Which parts can an agent learn?
+
+[Recovering Wasted Compute in Autoresearch Agents](https://arxiv.org/abs/2608.10424)
+studies shared debugging information and changes to how agents explore. [Janus](https://arxiv.org/abs/2608.08189)
+also adapts the proxy evaluator as the program population changes.
+Admission still requires a real measurement. [Saadi et al.](https://arxiv.org/abs/2611.34707)
+use occasional paired observations of a proxy and target model to correct
+data sampling decisions during training. These methods address errors
+that can change as the search moves.
+
+Our study freezes the candidates and required checks before drawing.
+A learned order can use a previous experiment, and the rank-free
+[`UniformAudit`](../docs/rescue.md#when-the-ranking-is-unreliable) control
+can ignore it. Both pay for each necessary comparison until a failure.
+A system that changes its proxy or proposals after seeing the assessment
+results would require a new test of the entire process. We did not run
+these three systems head to head.
+
 ## What if every ordering is wrong?
 
 The [audit study](rescue_protocol.md) moves the question from forecasting

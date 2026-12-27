@@ -23,7 +23,7 @@ revealing the results across 136 searches.
 ## Follow a decision
 
 ```sh
-git clone --depth 1 --single-branch --branch v0.3.0 https://github.com/nazeeh111/AutoResearch-X.git
+git clone --depth 1 --single-branch --branch codex/reject-audit https://github.com/nazeeh111/AutoResearch-X.git
 cd AutoResearch-X
 ./reproduce rescue
 ```
@@ -68,6 +68,11 @@ each trial. A failed necessary check releases the remaining tests for
 another trial. These are **worst-case reserves for one draw**. The bound
 survives an arbitrarily bad ranking. It requires fixed potential outcomes
 and a complete audit. The numbers say nothing about actual time saved.
+
+**No trusted ranking?** [Use `--uniform`](docs/rescue.md#when-the-ranking-is-unreliable)
+to give every trial the same chance to go first. For one winner among
+20, the worst-case mean is 39.25 checks if you can run to success.
+The 73-check reserve above limits the chance of running out early.
 
 **Only need one patch?** [Stop on the first fully verified winner](docs/rescue.md#stop-at-one-verified-winner)
 with `--stop-on-first` or `find_one` in Python. You keep the same chance

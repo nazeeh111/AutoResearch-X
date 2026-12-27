@@ -7,7 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .common import _unique, atomic, check, decode, digest, encode, number
-from .funded import _dispatch, _first
+from .funded import UniformAudit, _dispatch, _first
 from .rescue import RescueDesign, _assess
 from .sequential import SequentialAudit
 from .study import exclusive
@@ -50,6 +50,9 @@ def commands(root):
     plan.add_argument("--checks", type=int, help="required checks per trial for a sequential quote")
     plan.add_argument("--rule", type=Path, help="fixed paired test specification for a live audit")
     plan.add_argument("--out", type=Path, help="new audit directory, omit for a quote")
+    plan.add_argument(
+        "--uniform", action="store_true", help="shuffle all trials without favoring any rank"
+    )
     mode = plan.add_mutually_exclusive_group()
     mode.add_argument(
         "--stop-on-first",
@@ -97,10 +100,15 @@ def lottery(plan, below):
     ids = plan["ids"]
     labels(ids)
     validate(plan["rule"])
-    if "budget" in d:
-        design = SequentialAudit(
-            len(ids), len(plan["rule"]["checks"]), d["misses"], d["budget"], d["risk"]
+    method = SequentialAudit
+    if "uniform" in plan:
+        check(
+            plan["uniform"] is True and "budget" in d and "dispatch" not in plan,
+            "unexpected uniform order",
         )
+        method = UniformAudit
+    if "budget" in d:
+        design = method(len(ids), len(plan["rule"]["checks"]), d["misses"], d["budget"], d["risk"])
         check(design.describe() == d, "inconsistent risk calculation")
         return design, list(design._draw(below))
     design = RescueDesign(len(ids), d["slots"], d["misses"], d["risk"])
@@ -124,14 +132,22 @@ def start(args):
         rule = read(args.rule)
         validate(rule)
         k = len(rule["checks"])
+    if args.uniform:
+        check(
+            k is not None and args.slots is None and not args.prioritize_funded,
+            "uniform order needs a sequential audit without priority dispatch",
+        )
     if k is not None and args.slots is None:
-        design = SequentialAudit(n, k, args.misses, args.budget, risk)
+        method = UniformAudit if args.uniform else SequentialAudit
+        design = method(n, k, args.misses, args.budget, risk)
     else:
         check(args.budget is None, "--budget requires --checks or a rule")
         check(args.checks is None, "use --budget with --checks")
         t = args.slots if args.slots is not None else RescueDesign(n, n, args.misses, risk).minimum
         design = RescueDesign(n, t, args.misses, risk)
     quote = dict(design=design.describe(), source_sha256=digest(raw))
+    if args.uniform:
+        quote["uniform"] = True
     if args.stop_on_first:
         check(isinstance(design, SequentialAudit), "stopping at one needs a sequential audit")
         quote["stop_on_first"] = True
@@ -169,6 +185,8 @@ def replay(journal, new=None):
     checks = rule["checks"]
     seal = head = digest(plan)
     info = dict(seal=seal, design=plan["design"], rule=rule)
+    if isinstance(design, UniformAudit):
+        info["uniform"] = True
     priority = "dispatch" in plan
     first = "stop_on_first" in plan
     if first:

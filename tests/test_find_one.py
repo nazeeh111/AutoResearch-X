@@ -139,3 +139,43 @@ def test_first_hit_replays_all_189_recorded_draws(monkeypatch):
         6542,
         952128,
     )
+
+
+def test_uniform_order_is_sealed_and_independent_of_the_cap(tmp_path, monkeypatch):
+    from random import Random
+
+    from arx import UniformAudit
+
+    pool, rule = tmp_path / "pool", tmp_path / "rule"
+    ids = [str(i) for i in range(20)]
+    atomic(pool, ids)
+    atomic(rule, dict(test="fixed", direction="min", relative=0.01, checks=list("abcdef")))
+    args = ["plan", pool, "--uniform", "--misses", 1]
+    for conflict in [[], ["--slots", 20], ["--checks", 6, "--prioritize-funded"]]:
+        with pytest.raises(ValueError, match="uniform"):
+            cli(*args, *conflict)
+
+    ranked = SequentialAudit(20, 6, 1)
+    uniform = UniformAudit(20, 6, 1)
+    assert uniform.minimum == ranked.minimum == 73
+    assert uniform.lower_tail(1, 0) < ranked.lower_tail(1, 0)
+    assert uniform.protected == 0 and ranked.protected == 1
+    order, tests = uniform._draw(Random(6).randrange)
+    assert order[0] != 0
+    for cap in [73, 120]:
+        folder = tmp_path / str(cap)
+        monkeypatch.setattr("arx.rescue_cli.secrets.randbelow", Random(6).randrange)
+        report = cli(*args, "--budget", cap, "--rule", rule, "--out", folder, "--stop-on-first")
+        assert report["uniform"] and report["order"] == [ids[i] for i in order]
+        for j in tests[order[0]]:
+            assert report["next"]["check"] == "abcdef"[j]
+            response = tmp_path / "answer"
+            atomic(response, dict(ticket=report["next"]["ticket"], baseline=1, candidate=0.95))
+            report = cli("record", folder, response)
+        assert report == cli("status", folder, "--expect", report["head"])
+        assert report["qualified"] == [ids[order[0]]] and report["state"] == "target_met"
+        journal = read(folder / "audit.json")
+        journal["plan"].pop("uniform")
+        atomic(folder / "audit.json", journal)
+        with pytest.raises(ValueError, match="inconsistent risk calculation"):
+            cli("status", folder)

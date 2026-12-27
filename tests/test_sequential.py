@@ -103,3 +103,17 @@ def test_shuffling_and_calibration():
     for args in [(False, 1, 1), (2, 0, 1), (2, 2, 0), (1, 1, 2), (2, 2, 1, 9), (3, 1, 2, 3, 0)]:
         with pytest.raises(ValueError):
             SequentialAudit(*args)
+
+
+def test_worst_expected_checks_from_unrestricted_trees():
+    # Integrate the optimal probability of still waiting over every deadline.
+    # This oracle allows pausing a partially tested row and interleaving probes.
+    for n, k in product(range(1, 8), range(1, 5)):
+        r = (k,) * n
+        for m in range(1, n + 1):
+            for q in range(1, m + 1):
+                count = worlds(r, m)
+                missing = sum(count - best(r, m, b, q) for b in range(n * k))
+                expected = q * k + Fraction(q * (n - m) * (k + 1), 2 * (m + 1))
+                assert Fraction(missing, count) == expected
+    assert sum(_tail(20, 6, b, 0, 1, 0) for b in range(120)) == Fraction(157, 4)

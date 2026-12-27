@@ -1,11 +1,13 @@
 \section{Relation to prior work}
-Successive halving, Hyperband and BOHB decide which candidates receive
-more resources \cite{sh,hb,bohb}. Multifidelity active search explicitly
-counts discoveries under a budget \cite{active}. Adaptive capping saves
-work on configurations that cannot win \cite{param}. These are natural
-precedents for both our objective and our early exits. Our comparisons
-fix the proposals and the rejected pool. We do not compare proposal
-generators or claim a better end-to-end optimizer.
+Successive halving, Hyperband and BOHB allocate further training
+\cite{sh,hb,bohb}. Multifidelity active search counts discoveries under
+a budget \cite{active}. Adaptive capping stops configurations that
+cannot win \cite{param}. Janus evolves proxy evaluators alongside
+programs and requires real validation for promotion \cite{janus}.
+Paired audits can also correct proxy errors when selecting training
+data \cite{paired}. We fix the proposals and the rejected pool.
+Our question is how much protection survives an arbitrary ranking.
+We make no comparison of proposal generators.
 
 Audits of screening decisions already use finite-population bounds
 \cite{callaghan,recall,release}. Confidence sequences allow stopping
@@ -165,14 +167,14 @@ Priority or sampling rule & Initial & Refill & Any & Work to first\\
 \end{table}
 
 \paragraph{Initial sample.}
-Ranked history recovered $\BatchEffect$ more winners than uniform
-sampling per search (paired 95\% interval $[\BatchLow,\BatchHigh]$).
-The simultaneous band across ten controls for this same contrast was
-$[\BatchFamilyLow,\BatchFamilyHigh]$. A fixed prefix of three gave
-nearly identical yield. The greedy-or-uniform control randomized
-between those extremes to use the same worst-case miss allowance.
-Reversing the historical priority dropped initial yield to 1.308.
-The slope rule achieved 1.490 using the same risk limit without history.
+Ranked history recovered $\BatchEffect$ more winners per search than
+uniform sampling (Table~\ref{tab:batch}, Figure~\ref{fig:effects}).
+Its paired 95\% interval was $[\BatchLow,\BatchHigh]$, and the
+simultaneous band across ten controls was
+$[\BatchFamilyLow,\BatchFamilyHigh]$. Protecting three ranks gave
+similar yield. Another control mixed greedy history and uniform
+sampling at the same risk limit. Reversing history gave 1.308.
+Slope achieved 1.490 at the same risk limit without history.
 
 \begin{figure}[htbp]
 \centering\footnotesize
@@ -185,14 +187,11 @@ with equal weight per table.}
 \end{figure}
 
 \paragraph{Refill.}
-After returning unused checks, the difference from uniform sampling fell
-to $0.0075$ (ordinary 95\% interval $[-0.0058,0.0240]$). Greedy slope
-had the largest mean in both count columns, without a worst-case miss
-limit. There is no evidence here of superiority to all matched controls.
-The time measure is restricted work, with fewer units preferred.
-Table-level directional counts were recomputed from the per-table means
-because the original bootstrap logger labeled every positive contrast
-as better. Signed estimates and intervals were unaffected.
+With refunds the difference fell to $0.0075$ (paired 95\% interval
+$[-0.0058,0.0240]$). Greedy slope led both count columns but has no
+miss guarantee. The original logger favored positive changes even for
+work, where less is better. We corrected directional counts from table
+means. Signed estimates and intervals were unchanged.
 
 \paragraph{Where a five-winner guarantee breaks down.}
 There were no qualifying rejects on \NoWinner{} slates. On the 25 with
@@ -269,14 +268,12 @@ Policy & Hits & First & Checks & Units & CPU (s)\\
 \end{table}
 
 \paragraph{Primary comparison.}
-The change in restricted work to first success, history first minus
-uniform, was $\RareEffect$ units. Positive values favor uniform
-ordering. The paired 95\% interval was $[\RareLow,\RareHigh]$, using
-20,000 bootstrap draws of the ten table means. The simultaneous band
-over ten equal-cap comparisons was
-$[\RareFamilyLow,\RareFamilyHigh]$. History first used less work
-on two tables, more on six and tied on two. This experiment gives no
-reliable speed advantage to the learned priority.
+History first cost $\RareEffect$ more units to first success than
+uniform ordering (Table~\ref{tab:single}). The paired 95\% interval was
+$[\RareLow,\RareHigh]$ from 20,000 resamples of ten table means.
+The simultaneous band over ten equal-cap comparisons was
+$[\RareFamilyLow,\RareFamilyHigh]$. History first used less work on two
+tables, more on six and tied on two. We find no reliable advantage.
 
 \paragraph{How hard was detection?}
 There were \RarePositive{} qualifying rejects in \RareNonempty{} of

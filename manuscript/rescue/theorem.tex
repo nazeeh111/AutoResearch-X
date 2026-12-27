@@ -141,3 +141,40 @@ Subtract the verified winners and truncate to the unresolved count.
 This is a repeated-draw statement at a prespecified budget. It does
 not assign a posterior probability to a particular untested recipe or
 permit repeated draws until an attractive certificate appears.
+
+\paragraph{Corollary 1 (work to a target).}
+When no priority is mandatory, the same randomized order is minimax
+at every deadline. Let $T_q$ be the number of checks through the $q$th
+certificate, or infinity if it never arrives. For $1\le q\le k$, with
+no early cap on work,
+\begin{equation}
+ \min_\pi\max_{A:\,\#\mathrm{winners}=k}\E_\pi T_q
+ = qK+\frac{q(N-k)(K+1)}{2(k+1)}.
+ \label{eq:latency}
+\end{equation}
+For one winner in twenty and six checks this gives $39.25$ checks in
+the worst case on average. This is a different quantity from the reserve
+of 73 for a 5\% miss limit.
+
+\paragraph{Proof.}
+Set $h=0$ and run the procedure with room to finish every row. Its
+certificates by check $b$ coincide with those under a cap of $b$.
+A new row started with fewer than $K$ checks left before $b$ cannot
+pass by then. Thus its worst probability of $T_q>b$ is
+$1-G_0(k,q;b)$ at each $b$. The same hard distribution in Theorem~1
+bounds every policy at every $b$. Multiplying these tail inequalities
+by any nonnegative weights and summing gives a lower bound on the worst
+expected weighted loss, since the worst matrix costs at least the
+average under that distribution. Uniform ordering attains the bound.
+With unit weights for $b=0,\ldots,NK-1$ this bounds the mean time
+truncated at $NK$. The uniform procedure always finishes by then.
+On a hardest matrix the $N-k$ losers occupy $k+1$ exchangeable gaps
+between and around winners. The first $q$ gaps contain $q(N-k)/(k+1)$
+losers in expectation, each costing $(K+1)/2$ checks on average.
+Adding the $q$ full passes proves \eqref{eq:latency}. \hfill\rule{0.55em}{0.55em}
+
+For any chosen prefix, a lab seeking just one winner may stop on the
+first complete pass. Every draw that finds none is unchanged, so the
+miss guarantee survives. After an early success we report neither a
+count limit from \eqref{eq:upper} nor a promise to finish the remaining
+priority rows.

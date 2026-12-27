@@ -38,6 +38,8 @@ containing the six files and the manifest, use the `--all DIRECTORY` option.
 * `SequentialAudit` can certify even one hidden winner at a lower
   worst-case reserve than a fixed sample of whole tests. The bound requires
   equally priced necessary checks, fixed outcomes and one independent draw.
+  With [`--uniform`](../../docs/rescue.md#when-the-ranking-is-unreliable)
+  or `UniformAudit` no rank receives priority.
   `run_funded` preserves the exact purchases under concurrent evaluation.
   For a single verified edit, [`--stop-on-first` or `find_one`](../../docs/rescue.md#stop-at-one-verified-winner)
   ends serial testing after every check of the first winner passes.

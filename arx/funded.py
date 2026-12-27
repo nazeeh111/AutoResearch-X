@@ -1,11 +1,25 @@
 """Change dispatch order or worker count without changing a sequential audit's purchases."""
 
 from concurrent.futures import ALL_COMPLETED, FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import dataclass
 from heapq import heappop, heappush
 from secrets import randbelow
 
 from .common import check
 from .sequential import SequentialAudit
+
+
+@dataclass(frozen=True)
+class UniformAudit(SequentialAudit):
+    """Give every candidate the same chance to go first, even with a generous cap.
+
+    A serial run draws both orders independently of the budget. Use this when
+    there is no trustworthy ranking or when time to a first success matters.
+    """
+
+    @property
+    def protected(self):
+        return 0
 
 
 class _Window:

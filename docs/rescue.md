@@ -135,6 +135,34 @@ processes, memory, inference and dollars. For integrated execution and
 edit isolation use the [Git search runner](exchange.md) and its
 [trust boundary](../SECURITY.md).
 
+## When the ranking is unreliable
+
+By default a sequential audit protects as many top ranks as its risk
+limit allows. With enough budget this can preserve the entire ranking.
+If the score is unproven or tends to reverse, add `--uniform` when
+planning. It removes all mandatory priorities. The required reserve
+stays the same, and the random order is independent of the cap.
+
+```sh
+python3 -m arx rescue plan results.tsv --misses 1 --checks 6 --uniform
+```
+
+In Python, use `UniformAudit` in place of `SequentialAudit`. You can pair
+it with `find_one`, or add `--stop-on-first` on the command line. For a live
+draw, supply the rule and output directory in place of `--checks`.
+The CLI keeps `--uniform` separate from fixed samples and priority dispatch.
+
+What does a random order buy? Under the [paper's assumptions](../output/pdf/rescue.pdf),
+the serial order minimizes the worst-case expected number of checks to
+any specified discovery count. For 20 trials with one winner and six
+checks each, that mean is at most 39.25 checks if you can run to
+success. A control that shuffles candidates but buys six checks even
+on a failed trial averages 63. Actual costs depend on which checks fail.
+A useful priority can beat the random order on a particular task.
+The worst-case result concerns equal-cost checks and a fixed set of
+outcomes. It gives no license to choose a confidence limit after watching
+the results.
+
 ## Stop at one verified winner
 
 When you only need one patch, choose `--stop-on-first` **before** drawing
