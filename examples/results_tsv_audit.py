@@ -119,6 +119,10 @@ def audit(path):
         )
 
     steps = kept_steps(rows)
+    if not steps:
+        print("\nNo improving keeps to estimate a typical step.")
+        print(f"confirmed gain: unknown ({summary['usage']})")
+        return 0
     typical = statistics.median(steps)
     print(
         f"\nkept chain: {len(steps)} steps, median improvement {typical:.6f}, "

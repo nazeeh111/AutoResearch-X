@@ -223,6 +223,9 @@ def parser():
         "--attributes", type=Path, help="optional JSON matrix of proposal features"
     )
     request.add_argument("--direction", choices=("max", "min"), default="max")
+    from . import rescue_cli
+
+    rescue_cli.commands(commands)
     return root
 
 
@@ -244,6 +247,10 @@ def execute(args):
         )
         and v
     }
+    if args.command == "rescue":
+        from . import rescue_cli
+
+        return rescue_cli.execute(args)
     if args.command == "search":
         from .campaign import run_exchange
 

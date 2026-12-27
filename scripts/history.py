@@ -5,50 +5,23 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
-import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from arx.upstream import HEADER as HEADER  # noqa: E402
+from arx.upstream import parse, require  # noqa: E402
+
 REPO = "https://github.com/karpathy/autoresearch.git"
 TIP = "6c087cb5e2185879fc7fe0426336b95e5fb65275"
 BASE = "500114a035cb63a4fc1829036e064b22870c61b4"
 WINNER = "438a26e2c330743b9418bb5a861ff9af2f18fc89"
 LOG = "24013753d7f6d7570791e2c1a1fb1828f45a008018e9dbd456ea8002a3d4f1a4"
 PUBLISHED = ROOT / "evidence" / "upstream-history.json"
-HEADER = "commit\tval_bpb\tmemory_gb\tstatus\tdescription"
-
-
-def require(condition, msg):
-    if not condition:
-        raise ValueError(msg)
-
-
-def parse(data):
-    """The five columns are unquoted. Never execute or export the description."""
-    lines = data.decode("utf-8-sig").splitlines()
-    require(len(lines) >= 2 and lines[0] == HEADER, "expected the results.tsv header and baseline")
-    rows = []
-    for index, line in enumerate(lines[1:]):
-        where = f"invalid upstream record on line {index + 2}"
-        values = line.split("\t")
-        require(len(values) == 5, where)
-        commit, loss, memory, status, _ = values
-        require(
-            (index == 0 and commit == "baseline") or re.fullmatch("[0-9a-f]{7,40}", commit),
-            where,
-        )
-        require(index != 0 or status == "keep", "first entry must be a kept baseline")
-        require(status in ("keep", "discard", "crash"), where)
-        for field in (loss, memory):
-            require(
-                re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", field) and math.isfinite(float(field)), where
-            )
-        score = float(loss)
-        require((score == 0) == (status == "crash"), where)
-        rows.append((commit, score, float(memory), status))
-    return rows
 
 
 def summarize(raw):
