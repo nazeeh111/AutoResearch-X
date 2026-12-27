@@ -5,7 +5,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
 case "$*" in
-    *--train*|--audit*|--compare*|--full|--refill|--refill-search|--refill-confirm|--refill-long|--refit|--prepare|--search|--confirm|--verify) ;;
+    *--train*|--rescue*|--audit*|--compare*|--full|--refill|--refill-search|--refill-confirm|--refill-long|--refit|--prepare|--search|--confirm|--verify) ;;
     *) exec "$python" -B -m study.check "$@" ;;
 esac
 
@@ -72,6 +72,24 @@ case "$1" in
         run_search
         run_confirmations
         run_refill
+        ;;
+    --rescue)
+        shift
+        case "$*" in
+            --train)
+                exchange_python -m study.rescue_study screen
+                exchange_python -m study.rescue_study exam
+                exchange_python -m study.rescue_study compare
+                exchange_python -m study.rescue_archives regenerate
+                ;;
+            --verify)
+                exchange_python -m study.rescue_study verify
+                exchange_python -m study.rescue_archives verify
+                ;;
+            *) echo "Usage: ./reproduce rescue [--train | --verify]" >&2; exit 2 ;;
+        esac
+        exchange_python -m study.rescue_diagnostics
+        exchange_python -m study.rescue_trace
         ;;
     --audit)
         shift

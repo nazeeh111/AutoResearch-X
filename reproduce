@@ -77,6 +77,12 @@ for line in required:
     fi
     exec uv run --no-project --isolated --python 3.12.13 --with-requirements requirements-exchange.txt \
         --with PyYAML==6.0.4 --with dacite==1.9.2 python -B -m "$module" "$@" ;;
+  rescue)
+    shift
+    case "${1:-}" in
+      --train|--verify) exec sh study/run.sh --rescue "$@" ;;
+      *) exec "$python" -B -m study.rescue_trace "$@" ;;
+    esac ;;
   audit) shift; exec sh study/run.sh --audit "$@" ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
   second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;
