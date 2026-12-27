@@ -66,3 +66,25 @@ def test_simulation_revision_is_both_pinned_and_sealed(tmp_path):
     assert digest(measured) == spec["controller"]
     with pytest.raises(ValueError, match="unexpected"):
         restore({"../other.py": b""}, tmp_path)
+
+
+def test_frozen_controller_works_without_history_and_rejects_changed_code(tmp_path, monkeypatch):
+    from zipfile import ZipFile
+
+    from scripts import replay_interventions
+
+    name = Path("evidence/interventions/controller.zip")
+    dest = tmp_path / name
+    dest.parent.mkdir(parents=True)
+    dest.write_bytes((ROOT / name).read_bytes())
+    (tmp_path / "LICENSE").write_bytes((ROOT / "LICENSE").read_bytes())
+    monkeypatch.setattr(replay_interventions, "ROOT", tmp_path)
+    blobs = snapshot()
+    assert len(blobs) == 27
+    with ZipFile(dest, "w") as z:
+        z.comment = replay_interventions.REVISION.encode()
+        z.writestr("LICENSE", (ROOT / "LICENSE").read_bytes())
+        for path, raw in blobs.items():
+            z.writestr(path, raw + b"\n" if path == "arx/policy.py" else raw)
+    with pytest.raises(ValueError, match="source digest"):
+        snapshot()

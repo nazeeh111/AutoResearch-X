@@ -16,7 +16,24 @@ python3 scripts/replay_interventions.py
 python3 scripts/actions.py --verify
 ```
 
-The first command uses a full Git checkout to recover the [original controller and simulator](https://github.com/nazeeh111/AutoResearch-X/tree/f4e978b580175aeec3b52deb44ab2bf50535b9d4). It verifies a fixed digest over the 27 required source and configuration files before starting an isolated interpreter. It checks all 64 paths, per-position alternatives and final scores against the existing seal. Starting a new study with the current controller changes the source fingerprint. The second command checks how the aggregate counts break down, including the [byte-model interventions](readout.md).
+The first command works offline in a shallow checkout. It reads the
+[archived controller and simulator](../evidence/interventions/controller.zip)
+from [revision f4e978b](https://github.com/nazeeh111/AutoResearch-X/tree/f4e978b580175aeec3b52deb44ab2bf50535b9d4).
+Before starting an isolated interpreter it checks the revision, the license
+and the original digest over all 27 source and configuration files. It then
+checks the 64 paths, alternatives at each step and final scores against
+the original seal. The second command checks the aggregate counts, including
+the [byte-model interventions](readout.md).
+
+To regenerate the ZIP from a checkout that includes the original commit,
+run the following from the repository root. The digest covers the source
+bytes, so ZIP compression settings can differ.
+
+```sh
+git --no-replace-objects archive --format=zip --output=controller.zip \
+  f4e978b580175aeec3b52deb44ab2bf50535b9d4 -- LICENSE \
+  ':(glob)arx/*.py' ':(glob)examples/simulator/*.json' scripts/interventions.py
+```
 
 ## A next move and a branch stop are different decisions
 

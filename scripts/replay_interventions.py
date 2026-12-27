@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -18,33 +19,13 @@ SOURCES = "549e0dc45dd0206fa3f90d4722fa87aabe0c541f6b0ae406b014a74742413d00"
 
 
 def snapshot():
-    def git(*args):
-        return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=ROOT)
-
-    try:
-        names = (
-            git(
-                "ls-tree",
-                "-r",
-                "--name-only",
-                REVISION,
-                "--",
-                "arx",
-                "examples/simulator",
-                "scripts/interventions.py",
-            )
-            .decode("ascii")
-            .splitlines()
-        )
-        blobs = {
-            n: git("cat-file", "blob", REVISION + ":" + n)
-            for n in names
-            if n.endswith((".py", ".json"))
-        }
-    except subprocess.CalledProcessError as exc:
-        raise ValueError(
-            "Use a full Git checkout including the simulation revision " + REVISION
-        ) from exc
+    """Recover the original study in shallow clones and offline source checkouts."""
+    with ZipFile(ROOT / "evidence/interventions/controller.zip") as archive:
+        check(archive.comment == REVISION.encode("ascii"), "wrong simulation revision")
+        names = archive.namelist()
+        check(len(names) == len(set(names)), "duplicate controller member")
+        blobs = {name: archive.read(name) for name in names if not name.endswith("/")}
+    check(blobs.pop("LICENSE", None) == (ROOT / "LICENSE").read_bytes(), "license mismatch")
     check(
         digest({k: digest(v) for k, v in blobs.items()}) == SOURCES,
         "diagnostic source digest changed",
