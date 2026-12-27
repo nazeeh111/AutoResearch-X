@@ -1,0 +1,140 @@
+"""Demonstrate a real external evaluator against the public rescue ticket format.
+
+Run with 'python -m examples.packing.retest'. The packer sees generated
+streams. Only the trusted assessor sees final answers. The audit can resume.
+"""
+
+import argparse
+from pathlib import Path
+
+from arx.cli import execute, parser
+from arx.common import atomic, check, digest, read, seed_of
+from arx.contract import patch, snapshot
+from arx.study import exclusive
+from examples.packing.evaluate import measure
+from examples.packing.second_look import HERE, proposals
+
+
+def run(folder, *, freeze_only=False, verify=False):
+    cli = parser()
+
+    def audit(*args):
+        return execute(cli.parse_args(["rescue", *map(str, args)]))
+
+    def bind(name, expected):
+        p = folder / name
+        if not verify and not p.exists():
+            atomic(p, expected)
+        check(digest(read(p)) == digest(expected), "changed " + name)
+        return p
+
+    source = read(HERE / "plan.json")
+    original = snapshot(source, HERE.parents[1])
+    base = original["recipe"]
+    trials = proposals(source, base)[:24]
+    labels = [f"{s}-{i}" for i in range(3) for s in ("final", "transfer")]
+    test = digest(
+        [
+            original["blob"],
+            trials,
+            digest((HERE / "evaluate.py").read_bytes()),
+            "packing-retest-v1",
+            48,
+        ]
+    )
+
+    def score(recipe, label, length=48):
+        return measure(
+            dict(
+                recipe=recipe,
+                split=label.split("-")[0],
+                seed=seed_of(test, label),
+                start=0,
+                end=length,
+            )
+        )
+
+    # Two items of evidence per candidate here are two entire development streams.
+    dev = [score(base, "dev", 2) for _ in range(2)]
+    check(dev[0] == dev[1], "baseline mismatch")
+    losses = [score(r, "dev", 2) for r in trials]
+    bind("screen.json", dict(loss=losses, baseline=dev, recipes=trials))
+    ids = [str(i) for i in sorted(range(24), key=losses.__getitem__)[4:]]
+    pool = bind("priority.json", ids)
+    rule = dict(checks=labels, direction="min", relative=0.01, test=test)
+    spec = bind("test.json", rule)
+    store = folder / "audit"
+    if not store.exists() and not verify:
+        audit("plan", pool, "--misses", 1, "--rule", spec, "--out", store)
+    report = audit("status", store)
+    plan = read(store / "audit.json")["plan"]
+    check(
+        plan["ids"] == ids
+        and plan["rule"] == rule
+        and plan["design"]["budget"] == 73
+        and plan["design"]["misses"] == 1
+        and plan["design"]["risk"] == "1/20",
+        "unexpected audit",
+    )
+    bind("freeze.json", {"seal": report["seal"]})
+    if freeze_only:
+        return report
+
+    path = folder / "baseline.json"
+    if verify or not path.exists():
+        bind("baseline.json", {label: score(base, label) for label in labels})
+    references = read(path)
+
+    def response(job):
+        label = job["check"]
+        return dict(
+            ticket=job["ticket"],
+            baseline=references[label],
+            candidate=score(trials[int(job["trial"])], label),
+        )
+
+    if verify:
+        # Recompute every recorded comparison and decision from a blank receipt list.
+        from arx.rescue_cli import replay
+
+        journal = dict(plan=plan, receipts=[], head=digest(plan))
+        result = replay(journal)
+        while result["state"] == "waiting":
+            result = replay(journal, response(result["next"]))
+        check(result == report, "recomputed verdict or scores differ")
+    else:
+        while report["state"] == "waiting":
+            job = report["next"]
+            receipt = folder / (job["ticket"] + ".json")
+            if not receipt.exists():
+                atomic(receipt, response(job))
+            report = audit("record", store, receipt)
+    check(report["state"] == "complete", "incomplete assessment")
+    bind("verdict.json", report)
+    for name in report["qualified"]:
+        dest = folder / (name + ".patch")
+        body = patch(source, original, trials[int(name)]).encode()
+        if not verify and not dest.exists():
+            atomic(dest, body)
+        check(dest.read_bytes() == body, "patch drift")
+    return report
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--out", type=Path, default=Path("runs/retest"))
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--freeze-only", action="store_true")
+    mode.add_argument("--verify", action="store_true", help="rerun every measured stream")
+    args = cli.parse_args()
+    if args.verify:
+        result = run(args.out, verify=True)
+    else:
+        with exclusive(args.out):
+            result = run(args.out, freeze_only=args.freeze_only)
+    print("Seal", result["seal"])
+    print("20 rejects · 6 checks each · 73 candidate checks reserved · 5% risk for one winner")
+    if not args.freeze_only:
+        print("Used", result["used"], "candidate checks. Each checks 48 generated streams.")
+        print("Qualified", result["qualified"] or "none, retain first fit")
+        print("95% upper bound on unresolved winners", result["remaining_upper"])
