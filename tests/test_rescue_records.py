@@ -62,3 +62,48 @@ def test_trace_rejects_changed_archive(tmp_path):
     (tmp_path / "screen.jsonl.gz").write_bytes(b"tampered")
     with pytest.raises(ValueError, match="archive digest"):
         replay("mux6/7", tmp_path)
+
+
+def test_longer_panel_direction_and_family():
+    path = ROOT / "rare/comparisons.csv"
+    assert table(rare=True) == path.read_bytes()
+    with path.open() as stream:
+        rows = list(csv.DictReader(stream))
+    raw = read(ROOT / "rare/results.json")["report"]
+    assert len(rows) == 10 and sum(int(x["primary"]) for x in rows) == 1
+    for row in rows:
+        control = row["control"]
+        assert row["better"] == "lower" and row["endpoint"] == "target_units"
+        deltas = [
+            t["sequential"]["target_units"] - t[control]["target_units"]
+            for t in raw["by_task"].values()
+        ]
+        assert int(row["better_tasks"]) == sum(v < -1e-12 for v in deltas)
+        assert int(row["worse_tasks"]) == sum(v > 1e-12 for v in deltas)
+        assert int(row["ties"]) == sum(abs(v) <= 1e-12 for v in deltas)
+        assert float(row["delta"]) == pytest.approx(sum(deltas) / len(deltas))
+        assert [float(row["simultaneous_" + k]) for k in ("low", "high")] == raw["comparisons"][
+            control
+        ]["simultaneous"]
+        assert (row["primary"] == "1") == (control == "uniform")
+    p = next(x for x in rows if x["primary"] == "1")
+    assert [int(p[k]) for k in ("better_tasks", "worse_tasks", "ties")] == [2, 6, 2]
+    assert float(p["percentile_low"]) < 0 < float(p["delta"]) < float(p["percentile_high"])
+
+
+def test_repeat_is_new_work_and_uses_the_same_outcomes():
+    import copy
+
+    from study.rescue_costs import compare
+
+    data = read(ROOT / "repeat.json")
+    for panel, units in (("rescue", 2_065_024), ("rare", 2_320_640)):
+        a, b = (data[panel][k] for k in ("original", "repeat"))
+        assert a["units"] == units
+        compare(a, b)
+        with pytest.raises(ValueError, match="timed archive"):
+            compare(a, a)
+        bad = copy.deepcopy(b)
+        bad["stages"]["exam"]["fingerprint"] = "changed"
+        with pytest.raises(ValueError, match="fingerprint"):
+            compare(a, bad)

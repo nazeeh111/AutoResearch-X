@@ -5,6 +5,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .common import atomic, check, decode, digest, number, read
+from .funded import _dispatch
 from .rescue import RescueDesign, _assess
 from .sequential import SequentialAudit
 from .study import exclusive
@@ -30,6 +31,11 @@ def commands(root):
     plan.add_argument("--checks", type=int, help="required checks per trial for a sequential quote")
     plan.add_argument("--rule", type=Path, help="fixed paired test specification for a live audit")
     plan.add_argument("--out", type=Path, help="new audit directory, omit for a quote")
+    plan.add_argument(
+        "--prioritize-funded",
+        action="store_true",
+        help="visit the highest ranked fully reserved trial first, preserving the audit",
+    )
     status = actions.add_parser("status", help="replay and show the next ticket or final bound")
     status.add_argument("folder", type=Path)
     status.add_argument("--expect", help="compare against a privately retained journal head")
@@ -101,6 +107,9 @@ def start(args):
         t = args.slots if args.slots is not None else RescueDesign(n, n, args.misses, risk).minimum
         design = RescueDesign(n, t, args.misses, risk)
     quote = dict(design=design.describe(), source_sha256=digest(raw))
+    if args.prioritize_funded:
+        check(isinstance(design, SequentialAudit), "priority dispatch needs a sequential audit")
+        quote["dispatch"] = "priority"
     if args.out is None:
         return {**quote, "state": "quote"}
     args.out.mkdir(parents=True, exist_ok=False)
@@ -132,7 +141,16 @@ def replay(journal, new=None):
     checks = rule["checks"]
     seal = head = digest(plan)
     info = dict(seal=seal, design=plan["design"], rule=rule)
-    if isinstance(design, SequentialAudit):
+    priority = "dispatch" in plan
+    if priority:
+        check(
+            plan["dispatch"] == "priority" and isinstance(design, SequentialAudit),
+            "unexpected dispatch rule",
+        )
+        info.update(
+            dispatch="priority", budget=design.budget, admission_order=[ids[i] for i in sample[0]]
+        )
+    elif isinstance(design, SequentialAudit):
         info.update(budget=design.budget, order=[ids[i] for i in sample[0]])
     else:
         info.update(budget=design.slots * len(checks), sample=[ids[i] for i in sample])
@@ -166,7 +184,9 @@ def replay(journal, new=None):
     if new is not None:
         receipts.append(new)
     try:
-        if isinstance(design, SequentialAudit):
+        if priority:
+            result = _dispatch(design, sample, passes)
+        elif isinstance(design, SequentialAudit):
             result = design._run(sample, passes)
         else:
             result = _assess(design, sample, len(checks), passes)

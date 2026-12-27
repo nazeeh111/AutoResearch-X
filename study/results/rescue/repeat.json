@@ -1,0 +1,370 @@
+{
+  "rare": {
+    "original": {
+      "analysis": {
+        "cpu_ns": 987257000,
+        "rss_high_water": 122699776,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 58704902667
+      },
+      "environment": {
+        "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+        "joblib": "1.6.0",
+        "machine": "arm64",
+        "node": "v24.14.0",
+        "numpy": "2.5.5",
+        "python": "3.12.13",
+        "scipy": "1.18.1",
+        "sklearn": "1.9.1",
+        "system": "Darwin",
+        "threadpoolctl": "3.8.0"
+      },
+      "report_sha256": "327b8e89c1a60696696d2b1ca722a3294db32d568c38c8d6fd869c367db97f8a",
+      "stages": {
+        "exam": {
+          "archive": "25134a31b1aa7ef1bd8ee6579f0402e6b301fa6f760345e39acb9f491f1059c5",
+          "attempts": 80,
+          "charged_units": 2304000,
+          "elapsed": {
+            "cpu_ns": 152814491000,
+            "rss_high_water": 122699776,
+            "subprocess_cpu_ns": 820868001,
+            "wall_ns": 7156183987292
+          },
+          "fingerprint": "d82b745fc2847dae195e1d614970086c6f5574202f4916e1c4a7916ede65df8b",
+          "fit": {
+            "cpu_ns": 3134508000,
+            "rss_high_water": 122699776,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 74609990541
+          },
+          "long_fits": {
+            "cpu_ns": 144340617000,
+            "evaluation_ns": 16583246892,
+            "reference_cpu_ns": 5893434000,
+            "reference_ns": 413987502482,
+            "training_ns": 6284131072521
+          },
+          "setup": {
+            "cpu_ns": 42077000,
+            "rss_high_water": 122699776,
+            "subprocess_cpu_ns": 1712632000,
+            "wall_ns": 28935200834
+          }
+        },
+        "screen": {
+          "archive": "37ce1a8fdd64f34ea7d00272c0ac4f686c626af6d5f08e3cec5152293c66fa5b",
+          "attempts": 80,
+          "charged_units": 16640,
+          "elapsed": {
+            "cpu_ns": 3668156000,
+            "rss_high_water": 118177792,
+            "subprocess_cpu_ns": 700285999,
+            "wall_ns": 153600916291
+          },
+          "fingerprint": "b1abb2e0c18ef6a62c0fb87ace35d27e6e1f246b2a71d3bf3b8228ab748ba2e5",
+          "fit": {
+            "cpu_ns": 3659512000,
+            "rss_high_water": 118177792,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 106460064083
+          },
+          "planning": {
+            "cpu_ns": 981684000,
+            "wall_ns": 37652645630
+          },
+          "setup": {
+            "cpu_ns": 50508000,
+            "rss_high_water": 118177792,
+            "subprocess_cpu_ns": 2086542000,
+            "wall_ns": 52617371833
+          },
+          "training_and_validation": {
+            "evaluation_ns": 11875120066,
+            "training_ns": 37443864048
+          }
+        }
+      },
+      "units": 2320640
+    },
+    "repeat": {
+      "analysis": {
+        "cpu_ns": 753402000,
+        "rss_high_water": 144310272,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 1597618917
+      },
+      "environment": {
+        "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+        "joblib": "1.6.0",
+        "machine": "arm64",
+        "node": "v24.14.0",
+        "numpy": "2.5.5",
+        "python": "3.12.13",
+        "scipy": "1.18.1",
+        "sklearn": "1.9.1",
+        "system": "Darwin",
+        "threadpoolctl": "3.8.0"
+      },
+      "report_sha256": "327b8e89c1a60696696d2b1ca722a3294db32d568c38c8d6fd869c367db97f8a",
+      "stages": {
+        "exam": {
+          "archive": "1c4e48961bcdbd9e1c80fb0c8f41dc6b052d482faf3c4defc35f496ad8a55156",
+          "attempts": 80,
+          "charged_units": 2304000,
+          "elapsed": {
+            "cpu_ns": 157987607000,
+            "rss_high_water": 144310272,
+            "subprocess_cpu_ns": 414181999,
+            "wall_ns": 2533382475417
+          },
+          "fingerprint": "d82b745fc2847dae195e1d614970086c6f5574202f4916e1c4a7916ede65df8b",
+          "fit": {
+            "cpu_ns": 2482535000,
+            "rss_high_water": 144310272,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 34398847834
+          },
+          "long_fits": {
+            "cpu_ns": 153534821000,
+            "evaluation_ns": 5360573025,
+            "reference_cpu_ns": 2925316000,
+            "reference_ns": 57917403259,
+            "training_ns": 2408052199239
+          },
+          "setup": {
+            "cpu_ns": 24000000,
+            "rss_high_water": 144310272,
+            "subprocess_cpu_ns": 1292535001,
+            "wall_ns": 17250890625
+          }
+        },
+        "screen": {
+          "archive": "87adaed3b7e6c9b49799f86e75cc7bc6d3ab1a5de8a9f701e00e4113932d4b43",
+          "attempts": 80,
+          "charged_units": 16640,
+          "elapsed": {
+            "cpu_ns": 2882603000,
+            "rss_high_water": 169164800,
+            "subprocess_cpu_ns": 349463000,
+            "wall_ns": 57712087750
+          },
+          "fingerprint": "b1abb2e0c18ef6a62c0fb87ace35d27e6e1f246b2a71d3bf3b8228ab748ba2e5",
+          "fit": {
+            "cpu_ns": 2808989000,
+            "rss_high_water": 169164800,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 26707105834
+          },
+          "planning": {
+            "cpu_ns": 698759000,
+            "wall_ns": 16362848748
+          },
+          "setup": {
+            "cpu_ns": 75604000,
+            "rss_high_water": 169164800,
+            "subprocess_cpu_ns": 5012201000,
+            "wall_ns": 57811754583
+          },
+          "training_and_validation": {
+            "evaluation_ns": 6910193548,
+            "training_ns": 18977776912
+          }
+        }
+      },
+      "units": 2320640
+    },
+    "sha": "859757afeb27bbaf00d4f1d6ab73a904ab484cec"
+  },
+  "rescue": {
+    "original": {
+      "analysis": {
+        "cpu_ns": 821930000,
+        "rss_high_water": 132071424,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 28291825459
+      },
+      "environment": {
+        "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+        "joblib": "1.6.0",
+        "machine": "arm64",
+        "node": "v24.14.0",
+        "numpy": "2.5.5",
+        "python": "3.12.13",
+        "scipy": "1.18.1",
+        "sklearn": "1.9.1",
+        "system": "Darwin",
+        "threadpoolctl": "3.8.0"
+      },
+      "report_sha256": "0ae3afff8cd4ef639d7da0dac464d6b028cc9e0ac6de7684b5ca73d2cd0a8cbb",
+      "stages": {
+        "exam": {
+          "archive": "a1f620c6e9c921b636d40e6a321f7c717c367e94cdb7faf9fd080a4c38b3ee87",
+          "attempts": 136,
+          "charged_units": 1958400,
+          "elapsed": {
+            "cpu_ns": 125048968000,
+            "rss_high_water": 132071424,
+            "subprocess_cpu_ns": 1098685000,
+            "wall_ns": 5263187167125
+          },
+          "fingerprint": "1ecdc8a4a1e2214e2343cd9e81b5f1dec616137660693e023deda0a7aad6f39e",
+          "fit": {
+            "cpu_ns": 1452557000,
+            "rss_high_water": 132071424,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 49426321083
+          },
+          "long_fits": {
+            "cpu_ns": 112364104000,
+            "evaluation_ns": 61566380589,
+            "reference_cpu_ns": 8959799000,
+            "reference_ns": 366853839667,
+            "training_ns": 4482000718138
+          },
+          "setup": {
+            "cpu_ns": 53569000,
+            "rss_high_water": 132071424,
+            "subprocess_cpu_ns": 1805968000,
+            "wall_ns": 49149055375
+          }
+        },
+        "screen": {
+          "archive": "0e16b8655164a068ea56c2ed206499582bc25573a13bc56e1062a4a3d94f4f45",
+          "attempts": 136,
+          "charged_units": 106624,
+          "elapsed": {
+            "cpu_ns": 12803596000,
+            "rss_high_water": 120586240,
+            "subprocess_cpu_ns": 1035148000,
+            "wall_ns": 546362562542
+          },
+          "fingerprint": "2f210ad327f5d7ce78f6ecdee0ef8364781ee6a28c89a0b906123cfdbee2895c",
+          "fit": {
+            "cpu_ns": 1515906000,
+            "rss_high_water": 120586240,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 53346395542
+          },
+          "planning": {
+            "cpu_ns": 1421609000,
+            "wall_ns": 42945755089
+          },
+          "second_screen": {
+            "cpu_ns": 5349884000,
+            "evaluation_ns": 2657533421,
+            "reference_cpu_ns": 688687000,
+            "reference_ns": 32919345853,
+            "training_ns": 202559537092
+          },
+          "setup": {
+            "cpu_ns": 45030000,
+            "rss_high_water": 120586240,
+            "subprocess_cpu_ns": 1822938000,
+            "wall_ns": 44005176834
+          },
+          "training_and_validation": {
+            "evaluation_ns": 15373412527,
+            "training_ns": 56803329339
+          }
+        }
+      },
+      "units": 2065024
+    },
+    "repeat": {
+      "analysis": {
+        "cpu_ns": 803573000,
+        "rss_high_water": 130236416,
+        "subprocess_cpu_ns": 0,
+        "wall_ns": 27128628959
+      },
+      "environment": {
+        "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+        "joblib": "1.6.0",
+        "machine": "arm64",
+        "node": "v24.14.0",
+        "numpy": "2.5.5",
+        "python": "3.12.13",
+        "scipy": "1.18.1",
+        "sklearn": "1.9.1",
+        "system": "Darwin",
+        "threadpoolctl": "3.8.0"
+      },
+      "report_sha256": "0ae3afff8cd4ef639d7da0dac464d6b028cc9e0ac6de7684b5ca73d2cd0a8cbb",
+      "stages": {
+        "exam": {
+          "archive": "3dd27da1f4f1fe225878079c9abea6061ba7762cb24d445731a36be6bb576203",
+          "attempts": 136,
+          "charged_units": 1958400,
+          "elapsed": {
+            "cpu_ns": 129436368000,
+            "rss_high_water": 130236416,
+            "subprocess_cpu_ns": 998809001,
+            "wall_ns": 5956069929917
+          },
+          "fingerprint": "1ecdc8a4a1e2214e2343cd9e81b5f1dec616137660693e023deda0a7aad6f39e",
+          "fit": {
+            "cpu_ns": 1512557000,
+            "rss_high_water": 130236416,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 46641038709
+          },
+          "long_fits": {
+            "cpu_ns": 115308221000,
+            "evaluation_ns": 79901991071,
+            "reference_cpu_ns": 9911694000,
+            "reference_ns": 450948181201,
+            "training_ns": 4997834940154
+          },
+          "setup": {
+            "cpu_ns": 49129000,
+            "rss_high_water": 130236416,
+            "subprocess_cpu_ns": 1854287999,
+            "wall_ns": 39464574417
+          }
+        },
+        "screen": {
+          "archive": "ef09f4c5a29d57d725c853b0f8bd852bb8e366dc2006c65c7edc6e276c400fe8",
+          "attempts": 136,
+          "charged_units": 106624,
+          "elapsed": {
+            "cpu_ns": 12870734000,
+            "rss_high_water": 117604352,
+            "subprocess_cpu_ns": 809013000,
+            "wall_ns": 491601424250
+          },
+          "fingerprint": "2f210ad327f5d7ce78f6ecdee0ef8364781ee6a28c89a0b906123cfdbee2895c",
+          "fit": {
+            "cpu_ns": 1432838000,
+            "rss_high_water": 117604352,
+            "subprocess_cpu_ns": 0,
+            "wall_ns": 40724393583
+          },
+          "planning": {
+            "cpu_ns": 1462490000,
+            "wall_ns": 33295529460
+          },
+          "second_screen": {
+            "cpu_ns": 5271434000,
+            "evaluation_ns": 1828896108,
+            "reference_cpu_ns": 724103000,
+            "reference_ns": 31335971137,
+            "training_ns": 183564277537
+          },
+          "setup": {
+            "cpu_ns": 94693000,
+            "rss_high_water": 117604352,
+            "subprocess_cpu_ns": 7048329000,
+            "wall_ns": 185208824792
+          },
+          "training_and_validation": {
+            "evaluation_ns": 11382831216,
+            "training_ns": 49247045239
+          }
+        }
+      },
+      "units": 2065024
+    },
+    "sha": "25c9e89ece0128edd019a36e839a3fdcf3db5988"
+  }
+}
