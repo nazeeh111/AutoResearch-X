@@ -25,8 +25,7 @@ python3 -m examples.packing.retest --out runs/retest --verify
 The first command follows two recorded decisions. To retrain the featured
 recipe and its baseline, use `./reproduce rescue --refit`. It verifies
 the 12 independent state digests and scores and saves the states under
-`work/v3/mux6`. The other commands
-make a new random draw. They test edits to a packing program on generated
+`work/v3/mux6`. The packing commands make a new random draw. They test edits to a packing program on generated
 item streams. The trusted evaluator interprets a restricted recipe and
 checks every assignment. It measures the number of extra bins above a
 volume lower bound. A candidate must reduce that average by more than
@@ -47,7 +46,7 @@ python3 -m examples.packing.retest --out study/results/rescue/packing --verify
 ## Choose the budget before looking at results
 
 Decide what would be unacceptable to miss. Suppose a trial qualifies only
-after passing six independent starts or environments. Missing even one
+after passing six specified starts or environments. Missing even one
 possible winner and missing an entire group of five are different risks.
 
 | Rejected trials | Minimum winners present | Fixed sample reserve | Sequential reserve |
@@ -130,6 +129,7 @@ edit isolation use the [Git search runner](exchange.md) and its
 ```python
 from arx import SequentialAudit
 
+
 def audit(priority, evaluator):
     # 'priority' and the results for each (trial, check) must be fixed.
     design = SequentialAudit(len(priority), checks=6, misses=1)
@@ -144,6 +144,49 @@ For an advance commitment to ten full tests instead, pass
 `audit_rejects(design, 6, callback)`. Its confidence limit uses only
 the initial sample, then subtracts all verified winners. The sequential
 rule instead derives its limit at the chosen check cap.
+
+## Run in parallel
+
+`run_funded` uses a fixed draw and a common reserve. It can run trials
+in parallel without buying a single extra comparison. With four workers
+it issues at most four calls at once and only one check at a time for
+a particular trial. Here is a complete example with a deterministic test
+stand-in. Replace `passes` with your trusted paired comparison.
+
+```python
+from arx import SequentialAudit, run_funded
+
+
+def passes(trial, check):
+    # In this example only trials 4 and 17 pass all six checks.
+    return trial in {4, 17} or (trial + check) % 6 != 0
+
+
+design = SequentialAudit(size=20, checks=6, misses=1)
+result = run_funded(design, passes, workers=4)
+assert result["used"] <= 73
+print(result["qualified"], result["remaining_upper"])
+```
+
+The default takes trials in admission order. Set `prioritize=True` to
+dispatch the best ranked fully funded trial first. This can change time
+to the first confirmation. Both schedules buy the same cells **on a
+given draw**. Calling either function a second time creates a new draw.
+Do not rerun a live audit to improve its result.
+
+The worker must isolate each restart and make safe concurrent calls on
+distinct trials. Data, the paired baseline and every pass criterion must be
+fixed before dispatch. Threads help when waiting on independent workers or
+calling native code. Sharing one GPU across four jobs can exhaust its
+memory. For one accelerator use one worker unless you have measured
+safe capacity. Bill any outstanding work if a callback raises. An exception
+ends this in-memory audit without a certificate.
+
+For durable single-worker assessment, add `--prioritize-funded` when
+freezing a sequential CLI audit. In this mode `admission_order` records
+the random draw. The `next` ticket reflects the actual dispatch order.
+See [how the reserve works](../study/dispatch.md) and
+[what was measured](../study/results/rescue/README.md).
 
 ## When the guarantee applies
 
@@ -167,3 +210,44 @@ requires a different analysis. The limit applies to one completed audit.
 It gives no posterior probability for a particular recipe. Across
 multiple audits, allocate a joint error allowance before starting them
 if you need a simultaneous statement.
+
+## Reproduce the studies
+
+The short replay needs Python 3.12+ and the Git checkout. For numerical
+reproduction use CPython 3.12.13, [the pinned Python packages](../requirements-exchange.txt),
+Git, Node 24.14.0 and a C++17 compiler. With `uv` on your path the script
+can prepare the Python environment. For an existing environment, set
+`PYTHON` to its interpreter. Run these commands from the repository root.
+
+| Command | Scope |
+| --- | --- |
+| `./reproduce rescue --refit` | Refit six pairs on MUX6 and validate the saved states in `work/v3/mux6`. |
+| `./reproduce rescue --verify` | Verify both public censuses, archived rankings, clock records, earlier repeat receipts and worker comparisons. This refits the two rankers from previous results. |
+| `./reproduce rescue --train` | Refit the published candidates and references, regenerate both archive projections, compare scientific digests and run the timed schedules again. |
+| `./reproduce rare --train` | Repeat just the ten-table experiment using the previous census as history. |
+| `./reproduce workers` | Check measured cells, scores, state hashes, worker limits, verdicts and timing statistics against the two published censuses. |
+| `./reproduce workers --train` | Repeat the four-worker timing tests with one thread per worker. |
+
+Training and refitting can fetch pinned public inputs from GitHub. Verification
+uses local records after dependency setup. The raw tables and fitted
+PMLB models stay local. The new audits checkpoint each completed group
+and retain hashes of the training states. A full run uses the existing
+`work/v2` input cache and writes new records under `work/v3`. Start a
+fresh checkout for an independent repeat. Rerunning a completed campaign
+checks existing work. No redraw or reinterpretation of receipts is allowed.
+
+For an interrupted campaign, use the same command and directory. A started
+group without a completed result is charged at its upper bound. The timing
+experiment stops on an unresolved charge to avoid mixing retries into
+elapsed times. Resolve incomplete measurements separately.
+
+The measured platform was an arm64 Mac using Apple clang 21.0.0. The
+reproduction check requires exact digests. Another compiler or math
+library can change the last bits. Report the first mismatch and retain
+your receipts. A repeat of the same labels is a reproducibility check.
+
+The complete command can take hours. For a low-storage check use
+`./reproduce rescue` or `--refit`. The older `./reproduce all` additionally
+needs the decoder training stack and several gigabytes for optimizer
+states. The [earlier study](../study/README.md#replay-or-retrain) documents
+its separate commands and input dependencies.

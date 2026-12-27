@@ -89,3 +89,56 @@ test('the blind view does not disclose unseen outcomes or priority',()=>{
   assert.match(audit.study(data),/0\.069/)
   assert.match(audit.price({n:20,k:6,m:1,alpha:5}),/73/)
 })
+
+test('wired controls switch groups, hide the answer, reveal it and reprice',()=>{
+  // Exercise the embedded event handlers with minimal field and navigation stubs.
+  const events={}, location={hash:'#replay'}, fields={
+    records:{textContent:JSON.stringify(data)}, chart:{clientWidth:420}, notice:{},
+    dataset:{value:'appendicitis'},group:{value:'1'},trial:{value:'19'},price:{},alpha:{value:'5'}
+  }
+  const listen=(name,callback)=>{events[name]=callback}
+  fields.screen={
+    addEventListener:listen,
+    querySelector:selector=>selector==='h1'?{textContent:fields.screen.innerHTML.match(/<h1>(.*?)<\/h1>/)[1]}:null,
+    scrollIntoView(){},
+    set innerHTML(text){
+      this.body=text
+      for(const [,id,value] of text.matchAll(/<input id="(\w+)" [^>]*value="(\d+)"/g)) fields[id]={value}
+    },
+    get innerHTML(){return this.body}
+  }
+  const click=dataset=>events.click({target:{closest:()=>({dataset})}})
+  const page=name=>{location.hash='#'+name;events.hashchange()}
+  const document={getElementById:id=>fields[id],querySelectorAll:()=>[]}
+  const window={addEventListener:listen,scrollTo(){}}
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1]
+  require('node:vm').runInNewContext(script,{document,window,location})
+  assert.match(fields.notice.textContent,/rank 24 to 3/)
+  events.change({target:{id:'group'}})
+  events.change({target:{id:'trial',value:'19'}})
+  assert.match(fields.notice.textContent,/rank 1 to 24/)
+  click({do:'try'})
+  click({trial:'3'})
+  assert.match(fields.notice.textContent,/would you retest/)
+  assert.doesNotMatch(fields.screen.innerHTML,/model fingerprints/)
+  click({do:'show'})
+  assert.match(fields.notice.textContent,/Trial 3 /)
+  assert.match(fields.screen.innerHTML,/model fingerprints/)
+  click({do:'rise'})
+  events.resize()
+  assert.match(fields.chart.innerHTML,/<svg/)
+  page('budget')
+  assert.equal(fields.price.innerHTML,audit.price({n:20,k:6,m:1,alpha:5}))
+  click({preset:'log'})
+  assert.match(fields.price.innerHTML,/345/)
+  fields.m.value='103'
+  events.input({target:{id:'m'}})
+  assert.match(fields.price.textContent,/pool size/)
+  fields.m.value='25'
+  events.input({target:{id:'m'}})
+  assert.equal(fields.price.innerHTML,audit.price({n:102,k:6,m:25,alpha:5}))
+  page('study')
+  assert.match(fields.screen.innerHTML,/0\.069/)
+  page('replay')
+  assert.match(fields.notice.textContent,/rank 24 to 3/)
+})

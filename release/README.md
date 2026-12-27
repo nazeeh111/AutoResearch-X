@@ -1,5 +1,8 @@
 # Release files
 
+**[Version 0.3.0](v0.3.0/)** adds the rejection audit, parallel execution,
+calculator, complete training records, report, video and offline package.
+
 **[Version 0.2.0](v0.2.0/)** includes the offline replay, wheel, report,
 source, video, captions and checksums for the search and confirmation study.
 

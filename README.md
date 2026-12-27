@@ -1,41 +1,101 @@
 # AutoResearch-X
 
-**How many good experiments did you stop too early?**
+**Which good experiments did you stop too early?**
 
-AutoResearch-X searches a Git project, learns from earlier runs and reserves
-time to test its best edits from scratch. It can revisit a rejection. If
-a finalist fails a required comparison, a backup can use the remaining
-budget. Only a confirmed edit earns a patch.
+AutoResearch-X searches a Git project, learns from previous runs and checks
+promising edits from scratch. Give it a budget and an evaluator. It can
+extend an experiment, branch, replicate, or revisit a rejection. Only an edit
+that passes the frozen confirmation rule earns a patch.
 
-[**Try the interactive experiment**](https://nazeeh111.github.io/AutoResearch-X/) ·
-[Watch in 95 seconds](https://github.com/nazeeh111/AutoResearch-X/raw/refs/tags/v0.2.0/media/decision.mp4) ·
-[Captions](media/decision.vtt) ·
-[Paper](output/pdf/exchange.pdf) · [LaTeX](manuscript/) · [Release](release/v0.2.0/)
+[**Try a blind pick**](https://nazeeh111.github.io/AutoResearch-X/rescue.html) ·
+[Plan a budget](https://nazeeh111.github.io/AutoResearch-X/rescue.html#budget) ·
+[Watch in 57 seconds](https://github.com/nazeeh111/AutoResearch-X/raw/refs/tags/v0.3.0/media/rescue.mp4) ·
+[Captions](media/rescue.vtt) · [Paper](output/pdf/rescue.pdf) ·
+[LaTeX](manuscript/rescue/) · [Download](release/v0.3.0/)
 
-[![A trial on Balance Scale moves from eighth place to second. Five fresh starts confirm a 4.34% reduction in mean loss. Open the interactive replay.](media/decision.png)](https://nazeeh111.github.io/AutoResearch-X/)
+[![Trial 5 on MUX6 moved from last to third. Open the replay to follow all 24 candidates.](media/rescue.png)](https://nazeeh111.github.io/AutoResearch-X/rescue.html)
 
-Trial 36 recovered. In another search, the **same decision to train longer**
-dropped a winner. Try both choices across 100 real searches, or
-[follow backup T7 through 13 paired wins](https://nazeeh111.github.io/AutoResearch-X/#backups).
+On MUX6, the last-place trial beat its baseline by more than 1% on
+**all six** longer tests. On another task the early leader fell to last.
+We picked these examples after scoring. The demo lets you choose before
+revealing the results across 136 searches.
 
-## Replay the evidence
+## Follow a decision
 
 ```sh
-git clone --single-branch --branch v0.2.0 https://github.com/nazeeh111/AutoResearch-X.git
+git clone --depth 1 --single-branch --branch v0.3.0 https://github.com/nazeeh111/AutoResearch-X.git
 cd AutoResearch-X
-./reproduce
+./reproduce rescue
 ```
 
-This checks three recorded decisions offline with Python 3.12+ on macOS
-or Linux. Add `proof --trace` to see the longer runs, seeds and state
-hashes. `./reproduce proof --trace --train` refits all 46 models in these
-examples. The examples were chosen after scoring.
+The replay works offline with Python 3.12+ on macOS or Linux. It follows
+the frozen sample, charges each paired check and explains why the second
+search kept the baseline.
 
-## What worked
+| Command | What it checks |
+| --- | --- |
+| `./reproduce rescue --refit` | Refit the illustrated trial and its baseline, reload all 12 checkpoints and independently score them. |
+| `./reproduce rescue --verify` | Rebuild the rankings, comparisons, bounds and cost tables from both studies. Check the worker schedules. |
+| `./reproduce rescue --train` | Repeat both studies from pinned data, regenerate archive rankings and run the timing comparisons. |
+| `./reproduce proof --trace` | Follow three earlier decisions through fresh seeds and the final verdict. Add `--train` to refit all 46 models. |
 
-A weak short run can recover. **Losing a required pair** rules out an
-all-pairs win. The assessor can stop that test and spend the unused
-comparisons on the next backup in the frozen list.
+Full runs use the [pinned environment and inputs](docs/rescue.md#reproduce-the-studies).
+The [records](study/results/rescue/) include unsuccessful trials and a second
+clean run of each census.
+
+## Audit an existing search
+
+You can bring a ranked JSON list or the original five-column `results.tsv`
+from [Karpathy’s autoresearch](https://github.com/karpathy/autoresearch).
+This command quotes a budget locally without running any code from the log.
+
+```sh
+python3 -m arx rescue plan results.tsv --misses 1 --checks 6
+```
+
+Suppose there are **20 rejected trials** and a winner must pass six equally
+priced checks. How much should you reserve for at least a 95% chance of
+finding one if any exist?
+
+| What you need to protect | Whole tests reserved up front | Sequential checks reserved |
+| --- | ---: | ---: |
+| Even a single winner among 20 | 114 | **73** |
+| A group of at least five winners among 20 | 54 | **33** |
+| Even a single winner among 102 | 582 | **345** |
+
+Freeze the trials, required checks and seeds. Shuffle the check order for
+each trial. A failed necessary check releases the remaining tests for
+another trial. These are **worst-case reserves for one draw**. The bound
+survives an arbitrarily bad ranking. It requires fixed potential outcomes
+and a complete audit. The numbers say nothing about actual time saved.
+
+[Run a resumable audit](docs/rescue.md) · [Use multiple workers](docs/rescue.md#run-in-parallel) ·
+[See two working patches](study/results/rescue/packing/) · [Read the proof](output/pdf/rescue.pdf)
+
+## How much did history help?
+
+We measured all **5,184 proposals** from 27 additional classification
+tables, including every reject. With baselines, that took 32,400 long
+CPU fits. Every recipe faced three new starts in each of two settings.
+A separate NumPy scorer checked every verdict.
+
+| Experiment | Result |
+| --- | --- |
+| [17 tables, 96-unit runs](study/rescue_protocol.md) | **37.0%** of comparable pairs reversed rank. Of 1,083 recipes passing the first setting, 345 had worse mean loss than baseline on transfer. |
+| [Ranked versus uniform sampling](study/results/rescue/comparisons.csv) | History recovered **+0.069** qualifying recipes per search initially, paired 95% interval [0.021, 0.127]. After both methods reused spare checks, the difference was +0.008 [−0.006, 0.024]. A simple slope rule had higher mean yield. |
+| [10 further tables, 192-unit runs](study/rare.md) | Giving the first test to the historical model’s choice cost 16 more units to a first success on average, 95% interval [−50, 72]. No clear speed advantage. |
+| [2,828 archived groups](study/results/rescue/archives.json) | Greedy validation had higher mean yield on LCBench. The risk-limited sample had higher mean yield on the architecture archive. Both comparisons reuse logged outcomes. |
+
+The intervals above are for individual contrasts. The initial advantage
+over uniform sampling also crosses zero after adjustment across ten
+controls. Five tables supplied 721 of the 726 qualifying rejects in the
+second study. [Inspect the concentration, costs and uncertainty](study/results/rescue/README.md).
+
+## Earlier experiments
+
+[Try 100 searches](https://nazeeh111.github.io/AutoResearch-X/) ·
+[Follow a backup through 13 paired wins](https://nazeeh111.github.io/AutoResearch-X/#backups) ·
+[Watch the first walkthrough](media/decision.mp4) · [Paper](output/pdf/exchange.pdf)
 
 | Experiment | Outcome at matched training work |
 | --- | --- |
@@ -76,7 +136,7 @@ to follow a hypothesis, diff, curve, cost and each paired test.
 | Bring an objective, evaluator, editable fields, hardware and budget | [Search guide](docs/exchange.md) · [Example plans](examples/) · [Trust boundary](SECURITY.md) |
 | Learn from history or decide whether to buy another proxy | [Scheduler API](study/README.md#try-a-scheduler) · [Assessor examples](docs/decisions.md) |
 | Connect a custom agent or remote worker | [Agent and SSH adapters](docs/adapters.md) · [X Factor and Repair Loop](docs/exchange.md#verify-a-handoff) |
-| Repeat the full study | [`./reproduce all` and input pins](study/README.md#replay-or-retrain) · [Clean repeat](study/repeat.md) · [Tests](tests/) |
+| Repeat the earlier studies | [`./reproduce all` and input pins](study/README.md#replay-or-retrain) · [Clean repeat](study/repeat.md) · [Tests](tests/) |
 
 Inspired by [Andrej Karpathy’s autoresearch](https://github.com/karpathy/autoresearch).
 The new comparisons isolate decisions on shared proposals. The

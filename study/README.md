@@ -2,6 +2,11 @@
 
 A cheap screen can throw away the best run. Rescuing that run also uses resources that could test another candidate. This study counts both effects. The [protocol](protocol.md) and [comparison list](comparisons.json) define the analysis before the test labels are opened.
 
+For the later study of rejected trials, see the [audit protocol](rescue_protocol.md),
+[sequential guarantee](sequential_protocol.md), [single-winner test](rare.md),
+[worker comparison](dispatch.md) and [complete evidence](results/rescue/).
+Use `./reproduce rescue` for a short decision trace.
+
 ## Try a scheduler
 
 From the repository root with Python 3.12 or later, run
@@ -14,6 +19,7 @@ This requests the first measurement of 48 candidates in order. Each trial is a r
 
 ```python
 from arx import next_action
+
 
 def search(measure):
     history = []
@@ -50,7 +56,7 @@ or run `./reproduce proof --trace`. Both examples use only the standard library.
 
 The checks use published evidence. The last one fetches the pinned
 OpenEvolve population modules if needed. Retraining uses public inputs
-and can take hours. For the **complete new study**, run
+and can take hours. For the **complete 0.2.0 study**, run
 
 ```sh
 ./reproduce all
