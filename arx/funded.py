@@ -75,6 +75,41 @@ def _dispatch(design, draw, passes, workers=1, *, prioritize=True, barrier=False
     return result
 
 
+def _first(design, draw, passes):
+    """Take a prefix of the serial draw and never start a row after a certificate."""
+    order, tests = draw
+    hit = False
+
+    def rows():
+        for i in order:
+            yield i
+            if hit:
+                return
+
+    def observe(i, j):
+        nonlocal hit
+        ok = passes(i, j)
+        # A row reaches its last check only if all its earlier checks passed.
+        hit = ok is True and j == tests[i][-1]
+        return ok
+
+    result = design._run((rows(), tests), observe)
+    if hit:
+        # The numerical count limit requires a completed fixed-cap draw.
+        del result["remaining_upper"]
+    return result
+
+
+def find_one(design, passes):
+    """Stop a serial SequentialAudit on its first fully checked winner.
+
+    The event of no discovery is identical to that of the full audit.
+    Success leaves any untested rows unresolved, with no estimated count.
+    """
+    check(isinstance(design, SequentialAudit), "expected a sequential design")
+    return _first(design, design._draw(randbelow), passes)
+
+
 def run_funded(design, passes, *, workers=1, prioritize=False):
     """Run fully funded rows on one or more workers. Set prioritize to prefer high ranks.
 

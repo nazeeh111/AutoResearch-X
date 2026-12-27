@@ -123,15 +123,58 @@ whole tests. Use `--risk 0.01` for a 1% limit.
    `{"ticket":"<issued ticket>","failed":true}`. This ends the audit as
    incomplete without a statistical certificate. Never turn a timeout
    into a negative result or silently fund a second attempt.
-5. Only `complete` reports the qualified IDs and a confidence limit on how
-   many winners remain unresolved. Retain all receipts. No journal entry
-   applies an edit or proves the evaluator itself trustworthy.
+5. A full audit returns `complete` with the qualified IDs and a confidence
+   limit on how many winners remain unresolved. An optional
+   [one-winner search](#stop-at-one-verified-winner) stops as soon as one
+   trial qualifies. Retain all receipts. No journal entry applies an edit
+   or proves the evaluator itself trustworthy.
 
 The core CLI has no external dependencies. It enforces ticket order and
 the number of accepted checks. A trusted operator must meter actual
 processes, memory, inference and dollars. For integrated execution and
 edit isolation use the [Git search runner](exchange.md) and its
 [trust boundary](../SECURITY.md).
+
+## Stop at one verified winner
+
+When you only need one patch, choose `--stop-on-first` **before** drawing
+a sequential audit. Use `--misses 1` to protect even a solitary winner.
+With the example pool and rule above, a separate run would start with
+
+```sh
+python3 -m arx rescue plan runs/pool.json --misses 1 --rule runs/rule.json \
+  --out runs/one --stop-on-first
+```
+
+For an end-to-end example including the evaluator, run
+
+```sh
+python3 -m examples.packing.retest --out runs/one-patch --stop-on-first
+python3 -m examples.packing.retest --out runs/one-patch --verify
+```
+
+The setting is part of the seal. On the first trial that passes **every**
+check the CLI returns `target_met`, its ID in `qualified`, and no next
+ticket. The Python equivalent is `find_one(design, passes)` from `arx`.
+Both stop before visiting any further priority rows. Count the untested
+rows as `unresolved`. There is no `remaining_upper` estimate on success.
+The full audit is still the default when you want several winners or a
+limit on how many remain.
+
+If there is no success, the procedure buys exactly the same checks as the
+full serial draw. The probability of finding none and the required reserve
+are therefore unchanged. A finished miss returns `complete` and the usual
+count bound. A failed measurement still returns `incomplete`. Use this
+mode with one worker in the original draw order, without `--slots` or
+`--prioritize-funded`.
+
+[Replaying the 189 timing draws](../tests/test_find_one.py) in serial
+order illustrates the trade-off. Stopping on the first success would
+have bought 3,451 of 6,542 candidate checks (431,808 of 952,128 training
+units). The same 82 searches succeeded, but the count of confirmed recipes
+fell from 509 to 82. This is a retrospective calculation on recorded cells.
+The 149,184 shared reference units, prior search and setup are separate.
+It measures neither wall time nor new discoveries.
 
 ## Python API
 

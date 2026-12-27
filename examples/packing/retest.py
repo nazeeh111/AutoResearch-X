@@ -16,7 +16,7 @@ from examples.packing.evaluate import measure
 from examples.packing.second_look import HERE, proposals
 
 
-def run(folder, *, freeze_only=False, verify=False):
+def run(folder, *, freeze_only=False, verify=False, stop_on_first=False):
     cli = parser()
 
     def audit(*args):
@@ -66,10 +66,12 @@ def run(folder, *, freeze_only=False, verify=False):
     spec = bind("test.json", rule)
     store = folder / "audit"
     if not store.exists() and not verify:
-        audit("plan", pool, "--misses", 1, "--rule", spec, "--out", store)
+        mode = ["--stop-on-first"] if stop_on_first else []
+        audit("plan", pool, "--misses", 1, "--rule", spec, "--out", store, *mode)
     report = audit("status", store)
     stored = read(store / "audit.json")
     plan = stored["plan"]
+    check(not stop_on_first or plan.get("stop_on_first"), "cannot change a frozen stopping rule")
     check(
         plan["ids"] == ids
         and plan["rule"] == rule
@@ -111,7 +113,7 @@ def run(folder, *, freeze_only=False, verify=False):
             job = report["next"]
             receipt = bind(job["ticket"] + ".json", response(job), "receipt for " + job["trial"])
             report = audit("record", store, receipt)
-    check(report["state"] == "complete", "incomplete assessment")
+    check(report["state"] in ("complete", "target_met"), "incomplete assessment")
     bind("verdict.json", report)
     for name in report["qualified"]:
         dest = folder / (name + ".patch")
@@ -125,18 +127,22 @@ def run(folder, *, freeze_only=False, verify=False):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, default=Path("runs/retest"))
+    cli.add_argument("--stop-on-first", action="store_true", help="freeze a one-patch search")
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--freeze-only", action="store_true")
     mode.add_argument("--verify", action="store_true", help="rerun every measured stream")
     args = cli.parse_args()
     if args.verify:
-        result = run(args.out, verify=True)
+        result = run(args.out, verify=True, stop_on_first=args.stop_on_first)
     else:
         with exclusive(args.out):
-            result = run(args.out, freeze_only=args.freeze_only)
+            result = run(args.out, freeze_only=args.freeze_only, stop_on_first=args.stop_on_first)
     print("Seal", result["seal"])
     print("20 rejects · 6 checks each · 73 candidate checks reserved · 5% risk for one winner")
     if not args.freeze_only:
         print("Used", result["used"], "candidate checks. Each checks 48 generated streams.")
         print("Qualified", result["qualified"] or "none, retain first fit")
-        print("95% upper bound on unresolved winners", result["remaining_upper"])
+        if result["state"] == "target_met":
+            print("Stopped after one patch. Untested trials", result["unresolved"])
+        else:
+            print("95% upper bound on unresolved winners", result["remaining_upper"])

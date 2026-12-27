@@ -69,6 +69,10 @@ another trial. These are **worst-case reserves for one draw**. The bound
 survives an arbitrarily bad ranking. It requires fixed potential outcomes
 and a complete audit. The numbers say nothing about actual time saved.
 
+**Only need one patch?** [Stop on the first fully verified winner](docs/rescue.md#stop-at-one-verified-winner)
+with `--stop-on-first` or `find_one` in Python. You keep the same chance
+of finding a winner and give up the count estimate on success.
+
 **Use more workers without changing the test.** In a
 [four-worker comparison](study/dispatch.md), removing waits between
 batches reduced median elapsed time by **15.2%** across 27 tables

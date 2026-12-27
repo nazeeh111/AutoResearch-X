@@ -10,7 +10,7 @@ from .challenge import audit_weights, missed_fraction
 from .confirmation import confirmation_queue
 from .deferred import deferred_audit
 from .exchange import Budget, Observation, race
-from .funded import run_funded
+from .funded import find_one, run_funded
 from .onboard import calibrate, create_plan, probe
 from .pricing import price
 from .proxy import follow_plan, proxy_plan
@@ -25,6 +25,7 @@ from .verify import recompute, verify_recheck
 __all__ = [
     "SequentialAudit",
     "run_funded",
+    "find_one",
     "RescueDesign",
     "audit_rejects",
     "run_exchange",

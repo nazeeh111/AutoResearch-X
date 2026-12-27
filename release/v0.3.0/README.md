@@ -39,6 +39,8 @@ containing the six files and the manifest, use the `--all DIRECTORY` option.
   worst-case reserve than a fixed sample of whole tests. The bound requires
   equally priced necessary checks, fixed outcomes and one independent draw.
   `run_funded` preserves the exact purchases under concurrent evaluation.
+  For a single verified edit, [`--stop-on-first` or `find_one`](../../docs/rescue.md#stop-at-one-verified-winner)
+  ends serial testing after every check of the first winner passes.
 * [Two training studies](../../study/results/rescue/README.md) count the
   gains and failures of promoting rejected recipes. Historical priority
   helped the first sample against uniform sampling. The advantage largely

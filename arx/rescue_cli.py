@@ -7,7 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .common import _unique, atomic, check, decode, digest, encode, number
-from .funded import _dispatch
+from .funded import _dispatch, _first
 from .rescue import RescueDesign, _assess
 from .sequential import SequentialAudit
 from .study import exclusive
@@ -50,7 +50,13 @@ def commands(root):
     plan.add_argument("--checks", type=int, help="required checks per trial for a sequential quote")
     plan.add_argument("--rule", type=Path, help="fixed paired test specification for a live audit")
     plan.add_argument("--out", type=Path, help="new audit directory, omit for a quote")
-    plan.add_argument(
+    mode = plan.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--stop-on-first",
+        action="store_true",
+        help="end a sequential audit at the first fully qualified trial",
+    )
+    mode.add_argument(
         "--prioritize-funded",
         action="store_true",
         help="visit the highest ranked fully reserved trial first, preserving the audit",
@@ -126,6 +132,9 @@ def start(args):
         t = args.slots if args.slots is not None else RescueDesign(n, n, args.misses, risk).minimum
         design = RescueDesign(n, t, args.misses, risk)
     quote = dict(design=design.describe(), source_sha256=digest(raw))
+    if args.stop_on_first:
+        check(isinstance(design, SequentialAudit), "stopping at one needs a sequential audit")
+        quote["stop_on_first"] = True
     if args.prioritize_funded:
         check(isinstance(design, SequentialAudit), "priority dispatch needs a sequential audit")
         quote["dispatch"] = "priority"
@@ -161,6 +170,13 @@ def replay(journal, new=None):
     seal = head = digest(plan)
     info = dict(seal=seal, design=plan["design"], rule=rule)
     priority = "dispatch" in plan
+    first = "stop_on_first" in plan
+    if first:
+        check(
+            plan["stop_on_first"] is True and not priority and isinstance(design, SequentialAudit),
+            "unexpected stopping rule",
+        )
+        info["stop_on_first"] = True
     if priority:
         check(
             plan["dispatch"] == "priority" and isinstance(design, SequentialAudit),
@@ -205,13 +221,16 @@ def replay(journal, new=None):
     try:
         if priority:
             result = _dispatch(design, sample, passes)
+        elif first:
+            result = _first(design, sample, passes)
         elif isinstance(design, SequentialAudit):
             result = design._run(sample, passes)
         else:
             result = _assess(design, sample, len(checks), passes)
         for field in ("qualified", "failed"):
             result[field] = [ids[i] for i in result[field]]
-        pending.update(result, state="complete")
+        met = first and bool(result["qualified"])
+        pending.update(result, state="target_met" if met else "complete")
     except _Pause:
         pass
     check(used == len(receipts), "unexpected response after audit stopped")
