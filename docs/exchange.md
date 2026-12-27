@@ -57,9 +57,7 @@ equivalent for the packing example is
 ```python
 from arx import resume_exchange
 
-result = resume_exchange(
-    "runs/packing", options={"evaluator": "examples/packing/evaluate.py"}
-)
+result = resume_exchange("runs/packing", options={"evaluator": "examples/packing/evaluate.py"})
 ```
 
 Use `python3 -m arx status runs/packing` to see the completed jobs and

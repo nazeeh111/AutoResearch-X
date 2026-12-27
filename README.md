@@ -69,6 +69,13 @@ another trial. These are **worst-case reserves for one draw**. The bound
 survives an arbitrarily bad ranking. It requires fixed potential outcomes
 and a complete audit. The numbers say nothing about actual time saved.
 
+**Use more workers without changing the test.** In a
+[four-worker comparison](study/dispatch.md), removing waits between
+batches reduced median elapsed time by **15.2%** across 27 tables
+(paired 95% interval 9.7% to 23.1%). All four schedules ran the same
+6,542 checks and confirmed the same 509 recipes. CPU time was similar.
+This measures the candidate stage on one shared host.
+
 [Run a resumable audit](docs/rescue.md) · [Use multiple workers](docs/rescue.md#run-in-parallel) ·
 [See two working patches](study/results/rescue/packing/) · [Read the proof](output/pdf/rescue.pdf)
 

@@ -81,3 +81,29 @@ def test_exchange_bundle_is_self_contained_and_tracks_the_published_records(tmp_
         assert r"\write18" not in body and r"\includegraphics" not in body
     assert included == set(names) - {"main.tex"}
     assert (base / "exchange.pdf").read_bytes().startswith(b"%PDF-")
+
+
+def test_audit_source_and_every_reference_are_bundled(tmp_path):
+    import re
+
+    from manuscript.rescue import render
+
+    render.generate(verify=True)
+    names = render.ARTICLES
+    base = paper.ROOT / "output/pdf"
+    path = base / "rescue-source.tar.gz"
+    folder = tmp_path / "audit"
+    build_paper.unpack(path, folder, names)
+    expected = set(names)
+    assert {p.name for p in folder.iterdir()} == expected
+    assert build_paper.bibliography(folder, names)
+    included = set()
+    for name in names:
+        assert (folder / name).read_bytes() == (render.HERE / name).read_bytes()
+        source = (folder / name).read_text()
+        included.update(x + ".tex" for x in re.findall(r"\\input\{([^}]+)\}", source))
+        visible = re.sub(r"\\href\{[^}]*\}", "", source)
+        assert "AutoResearch-X" not in visible and r"\author" not in visible
+        assert r"\write18" not in source and r"\includegraphics" not in source
+    assert included == expected - {"main.tex"}
+    assert (base / "rescue.pdf").read_bytes().startswith(b"%PDF-")

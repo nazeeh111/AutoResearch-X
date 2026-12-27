@@ -61,11 +61,16 @@ from arx import create_plan, probe, run
 
 project = Path(".")
 plan = create_plan(
-    project, "examples/dispatch/priority.py",
-    {"AGING": [1.0, 0.1], "DEADLINE": [0.0, 0.25],
-     "RATE": [0.0, 100.0], "SIZE": [0.0, 1.0]},
-    name="Queue", metric="Weighted minutes late", direction="min",
-    target=20, margin=0.01, seconds=360, reserve_seconds=200,
+    project,
+    "examples/dispatch/priority.py",
+    {"AGING": [1.0, 0.1], "DEADLINE": [0.0, 0.25], "RATE": [0.0, 100.0], "SIZE": [0.0, 1.0]},
+    name="Queue",
+    metric="Weighted minutes late",
+    direction="min",
+    target=20,
+    margin=0.01,
+    seconds=360,
+    reserve_seconds=200,
 )
 options = {"evaluator": "examples/dispatch/evaluate.py"}
 print(probe(plan, project, options=options))

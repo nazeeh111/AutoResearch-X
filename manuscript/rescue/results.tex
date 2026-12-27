@@ -26,6 +26,20 @@ priority decisions, and the rank-utility result for fixed samples in
 Appendix~\ref{sec:batch}. The algorithm does not require novel
 tree-search primitives.
 
+In search games, a hider can choose locations adversarially and the
+searcher may minimize expected discovery time \cite{box}. In stochastic
+certification the input can instead have a known joint distribution,
+with expected probe count as the objective \cite{correlated}. Our
+adversary controls every outcome before randomization, and the
+criterion is a tail probability under a fixed cap.
+
+Time-critical search trades the number of testers against expected
+cost under a deadline \cite{timecritical}. Replicable parallel branch
+and bound has studied the effect of preserving search order
+\cite{replicable}. Here the budget counts total checks across workers.
+We can change the execution order while keeping the same purchased
+cells on every completed draw (Section~\ref{sec:parallel}).
+
 \section{Testing the value of a prior ranking}
 \label{sec:study}
 
@@ -88,13 +102,26 @@ need not produce calibrated probabilities. A competing rule prioritizes
 loss reduction from unit three to unit eight. Another uses only validation
 loss at eight. A further control buys a fresh 24-unit run of every recipe.
 
+\paragraph{Selection and prices.}
+In the first study we set $m=5$ and $\alpha=0.05$. Ranked sampling
+takes the first three rejects in priority order with probability
+$34/75$, or the first four with probability $41/75$. It fills ten
+seats in total, sampling the balance uniformly without replacement.
+The limit on missing all five holds over this mixture. The uniform
+control samples all ten seats at random. Both test the selected rows
+in the same historical priority order. Thus their initial counts
+isolate sample membership. Alternate priorities change both selection
+and order.
+
 Each method pays $16+24\cdot8=208$ units for screening, $6\cdot96=576$
 for the reference and $10\cdot6\cdot96=5{,}760$ for confirmations.
 The second screen costs $24\cdot24=576$ and leaves nine seats.
-All budgets are 6,544 units including any unspendable balance. Members
-of a sampled set run in priority order. After a failure the assessor
-alone can apply a fixed rule for the remaining budget. It never returns
-the new measurements to the proposer.
+All budgets are 6,544 units including any unspendable balance.
+One failed check ends that trial. After resolving the whole sample,
+the assessor spends any balance on untested rows in the fixed priority
+order. It starts a row only with room for six checks. A missing
+response invalidates certification. The proposer receives no assessment
+measurements.
 
 \paragraph{Estimation.}
 The registered primary contrast is the change in expected initial
@@ -258,7 +285,9 @@ rows failed \emph{every} check. Even if the winner came last, 25
 checks sufficed. In contrast, twelve uniformly selected complete tests
 find a single winner with probability $12/20$. The empirical examples
 do not stress the most difficult matrices, where each loser has one
-failure. The uniform guarantee relies on the proof.
+failure. The uniform guarantee relies on the proof. Five of ten
+tables supplied 721 of the 726 qualifying rejects. A large number
+of positive recipes can coexist with few informative comparisons.
 
 \paragraph{Utilization.}
 The sequential design allows early elimination, and 73 is a cap.
@@ -269,6 +298,17 @@ is not a measured speedup. A full-battery control with the same budget
 buys 12 such tests and leaves one check unused. A greedy early-exit
 rule can use the available budget efficiently but can also miss a
 single adversarially placed winner with certainty if both orders are fixed.
+
+The ratio of expected qualifications to expected paid work, including
+the common screen and reference, was \Rates{} per million training
+units for history first, uniform, fixed check order and twelve full
+tests, respectively. These are ratios of aggregate means across
+tables. They exclude the cost of acquiring the older history. The
+efficiency improvement over buying full tests also appears with a
+uniform order. It does not establish a benefit of learning which
+trial to inspect first.
+
+\input{parallel}
 
 \section{Historical replay and a programming example}
 We used earlier LCBench records \cite{lc} and eight architecture
@@ -300,7 +340,7 @@ Policy & LCBench & Logged seconds & Architectures\\
 Ranked validation beat uniform sampling in mean count on both archives.
 Greedy validation led that comparison on LCBench and lost it on
 architectures. LCBench runtime also favored greedy validation.
-The policy order mattered even at equal endpoint counts.
+Each method chose ten endpoints, yet their logged cost varied.
 
 For a separate example we froze 20 rejected edits to an online
 bin-packing rule. Each check comprised 48 generated streams. The audit
@@ -312,8 +352,12 @@ of qualifying recipes overstates the number of distinct algorithmic
 discoveries in some settings.
 
 \section{Resource accounting and limits}
-The complete first census cost \Projected{} training units, including
-the separate short runs for the second-screen control. The earlier
+The first census cost \Projected{} training units, including
+the separate short runs for the second-screen control. The second cost
+\SecondBill{} units. Repeating both on the same host from separate
+clean checkouts cost \RepeatBill{} more. All priorities, recipes,
+seeds, state digests, scores and decisions agreed. The timed archives
+differed. Reproduction adds no independent evidence about performance. The earlier
 screen and final measurements that supplied the training history
 cost \PriorBill{} units. Fitting the historical forest took
 \ModelCPU{} CPU seconds. Computing the recorded priorities took
@@ -325,7 +369,10 @@ The controlled budgets count training work rather than equal wall time
 or equal dollars. Costs for a new operator depend on data size, hardware
 and whether history already exists. The second forest fit took
 \SecondFit{} CPU seconds. We report previous measurements as historical
-cost, without billing them again as new physical training.
+cost, without billing them again as new physical training. The
+\href{https://github.com/nazeeh111/AutoResearch-X/blob/v0.3.0/study/results/rescue/commands.csv}{command ledger}
+reports pilots, failed launches, scoring checks and repeat costs
+separately. Neither census needed a second paid attempt for any slate.
 
 \begin{table}[htbp]
 \centering\small
@@ -354,6 +401,7 @@ with several failures. The \href{https://github.com/nazeeh111/AutoResearch-X/tre
 contains the ordered candidates, decisions, timing, independent scores,
 per-table comparisons and reproduction instructions.
 
+\paragraph{Scope.}
 The count guarantee can be invalidated by adaptive editing of a frozen
 recipe, nonreproducible checks, outcome-dependent ordering, variable
 prices, missing responses treated as failures or a criterion that

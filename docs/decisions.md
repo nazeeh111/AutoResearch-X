@@ -40,13 +40,16 @@ joint = [
 plan = proxy_plan([0, 1], joint, 6, price=4, setup=1)
 assert plan["forecast"] == 0.75
 
+
 def probe(trial):
     assert trial == 0
     return False
 
+
 def passes(trial, pair):
     assert (trial, pair) == (0, 0)
     return True
+
 
 paid = follow_plan(plan, probe, passes)
 assert paid["confirmed"] == [0] and paid["unspent"] == 0
@@ -80,11 +83,9 @@ from arx import deferred_audit
 
 # Each row gives the chance of winning at least one, two, then all three
 # consecutive pairs from the start of a trial.
-profiles = [[.5, .3, .2], [.6, .5, .4], [.4, .3, .2], [.8, .4, .2]]
+profiles = [[0.5, 0.3, 0.2], [0.6, 0.5, 0.4], [0.4, 0.3, 0.2], [0.8, 0.4, 0.2]]
 receipt = deferred_audit(range(4), 2, profiles, 0.99, lambda trial, pair: trial == 1)
-assert receipt["jobs"] == [
-    (0, 0, False), (1, 0, True), (1, 1, True), (3, 0, False), (1, 2, True)
-]
+assert receipt["jobs"] == [(0, 0, False), (1, 0, True), (1, 1, True), (3, 0, False), (1, 2, True)]
 assert receipt["confirmed"] == [1] and receipt["unspent"] == 1
 ```
 

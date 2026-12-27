@@ -1,0 +1,127 @@
+\section{Changing the schedule without buying different evidence}
+\label{sec:parallel}
+
+The serial draw fixes the order in which trials become eligible. A
+worker can execute an eligible trial before its turn in that order.
+This distinction lets a lab compare schedules on the very same work,
+including the failures.
+
+\paragraph{Proposition 1 (identical purchases).}
+Reserve $K$ checks per trial, in draw order, until the uncommitted
+balance is below $K$. Workers may take reserved trials in any order.
+Each uses its trial's original shuffled checks, one at a time, until
+the first failure or a complete pass. On completion, return unused
+credit and reserve as many additional trials as possible, still in
+draw order. Finish all reserved work. For any number of workers, every
+complete execution buys exactly the cells purchased by the serial
+procedure in Section~\ref{sec:theory}.
+
+\paragraph{Proof.}
+Fix the matrix and the random draw. Number rows by admission order.
+Their realized costs $c_i\in\{1,\ldots,K\}$ depend only on the fixed
+within-row permutations. The serial audit starts trial $j+1$ exactly
+when
+\begin{equation}
+  K+\sum_{i=1}^{j} c_i\le B .
+  \label{eq:admit}
+\end{equation}
+For each unfinished or waiting trial, reservation replaces its cost
+in this inequality by $K$. It can therefore delay admission but cannot
+admit an extra row. Once all prior work finishes, the reservation
+test coincides with \eqref{eq:admit}. Thus no eligible row can be
+left out. The within-row prefixes also agree. Moreover if the
+reservation test fails, all unresolved earlier rows could still
+require every remaining check. A purchase on a later row could
+therefore be wasted on some completion of the observed matrix.
+\hfill\rule{0.55em}{0.55em}
+
+This result lets a controller exploit any available rank among
+reserved jobs, while the probability calculation still uses the
+original draw. The claim concerns completed audits. Stopping on a
+wall-clock deadline with outstanding jobs can break the guarantee.
+It requires that the results are invariant to concurrency and that no
+worker speculates past a failure.
+
+\paragraph{Changing which trial goes first.}
+We replayed 256 paired draws per slate at the two minimum budgets,
+33 checks on the first census and 73 on the second. Dispatching the
+highest historical priority among funded trials changed restricted
+checks to the first pass by \FirstDelay{} and \SecondDelay{} relative
+to draw order. We found no reliable gain. With four ideal workers and
+one time step per check, immediate dispatch reduced the mean number
+of steps to finish from \FirstSteps{} on the first panel and
+\SecondSteps{} on the second. Both comparisons use the same historical
+priority within the funded set. The slower schedule waits for all jobs
+in a batch to finish. The 55,296 draws reuse the measured matrices.
+
+\paragraph{Actual fits.}
+We then tested four worker threads on the first slate of each of the
+27 tables. Each schedule refitted the same \PilotChecks{} candidate
+checks. They shared 162 fresh reference fits. Total elapsed seconds
+were \PilotTimes{} for synchronized batches, immediate dispatch in
+admission order (FIFO) and immediate dispatch by historical priority.
+Priority was faster than the synchronized control on 23 tables. Its
+median paired time ratio against FIFO was 1.026. These pilot results
+motivated a separate comparison with a synchronized FIFO control.
+
+\paragraph{Timing repeat.}
+We fixed a
+\href{https://github.com/nazeeh111/AutoResearch-X/commit/3797c8a7ea3668b358d739bd0794524c89f00297}{follow-up comparison}
+before measuring the other 189 slates. The four schedules cross FIFO
+or priority dispatch with immediate starts or synchronized batches.
+We shuffled the slate order and cycled through all 24 permutations
+of method order in a shuffled sequence. For each slate we gave all
+methods the same draw. Each used four worker threads and started every
+purchased fit from zero. Every seed, state digest and both terminal
+scores had to match the original census. All four schedules completed
+the same \WorkerChecks{} candidate checks, costing \WorkerUnits{}
+units per schedule, and certified the same \WorkerHits{} recipes.
+The shared reference fits cost \WorkerRefs{} units.
+
+\begin{figure}[htbp]
+\centering\footnotesize
+\WorkerPlot
+\caption{Immediate versus synchronized FIFO dispatch. Each square
+shows elapsed time and each vertical tick shows process CPU time
+for the same table. Ratios use sums over seven slates per method.
+Values left of one favor immediate dispatch. The scale is logarithmic.
+The pilot is excluded.}
+\label{fig:workers}
+\end{figure}
+
+\paragraph{Separating dispatch and ranking.}
+The primary statistic was the median of the 27 paired elapsed-time
+ratios in Figure~\ref{fig:workers}. Immediate FIFO was faster on
+\FasterTables{} tables. Its median ratio was $\WallRatio$
+(95\% interval $[\WallRatioLow,\WallRatioHigh]$ from 20,000 paired
+table resamples). The analogous process CPU ratio was $\CpuRatio$
+$[\CpuRatioLow,\CpuRatioHigh]$. The median elapsed ratio for immediate
+priority versus immediate FIFO was $\PriorityRatio$
+$[\PriorityRatioLow,\PriorityRatioHigh]$. These observations support
+a reduction in elapsed time from filling open slots. They give no
+reliable evidence for adding historical priority to that schedule.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Four-worker repeat. Total elapsed and CPU seconds for
+candidate work, and mean elapsed seconds to the first complete success
+on the same \WorkerSuccess{} successful slates for all schedules.
+The latter excludes unsuccessful slates.}
+\label{tab:workers}
+\begin{tabular}{lrrr}
+\toprule
+Dispatch & Elapsed & CPU & First success\\
+\midrule
+\WorkerRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Timing includes thread startup, training, independent scoring,
+synchronization and serial reconciliation. The input preparation,
+screen and shared reference fits are outside the candidate clocks.
+These are measurements on one busy machine. Time ratios can vary with
+contention, worker count, evaluation cost and the distribution of early
+failures. The table bootstrap does not capture variation across hosts.
+All quality outcomes were known before scheduling. These runs test
+execution, without expanding the efficacy sample.

@@ -96,3 +96,31 @@ under a fixed order. Active search, adaptive capping, importance
 weighting and value of information all have precedents. The comparison
 with [sequential proposal controls](openers.md) measures the same pool
 and the same goal. It cannot determine which agent writes better code.
+
+## What if every ordering is wrong?
+
+The [audit study](rescue_protocol.md) moves the question from forecasting
+accuracy to the risk of losing every hidden winner. Finite-population
+audits already appear in [screening for systematic reviews](https://doi.org/10.1186/s13643-020-01521-4),
+[high-recall retrieval](https://arxiv.org/abs/2607.21480) and
+[selective release](https://doi.org/10.3390/math14183427). Confidence
+sequences [allow data-dependent stopping](https://proceedings.neurips.cc/paper/2020/hash/e96c7de8f6390b1e6c71556e4e0a4959-Abstract.html).
+Our count bound applies at a fixed budget.
+
+Finding a winner is an OR of ANDs when every comparison is necessary.
+[Randomized Boolean evaluation](https://doi.org/10.1109/SFCS.1986.44),
+[optimal depth-first search](https://doi.org/10.14495/jsiaml.14.21),
+[certification under correlated inputs](https://arxiv.org/abs/2604.02611)
+and [box search games](https://arxiv.org/abs/2502.10551) all inform this
+formulation. Depth-first evaluation and adversarial placement have
+precedents. The [result proved here](../manuscript/rescue/theorem.tex)
+gives the complete minimax count distribution for equal prices and a
+specified number of mandatory priorities. A single strategy hits all its
+bounds under a fixed cap, even against policies that interleave queries.
+
+[Time-critical testing](https://doi.org/10.1016/j.ejor.2021.03.038)
+considers multiple testers and deadlines. [Replicable parallel search](https://doi.org/10.1016/j.jpdc.2017.10.010)
+addresses execution order in branch and bound. The [worker study](dispatch.md)
+asks which purchases can run concurrently under a serial audit, with exact
+agreement on every trial, seed and bill in units of work. It distinguishes
+the benefit of filling an idle slot from that of trusting a prediction.

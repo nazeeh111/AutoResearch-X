@@ -28,8 +28,8 @@ How much work should we reserve to find even one such trial?
 We study an arbitrary ranked list with $K$ necessary checks per
 candidate and credit only fully verified winners. We give the exact
 minimax probability of obtaining any specified number of certificates
-by a fixed deadline, even against adaptive policies that interleave
-checks. For 20 candidates and six checks, limiting the risk of missing
+under a fixed query budget, allowing adaptive policies that interleave
+checks. Workers can run in parallel without changing which checks are purchased. For 20 candidates and six checks, limiting the risk of missing
 a solitary winner to 5\% requires 73 checks, compared with 114 for a
 fixed sample of whole tests. We derive a confidence bound on how many
 winners remain and characterize a related fixed-sample design.
@@ -39,8 +39,10 @@ search than uniform sampling (paired 95\% interval
 $[\BatchLow,\BatchHigh]$). Most of this difference vanished when both
 methods reused checks saved by early failures. On ten further tables,
 the historical first choice did not reliably shorten the time to a
-first success. Lowering a worst-case reserve and increasing average
-yield are separate objectives.
+first success. On a shared host, four workers running the same
+checks without waiting for batches reduced median elapsed time by
+15.2\% across 27 tables, with similar CPU time. Lowering a reserve,
+improving throughput and increasing yield are separate objectives.
 \end{abstract}
 
 \section{A decision after the screen}
@@ -76,6 +78,11 @@ Pool $N$ & $m$ & Fixed sample & Sequential & Protected & Miss probability\\
 \end{tabular}
 \end{table}
 
+The pool of 102 is the number of discarded entries in
+\href{https://github.com/karpathy/autoresearch/blob/6c087cb5e2185879fc7fe0426336b95e5fb65275/results.tsv}{Karpathy's public training log}.
+Table~\ref{tab:prices} quotes a hypothetical retest. No long-run labels
+for those edits enter our experiments.
+\clearpage
 \input{theorem}
 \input{results}
 \input{appendix}

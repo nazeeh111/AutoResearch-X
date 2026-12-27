@@ -2,10 +2,11 @@
 
 import argparse
 import csv
+import gzip
 from pathlib import Path
 
 from arx import RescueDesign, SequentialAudit
-from arx.common import read
+from arx.common import decode, read
 from study.rescue_report import table
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +15,7 @@ ARTICLES = (
     "main.tex",
     "theorem.tex",
     "results.tex",
+    "parallel.tex",
     "appendix.tex",
     "numbers.tex",
     "references.tex",
@@ -51,6 +53,59 @@ def differences(stats):
         else:
             rule(x - 1.5, y - 1.5, 3, 3, "neutral")
         label(424, y, "r", f"${change:+.3f}$" if abs(dx) > 1e-9 else "$0.000$")
+    lines.append(r"\end{picture}")
+    return "\n".join(lines)
+
+
+def worker_plot(study):
+    """Pair observed elapsed and process costs within table and method."""
+    from collections import Counter
+    from math import ceil, log2
+    from statistics import median
+
+    times = Counter()
+    for row in study["rows"]:
+        name = row["spec"]["key"].split("/")[0]
+        for arm in ("fifo", "sync-fifo"):
+            for field in ("wall_ns", "cpu_ns"):
+                times[name, arm, field] += row["arms"][arm]["timer"][field]
+    names = {x[0] for x in times}
+    pairs = []
+    for name in names:
+        wall, cpu = [
+            times[name, "fifo", key] / times[name, "sync-fifo", key]
+            for key in ("wall_ns", "cpu_ns")
+        ]
+        pairs.append((wall, cpu, name))
+    pairs.sort()
+    if len(names) != 27 or median(p[0] for p in pairs) != study["summary"]["primary"]["median"]:
+        raise ValueError("missing table or inconsistent worker ratio")
+    radius = max(1, ceil(max(abs(log2(x)) for p in pairs for x in p[:2])))
+    lines = [r"\setlength{\unitlength}{1pt}", r"\begin{picture}(428,306)"]
+
+    def label(x, y, align, text):
+        lines.append(rf"\put({x:.2f},{y:.2f}){{\makebox(0,0)[{align}]{{{text}}}}}")
+
+    def mark(x, y, w, h, color):
+        lines.append(rf"\put({x:.2f},{y:.2f}){{\color{{{color}}}\rule{{{w:.2f}pt}}{{{h:.2f}pt}}}}")
+
+    label(2, 299, "l", r"\textbf{Table}")
+    label(372, 299, "r", r"\textbf{Elapsed}")
+    label(425, 299, "r", r"\textbf{CPU}")
+    mid, scale = 221, 99 / radius
+    for exp in range(-radius, radius + 1):
+        x = mid + scale * exp
+        label(x, 299, "", rf"${2**exp:g}\times$")
+        mark(x, 6, 0.6, 284, "grid" if exp else "neutral")
+    for j, (wall, cpu, name) in enumerate(pairs):
+        y = 282 - 10.4 * j
+        label(2, y, "l", name.removeprefix("analcatdata_").replace("_", r"\_"))
+        a, b = mid + log2(wall) * scale, mid + log2(cpu) * scale
+        mark(min(a, b), y - 0.4, abs(a - b), 0.8, "neutral")
+        mark(a - 2.1, y - 2.1, 4.2, 4.2, "up" if wall < 1 else "down")
+        mark(b - 0.7, y - 3.4, 1.4, 6.8, "ink")
+        label(372, y, "r", f"${wall:.3f}$")
+        label(425, y, "r", f"${cpu:.3f}$")
     lines.append(r"\end{picture}")
     return "\n".join(lines)
 
@@ -161,11 +216,63 @@ def values():
             yield (label, f"{lc['hits']:.3f}", f"{lc['logged_seconds']:,.0f}", f"{na['hits']:.3f}")
 
     put("ArchiveRows", rows(archived()))
+    funding = read(DATA / "funded.json")
+    for label, key in (("First", "first"), ("Second", "second")):
+        m = funding[key]["overall"]
+        put(label + "Delay", f"{m['history'] - m['draw']:+.3f}")
+        put(label + "Steps", f"{m['barrier_4']:.2f} to {m['async_4']:.2f}")
+    pilot = decode(gzip.decompress((DATA / "workers.json.gz").read_bytes()))["summary"]
+    put("PilotChecks", pilot["candidate_checks_per_arm"])
+    w = pilot["wall_s"]
+    put("PilotTimes", f"{w['barrier']:.2f}, {w['fifo']:.2f} and {w['priority']:.2f}")
+    worker = decode(gzip.decompress((DATA / "worker-repeat.json.gz").read_bytes()))
+    results = worker["summary"]
+    put("WorkerPlot", worker_plot(worker))
+    for key, macro in [
+        ("primary", "WallRatio"),
+        ("cpu_ratio", "CpuRatio"),
+        ("priority_vs_fifo", "PriorityRatio"),
+    ]:
+        data = results[key]
+        put(macro, f"{data['median']:.3f}")
+        put(macro + "Low", f"{data['interval'][0]:.3f}")
+        put(macro + "High", f"{data['interval'][1]:.3f}")
+    put("FasterTables", results["primary"]["faster"])
+    put("WorkerChecks", f"{results['candidate_checks_per_arm']:,}")
+    put("WorkerUnits", f"{results['candidate_units_per_arm']:,}")
+    put("WorkerHits", f"{results['hits']:,}")
+    put("WorkerRefs", f"{results['reference_units']:,}")
+    put("WorkerSuccess", results["successful"])
+    put(
+        "WorkerRows",
+        rows(
+            (
+                title,
+                f"{results['wall_s'][arm]:,.1f}",
+                f"{results['cpu_s'][arm]:.2f}",
+                f"{results['mean_first_s'][arm]:.2f}",
+            )
+            for arm, title in [
+                ("sync-fifo", "FIFO, batches"),
+                ("fifo", "FIFO, immediate"),
+                ("barrier", "Priority, batches"),
+                ("priority", "Priority, immediate"),
+            ]
+        ),
+    )
+    charges = read(DATA / "repeat.json")
+    put("SecondBill", f"{charges['rare']['original']['units']:,}")
+    put("RepeatBill", f"{sum(x['repeat']['units'] for x in charges.values()):,}")
     put("Projected", f"{sum(v['units'] for v in d['ledger']['stages'].values()):,}")
     put("PriorBill", f"{sum(v['attempted'] for v in d['ledger']['prior'].values()):,}")
     put("ModelCPU", f"{d['ledger']['stages']['screen']['fit']['cpu_ns'] / 1e9:.2f}")
     put("OrderCPU", f"{d['ledger']['planning']['cpu_ns'] / 1e9:.2f}")
     rare = read(DATA / "rare/results.json")["report"]
+    rate = [
+        f"{rare['overall'][m]['hits'] * 1e6 / rare['overall'][m]['paid_units']:.1f}"
+        for m in ("sequential", "uniform", "fixed", "full")
+    ]
+    put("Rates", ", ".join(rate[:3]) + " and " + rate[3])
     contrast("Rare", True)
     put("RarePositive", rare["counts"]["winners"])
     put("RareNonempty", rare["counts"]["nonempty"])
