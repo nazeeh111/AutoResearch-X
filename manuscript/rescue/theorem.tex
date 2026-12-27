@@ -1,0 +1,143 @@
+\section{A sharp budget for finding a missed winner}
+\label{sec:theory}
+
+A researcher freezes a list of $N$ rejected trials in any priority order.
+For a fixed evaluation protocol let $A\in\{0,1\}^{N\times K}$ be the matrix
+of potential outcomes. A \emph{check} queries one entry at unit cost.
+A \emph{winner} has $K$ ones. A positive decision requires observing every
+one of them. One observed zero suffices for a negative decision. We count
+distinct positive decisions, denoted by $Y$. This counts recipes, even if
+several recipes implement similar ideas.
+
+A policy can query adaptively, pause work or interleave trials. It has a
+hard budget $B$ and must resolve the first $h$ rows for every input and
+every draw, where $hK\le B$. It gets no information about unqueried cells
+beyond the answers and the pre-existing ranking. The matrix is arbitrary
+and fixed before the policy randomizes. This permits any dependence within
+or between rows, including paired seeds. Probabilities below condition on
+the entire matrix and ranking. A failed job or missing measurement supplies
+neither a zero nor a one.
+
+\paragraph{Procedure.}
+Resolve the first $h$ rows in order. Visit the rest in a uniformly random
+order without replacement. Within \emph{each} row independently permute
+its $K$ checks uniformly. Stop the row at the first zero or after $K$ ones.
+Stop the audit when the list is exhausted or fewer than $K$ checks remain.
+Leaving this last balance idle cannot forgo a certificate on an untouched
+row. The procedure needs no estimate of proxy accuracy.
+
+\paragraph{Cost of a rejection.}
+Write $F_\ell(d)$ for the probability that $\ell$ independent discrete
+uniform costs on $\{1,\ldots,K\}$ sum to at most $d$. Put
+$F_0(d)=\mathbf{1}\{d\ge 0\}$. For $d\ge \ell>0$, inclusion--exclusion gives
+\begin{equation}
+ F_\ell(d)=K^{-\ell}\!
+ \sum_{a=0}^{\lfloor(d-\ell)/K\rfloor}
+ (-1)^a \binom{\ell}{a}\binom{d-aK}{\ell}.
+ \label{eq:sum}
+\end{equation}
+Use zero for $d<\ell$ and one for $d\ge K\ell$.
+A loser with one zero has exactly this uniform cost for a single row.
+Additional zeros can only shorten its cost when coupled by the same
+permutation.
+
+\paragraph{Theorem 1 (all count thresholds).}
+Let $\mathcal P_h$ be the policies above, $k$ the total number of winners,
+and $1\le q\le k$. Write $r=N-h$, $f=(k-r)_+$, $t=k-f$ and $j=q-f$.
+For $qK\le B$ and $j>0$, the procedure attains
+\begin{align}
+ G_h(k,q;B)
+ &:=\sup_{\pi\in\mathcal P_h}\min_{A:\,\#\mathrm{winners}=k}
+       \Pr_\pi(Y\ge q\mid A) \notag\\
+ &=\sum_{b=0}^{r-t}
+   \frac{\binom{j+b-1}{b}\binom{r-j-b}{t-j}}{\binom rt}\,
+   F_{h-f+b}(B-qK).
+ \label{eq:game}
+\end{align}
+Use zero if $q>k$ or $qK>B$, and one if $1\le q\le f$.
+The same procedure attains every threshold without knowing $k$ or $q$.
+
+\paragraph{Proof of attainment.}
+Moving a winner from the tail into the prefix moves a full pass earlier.
+For a fixed target count, either the target is secured in the prefix or the
+number of failures paid before that target cannot increase. To couple the
+orders, swap the two row identities in a uniform tail permutation. The
+displaced loser can now occur later, possibly beyond the target. A
+least favorable placement therefore has $f$ prefix winners. Give each
+loser just one zero. Among $r$ tail positions, the $t$ winners occupy a
+uniform subset. The two binomial coefficients in the numerator count the
+placements with exactly $b$ tail losers before tail winner $j$. Reaching
+the target costs $qK$ plus the independent costs of $h-f+b$ losers.
+If that sum fits, every start along this path has at least $K$ checks
+remaining because the final winner alone costs $K$. This proves the
+claimed probability and handles the rule on starting a new row.
+
+\paragraph{A lower bound against interleaving.}
+Consider a distribution on hard matrices. Fix $f$ prefix winners, place
+$t$ winners uniformly in the tail, and give every other row one uniformly
+located zero independently. Every policy must pay for the prefix.
+For a prefix loser, the index of its first zero in the order queried is
+uniform on $\{1,\ldots,K\}$, even with adaptive queries. An equivalent
+construction draws this index in advance and answers within that row by
+query count. Repeated queries provide no new information. These indices
+are independent of the tail. Give the policy the resolved prefix and
+its cost immediately, deduct that cost, and let it spend the remaining
+budget freely on the tail. This can only help. A policy in the original
+game could be simulated with that information, since it must ultimately
+pay at least the deducted cost on every path.
+
+We prove that on the residual distribution, completing rows in order of
+fewest remaining checks is optimal. Delete resolved rows. Suppose the
+remaining row lengths are $a_1,\ldots,a_s$ and exactly $u$ rows are winners.
+Conditionally, every compatible matrix is equally likely. A loser has
+one zero among its remaining entries. These properties hold after each
+query, with $u$ reduced by one only at a completed pass. Checks within
+a row are exchangeable.
+
+Induct on remaining budget, with zero budget or an already met target
+immediate. After the first query, use the induction hypothesis on each
+branch. If the queried row is shortest, this gives a sorted policy.
+Otherwise let its length be $a$. The query cannot finish it positively
+since $a>1$. On a pass, the row now has length $a-1$, so a sorted
+continuation can place it just after \emph{all} rows previously shorter
+than $a$, breaking ties accordingly. On a failure it disappears, and
+those same shorter rows still come first. Ties are interchangeable by
+symmetry. Postpone the first query until after these shorter rows. On
+every realization this advances any earlier certificates and leaves
+the subsequent completion times unchanged. Truncating at the budget
+preserves the comparison. Thus a sorted policy attains the optimum
+even among policies that switch rows after every query.
+
+Initially the tail lengths are all $K$. A sorted policy therefore
+finishes one row at a time. Its success probability under the hard
+distribution is exactly \eqref{eq:game}. The worst input for any
+randomized policy does at least as badly as its average over these
+matrices. Together with attainment this proves the theorem. \hfill\rule{0.55em}{0.55em}
+
+\paragraph{Budget and ranking.}
+For a tolerable probability $\alpha$ of missing every winner when at
+least $m$ exist, find the least $B$ with $G_0(m,1;B)\ge 1-\alpha$.
+At a given feasible budget choose the largest $h\le\lfloor B/K\rfloor$
+with $G_h(m,1;B)\ge 1-\alpha$. Both searches are monotone by inclusion
+of policy classes. More winners cannot hurt attainment, by replacing
+losers with winners and comparing costs through the same target count.
+This choice maximizes the number of guaranteed priority decisions.
+It need not maximize empirical yield for a particular ranking.
+
+\paragraph{What a completed audit tells us.}
+Write $W_h(k,y)=1-G_h(k,y+1;B)$. A one-sided upper confidence limit on
+the total number of winners is
+\begin{equation}
+ U(y)=\max\{0\le k\le N: W_h(k,y)>\alpha\}.
+ \label{eq:upper}
+\end{equation}
+Indeed $U(Y)<k$ implies $W_h(k,Y)\le\alpha$. The latter event is a lower
+interval in $Y$ with probability at most $\alpha$ for every matrix with
+$k$ winners. The strict inequality handles atoms. The bound is sharp
+among nondecreasing functions of $Y$ for this procedure. Lowering it
+at $y$ excludes $k=U(y)$ whenever $Y\le y$, which has probability
+greater than $\alpha$ on a least favorable matrix.
+Subtract the verified winners and truncate to the unresolved count.
+This is a repeated-draw statement at a prespecified budget. It does
+not assign a posterior probability to a particular untested recipe or
+permit repeated draws until an attractive certificate appears.

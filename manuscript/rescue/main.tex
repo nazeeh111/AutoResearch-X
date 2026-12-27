@@ -1,0 +1,83 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1in,right=1in,top=0.92in,bottom=1in,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage[font=small,labelfont=bf,skip=5pt,hypcap=false]{caption}
+\definecolor{ink}{RGB}{25,54,70}
+\definecolor{up}{RGB}{0,99,86}
+\definecolor{down}{RGB}{159,65,34}
+\definecolor{neutral}{RGB}{85,103,113}
+\definecolor{grid}{RGB}{213,221,225}
+\usepackage[colorlinks=true,allcolors=ink,breaklinks=true]{hyperref}
+\hypersetup{pdfauthor={},pdftitle={Finding overlooked experiments under a hard verification budget},
+pdfsubject={Finite-population search with necessary checks and fallible rankings}}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{1.1em}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.13}
+\newcommand{\E}{\mathbb{E}}
+\input{numbers}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Finding overlooked experiments under\\[4pt]
+a hard verification budget\par}
+\end{center}
+\begin{abstract}
+A cheap screen can reject a trial that would win on every long run.
+How much work should we reserve to find even one such trial?
+We study an arbitrary ranked list with $K$ necessary checks per
+candidate and credit only fully verified winners. We give the exact
+minimax probability of obtaining any specified number of certificates
+by a fixed deadline, even against adaptive policies that interleave
+checks. For 20 candidates and six checks, limiting the risk of missing
+a solitary winner to 5\% requires 73 checks, compared with 114 for a
+fixed sample of whole tests. We derive a confidence bound on how many
+winners remain and characterize a related fixed-sample design.
+In a prospective census on 17 classification tables, ranking a sample
+using prior results recovered $\BatchEffect$ more qualifying recipes per
+search than uniform sampling (paired 95\% interval
+$[\BatchLow,\BatchHigh]$). Most of this difference vanished when both
+methods reused checks saved by early failures. On ten further tables,
+the historical first choice did not reliably shorten the time to a
+first success. Lowering a worst-case reserve and increasing average
+yield are separate objectives.
+\end{abstract}
+
+\section{A decision after the screen}
+A trial placed last among 24 configurations after eight training
+units. In six fresh fits of 96 units each it beat the baseline every
+time and placed third by mean loss. On another task the early leader
+finished last. We selected both examples after scoring. The useful
+question before scoring is how much protection to buy against a bad
+ranking, especially when only one rejected trial would qualify.
+
+Consider a fixed list of 20 candidates. Each must pass six checks and
+the order of the checks is immaterial to the final verdict. Reserving
+whole tests for 19 candidates selected uniformly gives a solitary winner
+a $19/20$ chance of being tested. A more economical approach pays for
+one check at a time. After one failure the other checks on that candidate
+cannot change the decision. If there is just one failure, shuffling the
+checks puts it in position $3.5$ on average. A budget chosen from that
+average alone can still run out too early.
+
+\begin{table}[ht]
+\centering\small
+\caption{Minimum reserves in individual checks for a 5\% limit on
+missing all $m$ or more winners, with six checks per candidate.
+The last columns give the guaranteed priority prefix and attained
+worst-case miss probability at the sequential minimum.}
+\label{tab:prices}
+\begin{tabular}{rrrrrr}
+\toprule
+Pool $N$ & $m$ & Fixed sample & Sequential & Protected & Miss probability\\
+\midrule
+\Prices
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{theorem}
+\input{results}
+\input{appendix}
+\input{references}
+\end{document}

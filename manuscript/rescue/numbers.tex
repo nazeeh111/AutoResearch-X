@@ -1,0 +1,141 @@
+\newcommand{\Prices}{20 & 1 & 114 & 73 & 1 & $0.0476$ \\
+20 & 2 & 96 & 58 & 0 & $0.0487$ \\
+20 & 5 & 54 & 33 & 0 & $0.0487$ \\
+102 & 1 & 582 & 345 & 4 & $0.0498$ \\
+102 & 25 & 66 & 40 & 0 & $0.0495$ \\}
+\newcommand{\BatchEffect}{0.069}
+\newcommand{\BatchLow}{0.021}
+\newcommand{\BatchHigh}{0.127}
+\newcommand{\BatchFamilyLow}{-0.139}
+\newcommand{\BatchFamilyHigh}{0.277}
+\newcommand{\DifferencePlot}{\setlength{\unitlength}{1pt}
+\begin{picture}(428,244)
+\put(2,235){\makebox(0,0)[l]{\textbf{Table}}}
+\put(424,235){\makebox(0,0)[r]{\textbf{Change}}}
+\put(138,235){\makebox(0,0)[]{$-0.1$}}
+\put(138.00,7.00){\color{grid}\rule{0.60pt}{220.00pt}}
+\put(182,235){\makebox(0,0)[]{$0.0$}}
+\put(182.00,7.00){\color{neutral}\rule{0.60pt}{220.00pt}}
+\put(226,235){\makebox(0,0)[]{$0.1$}}
+\put(226.00,7.00){\color{grid}\rule{0.60pt}{220.00pt}}
+\put(270,235){\makebox(0,0)[]{$0.2$}}
+\put(270.00,7.00){\color{grid}\rule{0.60pt}{220.00pt}}
+\put(314,235){\makebox(0,0)[]{$0.3$}}
+\put(314.00,7.00){\color{grid}\rule{0.60pt}{220.00pt}}
+\put(358,235){\makebox(0,0)[]{$0.4$}}
+\put(358.00,7.00){\color{grid}\rule{0.60pt}{220.00pt}}
+\put(2,219){\makebox(0,0)[l]{boxing1}}
+\put(182.00,216.40){\color{up}\rule{27.96pt}{5.20pt}}
+\put(424,219){\makebox(0,0)[r]{$+0.064$}}
+\put(2,206){\makebox(0,0)[l]{creditscore}}
+\put(180.50,204.50){\color{neutral}\rule{3.00pt}{3.00pt}}
+\put(424,206){\makebox(0,0)[r]{$0.000$}}
+\put(2,193){\makebox(0,0)[l]{lawsuit}}
+\put(170.08,190.40){\color{down}\rule{11.92pt}{5.20pt}}
+\put(424,193){\makebox(0,0)[r]{$-0.027$}}
+\put(2,180){\makebox(0,0)[l]{appendicitis}}
+\put(182.00,177.40){\color{up}\rule{162.71pt}{5.20pt}}
+\put(424,180){\makebox(0,0)[r]{$+0.370$}}
+\put(2,167){\makebox(0,0)[l]{backache}}
+\put(182.00,164.40){\color{up}\rule{41.71pt}{5.20pt}}
+\put(424,167){\makebox(0,0)[r]{$+0.095$}}
+\put(2,154){\makebox(0,0)[l]{breast-cancer}}
+\put(164.12,151.40){\color{down}\rule{17.88pt}{5.20pt}}
+\put(424,154){\makebox(0,0)[r]{$-0.041$}}
+\put(2,141){\makebox(0,0)[l]{corral}}
+\put(180.50,139.50){\color{neutral}\rule{3.00pt}{3.00pt}}
+\put(424,141){\makebox(0,0)[r]{$0.000$}}
+\put(2,128){\makebox(0,0)[l]{dermatology}}
+\put(182.00,125.40){\color{up}\rule{82.50pt}{5.20pt}}
+\put(424,128){\makebox(0,0)[r]{$+0.188$}}
+\put(2,115){\makebox(0,0)[l]{haberman}}
+\put(182.00,112.40){\color{up}\rule{31.17pt}{5.20pt}}
+\put(424,115){\makebox(0,0)[r]{$+0.071$}}
+\put(2,102){\makebox(0,0)[l]{hayes-roth}}
+\put(182.00,99.40){\color{up}\rule{27.50pt}{5.20pt}}
+\put(424,102){\makebox(0,0)[r]{$+0.062$}}
+\put(2,89){\makebox(0,0)[l]{hepatitis}}
+\put(182.00,86.40){\color{up}\rule{111.83pt}{5.20pt}}
+\put(424,89){\makebox(0,0)[r]{$+0.254$}}
+\put(2,76){\makebox(0,0)[l]{krkopt}}
+\put(170.08,73.40){\color{down}\rule{11.92pt}{5.20pt}}
+\put(424,76){\makebox(0,0)[r]{$-0.027$}}
+\put(2,63){\makebox(0,0)[l]{mux6}}
+\put(170.08,60.40){\color{down}\rule{11.92pt}{5.20pt}}
+\put(424,63){\makebox(0,0)[r]{$-0.027$}}
+\put(2,50){\makebox(0,0)[l]{new-thyroid}}
+\put(176.04,47.40){\color{down}\rule{5.96pt}{5.20pt}}
+\put(424,50){\makebox(0,0)[r]{$-0.014$}}
+\put(2,37){\makebox(0,0)[l]{saheart}}
+\put(182.00,34.40){\color{up}\rule{13.29pt}{5.20pt}}
+\put(424,37){\makebox(0,0)[r]{$+0.030$}}
+\put(2,24){\makebox(0,0)[l]{spect}}
+\put(182.00,21.40){\color{up}\rule{77.46pt}{5.20pt}}
+\put(424,24){\makebox(0,0)[r]{$+0.176$}}
+\put(2,11){\makebox(0,0)[l]{yeast}}
+\put(180.50,9.50){\color{neutral}\rule{3.00pt}{3.00pt}}
+\put(424,11){\makebox(0,0)[r]{$0.000$}}
+\end{picture}}
+\newcommand{\Accepted}{487}
+\newcommand{\Missed}{380}
+\newcommand{\Transfers}{596}
+\newcommand{\Ordinary}{1,083}
+\newcommand{\Harmed}{345}
+\newcommand{\Reversed}{13,890}
+\newcommand{\Comparable}{37,536}
+\newcommand{\CrossRate}{37.0\%}
+\newcommand{\NoWinner}{84}
+\newcommand{\BatchRows}{Ranked history & 1.466 & 1.739 & 0.380 & 4,851 \\
+Uniform & 1.397 & 1.732 & 0.381 & 4,865 \\
+Protect three & 1.466 & 1.738 & 0.380 & 4,846 \\
+Greedy or uniform & 1.401 & 1.734 & 0.380 & 4,866 \\
+Validation & 1.452 & 1.740 & 0.382 & 4,727 \\
+Slope & 1.490 & 1.762 & 0.380 & 4,752 \\
+Second screen & 1.292 & 1.605 & 0.382 & 4,986 \\
+Greedy history & 1.522 & 1.794 & 0.375 & 4,882 \\
+Greedy validation & 1.581 & 1.757 & 0.382 & 4,709 \\
+Greedy slope & 1.654 & 1.824 & 0.375 & 4,763 \\
+Greedy second screen & 1.515 & 1.713 & 0.382 & 4,952 \\}
+\newcommand{\SequenceRows}{33 & 0 & 3,952 & 0.942 & 0.942 & 0.942 & 0.966 & 0.959 \\
+36 & 1 & 4,240 & 1.052 & 1.042 & 1.026 & 1.085 & 1.069 \\
+48 & 7 & 5,392 & 1.427 & 1.383 & 1.308 & 1.442 & 1.441 \\
+54 & 9 & 5,968 & 1.606 & 1.548 & 1.505 & 1.609 & 1.622 \\
+60 & 10 & 6,544 & 1.771 & 1.711 & 1.668 & 1.789 & 1.777 \\}
+\newcommand{\ArchiveRows}{Uniform & 0.621 & 5,556 & 0.789 \\
+Ranked validation & 0.803 & 5,227 & 0.882 \\
+Ranked slope & 0.703 & 5,311 & 0.802 \\
+Greedy validation & 1.022 & 4,318 & 0.816 \\
+Greedy slope & 0.833 & 4,638 & 0.660 \\
+Ranked reverse & 0.511 & 6,035 & 0.835 \\
+Greedy reverse & 0.219 & 6,795 & 0.762 \\}
+\newcommand{\Projected}{2,065,024}
+\newcommand{\PriorBill}{1,835,040}
+\newcommand{\ModelCPU}{1.52}
+\newcommand{\OrderCPU}{1.42}
+\newcommand{\RareEffect}{16.3}
+\newcommand{\RareLow}{-50.3}
+\newcommand{\RareHigh}{71.7}
+\newcommand{\RareFamilyLow}{-265.1}
+\newcommand{\RareFamilyHigh}{297.6}
+\newcommand{\RarePositive}{726}
+\newcommand{\RareNonempty}{43}
+\newcommand{\RareSingle}{2}
+\newcommand{\LateReversals}{9,375}
+\newcommand{\LatePairs}{22,080}
+\newcommand{\RareRows}{History first & 5.661 & 8,584 & 48.1 & 10,599 & 0.553 \\
+Uniform & 5.668 & 8,568 & 48.1 & 10,600 & 0.553 \\
+Validation first & 5.653 & 8,603 & 48.1 & 10,598 & 0.553 \\
+Slope first & 5.652 & 8,560 & 48.1 & 10,598 & 0.553 \\
+Reverse priority & 5.658 & 8,596 & 48.1 & 10,596 & 0.553 \\
+Fixed checks & 5.649 & 8,585 & 46.6 & 10,315 & 0.537 \\
+Greedy history & 5.631 & 8,641 & 48.1 & 10,603 & 0.554 \\
+Greedy history, fixed & 5.625 & 8,639 & 46.8 & 10,336 & 0.539 \\
+Greedy slope & 5.635 & 8,699 & 48.2 & 10,607 & 0.554 \\
+Greedy slope, fixed & 5.612 & 8,733 & 46.8 & 10,336 & 0.539 \\
+Full tests, 12 seats & 5.445 & 8,825 & 72.0 & 15,184 & 0.896 \\
+Full tests, 19 seats & 8.621 & 12,515 & 114.0 & 23,248 & 1.418 \\}
+\newcommand{\Clocks}{First screen & 136 & 106,624 & 12.80 & 1.04 & 546.4 & 115.0 \\
+First long fits & 136 & 1,958,400 & 125.05 & 1.10 & 5,263.2 & 126.0 \\
+Second screen & 80 & 16,640 & 3.67 & 0.70 & 153.6 & 112.7 \\
+Second long fits & 80 & 2,304,000 & 152.81 & 0.82 & 7,156.2 & 117.0 \\}
+\newcommand{\SecondFit}{3.66}

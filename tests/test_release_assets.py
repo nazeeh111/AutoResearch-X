@@ -82,7 +82,12 @@ def test_wrong_remote_revision_is_never_checked_out(monkeypatch, tmp_path):
     assert len(calls) == 1 and "clone" in calls[0] and "--no-checkout" in calls[0]
 
 
-def test_exchange_wheel_has_the_runtime_and_no_other_payload(tmp_path):
+def test_preserved_exchange_manifest_and_sources():
+    files = [assets.ROOT / n for n in assets.DOWNLOADS]
+    assets.verify(files + [assets.CURRENT], exchange=True)
+
+
+def test_current_wheel_has_the_runtime_and_no_other_payload(tmp_path):
     import base64
     import csv
     import hashlib
@@ -90,14 +95,14 @@ def test_exchange_wheel_has_the_runtime_and_no_other_payload(tmp_path):
     import subprocess
     import zipfile
 
-    files = [assets.ROOT / n for n in assets.DOWNLOADS]
-    assets.verify(files + [assets.CURRENT], exchange=True)
+    files = [assets.ROOT / n for n in assets.AUDIT_FILES]
+    assets.verify(files + [assets.RESCUE], rescue=True)
     (wheel,) = [p for p in files if p.suffix == ".whl"]
     sources = set(
         subprocess.check_output(["git", "ls-files", "arx"], cwd=assets.ROOT, text=True).splitlines()
     )
     assert "arx/priors/fresh.json" in sources
-    info = "autoresearch_x-0.2.0.dist-info/"
+    info = "autoresearch_x-0.3.0.dist-info/"
     metadata = {
         "entry_points.txt",
         "METADATA",
@@ -124,7 +129,7 @@ def test_exchange_wheel_has_the_runtime_and_no_other_payload(tmp_path):
     bad = tmp_path / wheel.name
     bad.write_bytes(b"wrong wheel")
     with pytest.raises(ValueError, match="mismatch"):
-        assets.verify([bad], exchange=True)
+        assets.verify([bad], rescue=True)
 
 
 def test_command_costs_include_repeat_work_and_preserve_the_failed_launch():

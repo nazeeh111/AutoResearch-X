@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata from this file."
 title: AutoResearch-X
 type: software
-version: "0.2.0"
-date-released: "2026-12-24"
+version: "0.3.0"
+date-released: "2026-12-27"
 license: MIT
 repository-code: "https://github.com/nazeeh111/AutoResearch-X"
 url: "https://github.com/nazeeh111/AutoResearch-X"

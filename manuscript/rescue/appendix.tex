@@ -1,0 +1,104 @@
+\appendix
+\section{When a batch must be reserved in advance}
+\label{sec:batch}
+
+The first experiment concerns a different procurement rule. Choose
+exactly $T$ candidates \emph{before} running the checks. Guarantee $H$
+priority positions and draw $T-H$ uniformly without replacement from the
+remaining $N-H$. A full test costs $K$, so this uses $TK$ checks even
+when the implementation later spends part of this reserve on extra rows.
+Let $d=N-T$ and fix $m$ winners. If $d<m$, every set of $T$ intersects
+the winners and we may take $H=T$. Otherwise, conditional on $H=h$, the
+largest probability of finding none is
+\begin{equation}
+ r_h=\binom{d}{m}\Big/\binom{N-h}{m}.
+ \label{eq:batch}
+\end{equation}
+Put all winners last. This placement is least favorable simultaneously for
+all $h$, so a lottery over $H$ has worst-case probability $\E r_H$.
+Moreover any design guaranteeing $h$ specified positions has worst-case
+risk at least $r_h$. Average the risk over the uniform choice of $m$
+winners outside those positions. Every possible sample conceals exactly
+$\binom{d}{m}$ of these choices. In particular the smallest feasible
+$T$ is obtained from $r_0\le\alpha$.
+
+Choose the largest $h$ with $r_h\le\alpha$, then set
+\[
+  \Pr(H=h+1)=\frac{\alpha-r_h}{r_{h+1}-r_h},\qquad
+  \Pr(H=h)=1-\Pr(H=h+1).
+\]
+For $N=20,T=10,m=5,\alpha=0.05$ this puts mass $41/75$ at four
+and $34/75$ at three. The guarantee averages over this draw. Conditioning
+on drawing four would increase the worst-case probability to $0.0577$.
+
+\paragraph{Theorem 2 (rank utility).}
+Among all lotteries over such prefixes with uniform tails and risk at
+most $\alpha$, this lottery maximizes expected total sampled weight for
+every nonincreasing vector of rank weights.
+
+\paragraph{Proof.}
+The expected number selected in the first $a$ positions is
+\[
+ w_h(a)=\min(h,a)+\frac{(T-h)(a-h)_+}{N-h}.
+\]
+While $h<a$ its forward difference is $d(N-a)/[(N-h)(N-h-1)]$.
+Thereafter the difference vanishes. The risk difference is
+$r_h m/(N-h-m)$. Where two successive reward increments are positive,
+their ratio $(N-h)/(N-h-2)$ is no larger than the ratio of risk
+increments $(N-h)/(N-h-1-m)$. Thus the polygon through
+$(r_h,w_h(a))$ is nondecreasing and concave. Jensen's inequality gives
+the bound at $\alpha$, attained by the adjacent mixture. Every
+nonincreasing weight vector is a sum of a constant and nonnegative
+multiples of these initial-segment indicators. The constant contributes
+the same amount for every sample. \hfill\rule{0.55em}{0.55em}
+
+There is also a guarantee outside this class. Among all designs that
+include the first $h$ ranks surely, the mixture maximizes the marginal
+inclusion of rank $h+1$. If its inclusion probability is $p$, average
+over $m$ winners outside the first $h+1$. The expected number of
+concealed choices is
+$p\binom{d}{m}+(1-p)\binom{d-1}{m}$, increasing strictly with $p$.
+It cannot exceed $\alpha\binom{N-h-1}{m}$, and the mixture attains
+equality. These claims concern the initial sample. They do not optimize
+discovery time or the yield of replacements.
+
+\paragraph{Bounding what remains.}
+For $k$ winners the last-$k$ placement gives a sample count distributed
+conditionally as $f_h+\mathrm{Hypergeom}(N-h,k-f_h,T-h)$, with
+$f_h=(k-N+h)_+$. The hypergeometric arguments specify population size,
+number of successes and draw size. Mix the conditional lower tails
+\emph{before} inverting as in \eqref{eq:upper}. If $z$ winners have been
+verified including subsequent extra tests, at most
+$\min\{\text{unresolved},(U(Y)-z)_+\}$ remain on the same coverage event.
+Here $Y$ is always the count in the original sample. Only the verified
+count and the unresolved set change after extra tests.
+
+\section{Computing expected yield without Monte Carlo}
+\label{sec:dp}
+
+For the fixed batch, sort the sampled rows by priority. After a row
+fails a necessary check, refund its unused tests and spend the balance
+on unsampled rows in priority order. Start each only with $K$ checks
+available. Write $c_i$ for the observed first-failure position, or $K$
+for a winner. A winning row $i$ outside the sample $S$ can start exactly
+when
+\[
+ K+\sum_{j<i}c_j+\sum_{j>i,\;j\in S}c_j\le TK.
+\]
+The left side counts earlier priorities once and includes every later
+sampled row. It also ensures every previous start had sufficient funds.
+A suffix table counting subsets by size and summed cost gives the
+probability of this event for each winner. A second table restricted to
+losers counts the ways the first win occurs during refill.
+
+For the sequential procedure a loser with $a$ failed checks costs $c$
+with probability $\binom{K-c}{a-1}/\binom{K}{a}$. Convolve these laws
+for prefix losers. For tail losers, store probability mass summed over
+subsets by their size and cost. In \eqref{eq:game} replace $f$ by the
+actual number of prefix winners and $F$ by the cost distribution of the
+prefix losers and a uniform $b$-subset of tail losers. Summing the
+probabilities of reaching each successive winner gives expected count.
+For time to first success use the first-winner terms weighted by cost,
+charging the cap on failure. The algorithms use exact combinatorial
+weights with floating-point accumulation for empirical means. The
+risk calculations use integer counts and rational arithmetic throughout.

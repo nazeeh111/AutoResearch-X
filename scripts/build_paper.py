@@ -97,8 +97,13 @@ def unpack(path, folder, members=MEMBERS):
                 output.write(tar.extractfile(member).read())
 
 
-def build(out, bundle, render_pages, exchange=False):
-    if exchange:
+def build(out, bundle, render_pages, exchange=False, rescue=False):
+    if rescue:
+        from manuscript.rescue.render import ARTICLES, HERE, generate
+
+        generate(verify=True)
+        base, members, title = HERE, ARTICLES, "rescue"
+    elif exchange:
         from manuscript.render import ARTICLES, generate
 
         generate(verify=True)
@@ -180,8 +185,10 @@ if __name__ == "__main__":
         "--tex-bundle", type=Path, help="optional offline Tectonic package directory"
     )
     parser.add_argument("--render-pages", action="store_true", help="also rasterize with pdftoppm")
-    parser.add_argument(
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument(
         "--exchange", action="store_true", help="build the confirmation exchange paper"
     )
+    study.add_argument("--rescue", action="store_true", help="build the rejected-trial audit paper")
     args = parser.parse_args()
-    build(args.out.resolve(), args.tex_bundle, args.render_pages, args.exchange)
+    build(args.out.resolve(), args.tex_bundle, args.render_pages, args.exchange, args.rescue)

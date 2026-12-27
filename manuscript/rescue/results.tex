@@ -1,0 +1,363 @@
+\section{Relation to prior work}
+Successive halving, Hyperband and BOHB decide which candidates receive
+more resources \cite{sh,hb,bohb}. Multifidelity active search explicitly
+counts discoveries under a budget \cite{active}. Adaptive capping saves
+work on configurations that cannot win \cite{param}. These are natural
+precedents for both our objective and our early exits. Our comparisons
+fix the proposals and the rejected pool. We do not compare proposal
+generators or claim a better end-to-end optimizer.
+
+Audits of screening decisions already use finite-population bounds
+\cite{callaghan,recall,release}. Confidence sequences allow stopping
+at data-dependent times \cite{wor}, and weighted audits exploit
+predictions without trusting their calibration \cite{weighted}.
+We instead fix a query cap and exploit the difference between buying
+a candidate label and buying one of its necessary checks. Our bound
+inverts a count at the cap. It is not an anytime confidence sequence.
+
+At one required winner the verification problem is an OR of disjoint
+ANDs. Randomized game-tree evaluation, depth-first search and hard
+input distributions are established techniques \cite{sw,ito}. Work on
+stochastic Boolean function evaluation and sequential testing studies
+the value of adaptive orders under other cost and input models
+\cite{sbfe,sequential}. The specific results here are the count
+distribution at a hard budget, its minimax interpretation with mandatory
+priority decisions, and the rank-utility result for fixed samples in
+Appendix~\ref{sec:batch}. The algorithm does not require novel
+tree-search primitives.
+
+\section{Testing the value of a prior ranking}
+\label{sec:study}
+
+\paragraph{Chronology.}
+The first experiment tested the fixed-sample design in
+Appendix~\ref{sec:batch}. We fixed the
+\href{https://github.com/nazeeh111/AutoResearch-X/commit/2c455f26eff918033d74ac0053e77137ffa1c603}{protocol},
+then published the
+\href{https://github.com/nazeeh111/AutoResearch-X/commit/ee89c501376a735a6fa5a3da3eb553920d1a80c4}{screen and rankings}
+before scoring new final responses. The
+\href{https://github.com/nazeeh111/AutoResearch-X/commit/843db0a875bfd47ec4a923d65130c2aedb42cd38}{sequential analysis}
+was designed while those long fits were running, before inspection
+of their outcomes. Its reuse of the first census is exploratory.
+
+\paragraph{Measurements.}
+We selected 17 additional PMLB classification tables \cite{pmlb},
+including small and synthetic tasks. We inspected source hashes,
+schemas, split sizes and training class coverage. After identifier
+removal, identical input vectors stay together. A salted hash partitions
+these groups into training, validation and two assessment blocks
+in approximate proportions $60:15:12.5:12.5$. The first setting fits on
+training rows. The second adds validation rows and uses a different
+assessment block. Each scaler uses only fitting rows. This is a change
+in data volume and assessment sample, with no guarantee of a large
+distribution shift.
+
+For each table we generated eight slates. Each uses the first 24 points
+of a seeded 48-point Latin hypercube over step size, momentum, weight
+decay, dropout, activation slope and warmup. The baseline uses
+$(0.03,0.9,10^{-4},0,0,0)$. A CPU network has 16 hidden units. One
+training unit comprises four updates of 32 examples. We reproduced the
+baseline to eight units directly and through an intermediate checkpoint.
+The state and curve had to agree. The screen excluded the four leaders
+at eight units from the rescue pool, retaining 20 rejects for study.
+
+All 24 recipes and the baseline then trained from initial states at six
+fresh paired seeds, alternating between the two settings. For each
+96-unit fit, a separate NumPy forward pass had to match the native
+cross-entropy to within $10^{-9}$ and agree on the verdict. For recipe
+$i$ and check $j$ we used
+\begin{equation}
+ A_{ij}=\mathbf{1}\{\ell_{ij}<0.99\,\ell_{0j}\},\qquad
+ Y(S)=\sum_{i\in S}\prod_{j=1}^6 A_{ij}.
+ \label{eq:decision}
+\end{equation}
+Here $\ell_{0j}$ is the common reference loss. The six starts use two
+assessment blocks. They measure stability across seeds on those blocks,
+without providing six independent population samples. We enumerated
+even the candidates that no policy would fund. With the outcomes fixed,
+we could integrate over all audit draws without using the outcomes to
+train the ranker.
+
+\paragraph{History and controls.}
+A 96-tree extremely randomized regression forest \cite{et} fitted 2,400
+rejected recipes from 20 earlier tasks. Features included the first
+eight observations, baseline gaps and recipe attributes. Labels used
+\eqref{eq:decision} on the historical long scores. Prior experiments
+informed the design. The model was frozen for all new tasks. The ranker
+need not produce calibrated probabilities. A competing rule prioritizes
+loss reduction from unit three to unit eight. Another uses only validation
+loss at eight. A further control buys a fresh 24-unit run of every recipe.
+
+Each method pays $16+24\cdot8=208$ units for screening, $6\cdot96=576$
+for the reference and $10\cdot6\cdot96=5{,}760$ for confirmations.
+The second screen costs $24\cdot24=576$ and leaves nine seats.
+All budgets are 6,544 units including any unspendable balance. Members
+of a sampled set run in priority order. After a failure the assessor
+alone can apply a fixed rule for the remaining budget. It never returns
+the new measurements to the proposer.
+
+\paragraph{Estimation.}
+The registered primary contrast is the change in expected initial
+qualifications for ranked history versus uniform sampling. We integrated
+over the lotteries, averaged eight slates per table and resampled the
+17 table means in pairs 20,000 times. The primary interval uses the
+2.5th and 97.5th percentiles. For each endpoint separately, we also
+constructed a band across all ten contrasts. Its common radius is the
+empirical 95th percentile of the maximum absolute centered bootstrap
+deviation. These intervals describe variation among the selected
+tables. Domain overlap, small assessment sets and the purposive task
+selection limit wider inference.
+
+\section{What the longer runs changed}
+
+Of \Accepted{} qualifying recipes, \Missed{} were early rejects.
+For context, the screen rejected $20/24=83.3\%$ of all proposals.
+The high number of missed winners alone is therefore weak evidence
+against the proxy. A more direct measure is that \Reversed{} of
+\Comparable{} comparable pairs (\CrossRate) changed order between
+eight-unit validation and mean long-run loss. Of \Ordinary{} recipes
+winning all three original-setting checks, \Transfers{} failed at least
+one transfer check, and \Harmed{} had worse mean transfer loss than
+the reference. Failure of the margin and a worse mean are different
+outcomes.
+
+\begin{table}[htbp]
+\centering\small
+\caption{First census. Mean qualifications in the initial sample and
+after refill, probability of any qualification after refill and
+restricted units to the first one. A miss costs 6,544 units.
+The first seven designs meet the 5\% limit for five or more winners.}
+\label{tab:batch}
+\begin{tabular}{lrrrr}
+\toprule
+Priority or sampling rule & Initial & Refill & Any & Work to first\\
+\midrule
+\BatchRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Initial sample.}
+Ranked history recovered $\BatchEffect$ more winners than uniform
+sampling per search (paired 95\% interval $[\BatchLow,\BatchHigh]$).
+The simultaneous band across ten controls for this same contrast was
+$[\BatchFamilyLow,\BatchFamilyHigh]$. A fixed prefix of three gave
+nearly identical yield. The greedy-or-uniform control randomized
+between those extremes to use the same worst-case miss allowance.
+Reversing the historical priority dropped initial yield to 1.308.
+The slope rule achieved 1.490 using the same risk limit without history.
+
+\begin{figure}[htbp]
+\centering\footnotesize
+\DifferencePlot
+\caption{Change in mean initial qualifications per search, ranked history
+minus uniform sampling. Positive on nine tables, negative on five, tied on
+three. Each row averages eight slates. The bars show paired differences,
+with equal weight per table.}
+\label{fig:effects}
+\end{figure}
+
+\paragraph{Refill.}
+After returning unused checks, the difference from uniform sampling fell
+to $0.0075$ (ordinary 95\% interval $[-0.0058,0.0240]$). Greedy slope
+had the largest mean in both count columns, without a worst-case miss
+limit. There is no evidence here of superiority to all matched controls.
+The time measure is restricted work, with fewer units preferred.
+Table-level directional counts were recomputed from the per-table means
+because the original bootstrap logger labeled every positive contrast
+as better. Signed estimates and intervals were unaffected.
+
+\paragraph{Where a five-winner guarantee breaks down.}
+There were no qualifying rejects on \NoWinner{} slates. On the 25 with
+at least five, the ranked sample never missed every winner. Its
+protected prefix already contained one. In the remaining 27 nonempty
+slates, however, the average probability of missing them all was
+31.5\%, with a maximum of 60.8\%. This motivated the separate
+single-winner experiment below. Three tables (boxing1, backache and
+hepatitis) contributed 292 of the 380 qualifying rejects. Their two
+assessment blocks had 15 and 15, 22 and 23, and 19 and 20 rows,
+respectively. Winning a small benchmark can be highly sensitive to a
+few observations.
+
+\paragraph{Sequential replay.}
+At a lower reserve of 33 checks, the best worst-case miss probability
+for five or more winners is 0.04870. With 32 checks it is 0.05569.
+A fixed sample requires nine seats, hence 54 checks. At the original
+60-check cap we could resolve the first ten priorities while preserving
+the limit. The advantage concerns worst-case coverage. Table~\ref{tab:seq}
+shows that a fixed check order sometimes found more qualifiers.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Exploratory replay of the first census. Expected qualifications
+at five budgets. $h$ is the guaranteed prefix. Reverse uses the opposite
+priority. Greedy keeps the learned order throughout. Fixed keeps the same
+prefix and random tail as the sequential rule but omits the check shuffle.}
+\label{tab:seq}
+\begin{tabular}{rrrrrrrr}
+\toprule
+Checks & $h$ & Units & Sequential & Uniform & Reverse & Greedy & Fixed\\
+\midrule
+\SequenceRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{A prospective test for a single winner}
+\label{sec:single}
+We used the first census as history and froze a
+\href{https://github.com/nazeeh111/AutoResearch-X/commit/323fd5cd857343dfdf5d43d8d76ea7893d55dc2e}{second protocol}.
+A forest with the same features and hyperparameters learned from the
+2,720 rejected recipes on the 17 previous tables. On ten additional
+classification tables we published
+\href{https://github.com/nazeeh111/AutoResearch-X/commit/7eed0cdad8198499a516c07261ed978e28fced27}{80 new ranked slates}
+before assessment. We repeated the screening and six-check criterion,
+doubling the long horizon to 192 units. We trained all 24 candidates and
+the shared baseline at each of the six new seeds. This gave 12,000
+fresh fits. In \LateReversals{} of \LatePairs{} comparable pairs,
+validation and mean long loss disagreed on order.
+
+The new target was a 5\% chance at most of missing even a solitary
+qualifier. At the minimum cap of 73 checks, Theorem~1 permits one
+guaranteed priority row. We compared giving this position to the highest
+historical forecast against shuffling all rows. Both methods shuffle
+checks independently within each row. Each pays $208+6\cdot192=1{,}360$
+units for the screen and baseline. Total authorized work is
+$1{,}360+73\cdot192=15{,}376$ units per slate.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Second census. Mean hits, restricted work to first recovery,
+expected candidate checks used, expected training units used including
+common costs, and estimated candidate CPU seconds. Fixed means the
+original within-row check order. Only the last row has a higher cap.}
+\label{tab:single}
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & Hits & First & Checks & Units & CPU (s)\\
+\midrule
+\RareRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Primary comparison.}
+The change in restricted work to first success, history first minus
+uniform, was $\RareEffect$ units. Positive values favor uniform
+ordering. The paired 95\% interval was $[\RareLow,\RareHigh]$, using
+20,000 bootstrap draws of the ten table means. The simultaneous band
+over ten equal-cap comparisons was
+$[\RareFamilyLow,\RareFamilyHigh]$. History first used less work
+on two tables, more on six and tied on two. This experiment gives no
+reliable speed advantage to the learned priority.
+
+\paragraph{How hard was detection?}
+There were \RarePositive{} qualifying rejects in \RareNonempty{} of
+80 groups. In the \RareSingle{} groups with exactly one, all 19 other
+rows failed \emph{every} check. Even if the winner came last, 25
+checks sufficed. In contrast, twelve uniformly selected complete tests
+find a single winner with probability $12/20$. The empirical examples
+do not stress the most difficult matrices, where each loser has one
+failure. The uniform guarantee relies on the proof.
+
+\paragraph{Utilization.}
+The sequential design allows early elimination, and 73 is a cap.
+The fixed sample requires 19 seats to give the same protection. Funding
+those seats outright permits more confirmations on dense slates,
+as seen in Table~\ref{tab:single}. The 41-check difference in reserves
+is not a measured speedup. A full-battery control with the same budget
+buys 12 such tests and leaves one check unused. A greedy early-exit
+rule can use the available budget efficiently but can also miss a
+single adversarially placed winner with certainty if both orders are fixed.
+
+\section{Historical replay and a programming example}
+We used earlier LCBench records \cite{lc} and eight architecture
+collections \cite{nas}. Each slate of 48 was split in two. We ranked
+24 trials by the second validation checkpoint, excluded the top four
+and selected ten of the 20 rejects. An endpoint had to exceed the
+72nd smallest score among 80 separate references. The endpoint is test
+balanced accuracy on LCBench and an oriented validation score for the
+architectures. These are archival comparisons without fresh seeds.
+We use candidate index to resolve tied validation values. The reverse
+control reverses the entire resulting order, including ties.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Mean endpoint hits by archive, equal weight per task. LCBench
+has 1,620 groups on 27 tasks and the architecture archive has 1,208
+groups in eight collections. Seconds include two validation observations
+and the remaining logged runtime of the selected trials on LCBench.}
+\label{tab:archive}
+\begin{tabular}{lrrr}
+\toprule
+Policy & LCBench & Logged seconds & Architectures\\
+\midrule
+\ArchiveRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ranked validation beat uniform sampling in mean count on both archives.
+Greedy validation led that comparison on LCBench and lost it on
+architectures. LCBench runtime also favored greedy validation.
+The policy order mattered even at equal endpoint counts.
+
+For a separate example we froze 20 rejected edits to an online
+bin-packing rule. Each check comprised 48 generated streams. The audit
+resolved the entire list using 32 of 73 reserved candidate checks.
+Two recipes passed. They differed in assignment on 105 of 288 final
+streams but used the same number of bins on every stream. One reduces
+algebraically to ordinary best fit. This demonstrates why the number
+of qualifying recipes overstates the number of distinct algorithmic
+discoveries in some settings.
+
+\section{Resource accounting and limits}
+The complete first census cost \Projected{} training units, including
+the separate short runs for the second-screen control. The earlier
+screen and final measurements that supplied the training history
+cost \PriorBill{} units. Fitting the historical forest took
+\ModelCPU{} CPU seconds. Computing the recorded priorities took
+\OrderCPU{} CPU seconds. The proposal generator used no paid inference.
+We used a shared CPU host. The scripts record elapsed time, process and
+child CPU time, peak resident memory, training, evaluation and reference
+scoring. These clocks overlap and should not be added together.
+The controlled budgets count training work rather than equal wall time
+or equal dollars. Costs for a new operator depend on data size, hardware
+and whether history already exists. The second forest fit took
+\SecondFit{} CPU seconds. We report previous measurements as historical
+cost, without billing them again as new physical training.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Acquisition loop clocks on a shared arm64 CPU host. CPU, child
+CPU and elapsed time are seconds. Memory is the process high-water mark
+in MiB. Stage totals include metering and writing the records, excluding
+setup, the preceding forest fit, downstream analysis and repeat runs.}
+\label{tab:resources}
+\begin{tabular}{lrrrrrr}
+\toprule
+Stage & Slates & Units & CPU & Child & Elapsed & MiB\\
+\midrule
+\Clocks
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Verification.}
+On small instances we independently optimized the next cell after
+every possible answer, allowing switches between rows. The optimum
+agreed with \eqref{eq:game} for all 4,620 combinations of pool size one
+through seven, one through four checks, positive winner and target counts,
+and budgets one through $NK$, with no mandatory prefix. For three rows
+of two checks we also enumerated every binary matrix, including losers
+with several failures. The \href{https://github.com/nazeeh111/AutoResearch-X/tree/v0.3.0/study/results/rescue}{evidence archive}
+contains the ordered candidates, decisions, timing, independent scores,
+per-table comparisons and reproduction instructions.
+
+The count guarantee can be invalidated by adaptive editing of a frozen
+recipe, nonreproducible checks, outcome-dependent ordering, variable
+prices, missing responses treated as failures or a criterion that
+permits one bad pair. It also does not correct false positives from a
+poorly chosen evaluation rule. We recommend fixing a meaningful
+criterion, reserving for the smallest loss of opportunity that matters
+and reporting both the reserve and the actual spend.
