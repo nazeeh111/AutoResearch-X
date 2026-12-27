@@ -80,9 +80,10 @@ for line in required:
   rescue)
     shift
     case "${1:-}" in
-      --train|--verify) exec sh study/run.sh --rescue "$@" ;;
+      --train|--verify|--refit) exec sh study/run.sh --rescue "$@" ;;
       *) exec "$python" -B -m study.rescue_trace "$@" ;;
     esac ;;
+  rare) shift; exec sh study/run.sh --rare "$@" ;;
   audit) shift; exec sh study/run.sh --audit "$@" ;;
   decoders) shift; exec sh study/decoders.sh "$@" ;;
   second-look) shift; exec "$python" -B -m examples.packing.second_look "$@" ;;

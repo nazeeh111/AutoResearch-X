@@ -5,7 +5,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM
 export PYTHONHASHSEED=0
 python=${PYTHON:-python3}
 case "$*" in
-    *--train*|--rescue*|--audit*|--compare*|--full|--refill|--refill-search|--refill-confirm|--refill-long|--refit|--prepare|--search|--confirm|--verify) ;;
+    *--train*|--rescue*|--rare*|--audit*|--compare*|--full|--refill|--refill-search|--refill-confirm|--refill-long|--refit|--prepare|--search|--confirm|--verify) ;;
     *) exec "$python" -B -m study.check "$@" ;;
 esac
 
@@ -64,6 +64,20 @@ run_refill() {
     exchange_python -m study.reservations --local
 }
 
+run_rare() {
+    echo 'Work to first hit is minimized. Use the direction-aware task counts in the final summary.'
+    case "$*" in
+        --train)
+            exchange_python -m study.rare screen
+            exchange_python -m study.rare exam
+            exchange_python -m study.rare compare
+            ;;
+        ""|--verify) exchange_python -m study.rare verify ;;
+        *) echo "Usage: ./reproduce rare [--train | --verify]" >&2; exit 2 ;;
+    esac
+    exchange_python -m study.rescue_report --rare
+}
+
 case "$1" in
     --full)
         if [ ! -f work/v2/run/freeze.json ]; then
@@ -73,8 +87,13 @@ case "$1" in
         run_confirmations
         run_refill
         ;;
+    --rare) shift; run_rare "$@" ;;
     --rescue)
         shift
+        if [ "$*" = --refit ]; then
+            exchange_python -m study.rescue_example
+            exit 0
+        fi
         echo 'Frozen bootstrap logs count positive differences. For work to target, use the corrected table below.'
         case "$*" in
             --train)
@@ -91,6 +110,7 @@ case "$1" in
         esac
         exchange_python -m study.rescue_diagnostics
         exchange_python -m study.rescue_report
+        run_rare "$@"
         exchange_python -m study.rescue_trace
         ;;
     --audit)
