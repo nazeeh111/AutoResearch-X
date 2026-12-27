@@ -75,6 +75,7 @@ case "$1" in
         ;;
     --rescue)
         shift
+        echo 'Frozen bootstrap logs count positive differences. For work to target, use the corrected table below.'
         case "$*" in
             --train)
                 exchange_python -m study.rescue_study screen
@@ -89,6 +90,7 @@ case "$1" in
             *) echo "Usage: ./reproduce rescue [--train | --verify]" >&2; exit 2 ;;
         esac
         exchange_python -m study.rescue_diagnostics
+        exchange_python -m study.rescue_report
         exchange_python -m study.rescue_trace
         ;;
     --audit)

@@ -10,6 +10,7 @@ from pathlib import Path
 from arx.cli import execute, parser
 from arx.common import atomic, check, digest, read, seed_of
 from arx.contract import patch, snapshot
+from arx.rescue_cli import replay
 from arx.study import exclusive
 from examples.packing.evaluate import measure
 from examples.packing.second_look import HERE, proposals
@@ -21,11 +22,11 @@ def run(folder, *, freeze_only=False, verify=False):
     def audit(*args):
         return execute(cli.parse_args(["rescue", *map(str, args)]))
 
-    def bind(name, expected):
+    def bind(name, expected, kind=None):
         p = folder / name
         if not verify and not p.exists():
             atomic(p, expected)
-        check(digest(read(p)) == digest(expected), "changed " + name)
+        check(digest(read(p)) == digest(expected), "changed " + (kind or name))
         return p
 
     source = read(HERE / "plan.json")
@@ -67,7 +68,8 @@ def run(folder, *, freeze_only=False, verify=False):
     if not store.exists() and not verify:
         audit("plan", pool, "--misses", 1, "--rule", spec, "--out", store)
     report = audit("status", store)
-    plan = read(store / "audit.json")["plan"]
+    stored = read(store / "audit.json")
+    plan = stored["plan"]
     check(
         plan["ids"] == ids
         and plan["rule"] == rule
@@ -77,13 +79,13 @@ def run(folder, *, freeze_only=False, verify=False):
         "unexpected audit",
     )
     bind("freeze.json", {"seal": report["seal"]})
-    if freeze_only:
+    if freeze_only and not stored["receipts"]:
         return report
 
-    path = folder / "baseline.json"
-    if verify or not path.exists():
-        bind("baseline.json", {label: score(base, label) for label in labels})
-    references = read(path)
+    # A cached value can have the right ticket and the wrong score. This
+    # local, deterministic example regenerates its evidence before trusting it.
+    references = {label: score(base, label) for label in labels}
+    bind("baseline.json", references)
 
     def response(job):
         label = job["check"]
@@ -93,21 +95,21 @@ def run(folder, *, freeze_only=False, verify=False):
             candidate=score(trials[int(job["trial"])], label),
         )
 
-    if verify:
-        # Recompute every recorded comparison and decision from a blank receipt list.
-        from arx.rescue_cli import replay
-
-        journal = dict(plan=plan, receipts=[], head=digest(plan))
-        result = replay(journal)
-        while result["state"] == "waiting":
-            result = replay(journal, response(result["next"]))
-        check(result == report, "recomputed verdict or scores differ")
-    else:
+    # Validate the committed prefix on normal resume too. A verification
+    # rerun never buys a new ticket or modifies the archived journal.
+    journal = dict(plan=plan, receipts=[], head=digest(plan))
+    result = replay(journal)
+    for entry in stored["receipts"]:
+        expected = response(result["next"])
+        check(entry == expected, "committed measurement differs")
+        result = replay(journal, expected)
+    check(result == report, "recomputed verdict differs")
+    if freeze_only:
+        return report
+    if not verify:
         while report["state"] == "waiting":
             job = report["next"]
-            receipt = folder / (job["ticket"] + ".json")
-            if not receipt.exists():
-                atomic(receipt, response(job))
+            receipt = bind(job["ticket"] + ".json", response(job), "receipt for " + job["trial"])
             report = audit("record", store, receipt)
     check(report["state"] == "complete", "incomplete assessment")
     bind("verdict.json", report)
