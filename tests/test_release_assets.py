@@ -87,6 +87,22 @@ def test_preserved_exchange_manifest_and_sources():
     assets.verify(files + [assets.CURRENT], exchange=True)
 
 
+def test_wheel_rejection_cleans_only_its_own_stage(tmp_path, monkeypatch):
+    from scripts import package
+
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.0"\n')
+    work = tmp_path / "work"
+    sibling = work / "pack-existing" / "receipt"
+    sibling.parent.mkdir(parents=True)
+    sibling.write_bytes(b"retain")
+    monkeypatch.setattr(package, "ROOT", tmp_path)
+    monkeypatch.setattr(package.subprocess, "check_output", lambda *args, **kwargs: b"")
+    with pytest.raises(ValueError, match="package inventory"):
+        package.build(tmp_path / "dist")
+    assert list(work.iterdir()) == [sibling.parent]
+    assert sibling.read_bytes() == b"retain"
+
+
 def test_current_wheel_has_the_runtime_and_no_other_payload(tmp_path):
     import base64
     import csv

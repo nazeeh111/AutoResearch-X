@@ -24,7 +24,11 @@ def build(out):
         raise SystemExit("choose a new output directory")
     local = ROOT / "work"
     local.mkdir(exist_ok=True)
-    stage = Path(tempfile.mkdtemp(prefix="pack-", dir=local))
+    with tempfile.TemporaryDirectory(prefix="pack-", dir=local) as stage:
+        _pack(Path(stage), name, target)
+
+
+def _pack(stage, name, target):
     unpacked = stage / "wheel"
     info = unpacked / (name + ".dist-info")
     (info / "licenses").mkdir(parents=True)
@@ -69,7 +73,7 @@ def build(out):
     # shallow and full checkouts when only the evidence and report have changed.
     epoch = "315532800"
     subprocess.run(
-        [sys.executable, "-m", "wheel", "pack", "--dest-dir", out, unpacked],
+        [sys.executable, "-m", "wheel", "pack", "--dest-dir", target.parent, unpacked],
         check=True,
         cwd=ROOT,
         env={**os.environ, "SOURCE_DATE_EPOCH": epoch},
